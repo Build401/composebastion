@@ -55,6 +55,8 @@ const documentedStableMarkers = [
   ["docs/operations-runbook.md", `tags are \`${stableVersion}\` and \`v${stableVersion}\`.`],
   ["docs/connect-hosts.md", `manager and agent release is \`${stableVersion}\`.`],
   ["docs/how-to.md", `Version covered: \`v${stableVersion}\`.`],
+  ["install.sh", `RELEASE_REF="\${COMPOSEBASTION_RELEASE_REF:-v${stableVersion}}"`],
+  ["install.sh", `IMAGE_VERSION="\${COMPOSEBASTION_IMAGE_VERSION:-${stableVersion}}"`],
   ["docker-compose.image.yml", `currently published stable release\n# is ${stableVersion};`],
   ["agent-compose.image.example.yml", `manager, for example ${stableVersion}.`]
 ];

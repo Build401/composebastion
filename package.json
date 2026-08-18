@@ -43,6 +43,7 @@
     "test:upgrade-preparation": "node --test scripts/upgrade-preparation.test.mjs",
     "test:source-upgrade": "node --test scripts/upgrade-source.test.mjs",
     "test:image-upgrade": "node --test scripts/upgrade-image.test.mjs",
+    "test:image-install": "node --test scripts/install-image.test.mjs",
     "check:docker-context": "node scripts/check-docker-context.mjs",
     "check:container-config": "node scripts/check-container-config.mjs",
     "release:set-version": "node scripts/set-release-version.mjs",

@@ -50,40 +50,35 @@ and third-party notice files under `/licenses`.
 Use this path when you want to run ComposeBastion without cloning or building the
 full repository.
 
-Download the image Compose file and environment template:
+Install and start ComposeBastion:
 
 ```bash
-mkdir -p composebastion
-cd composebastion
-curl -fsSLO https://raw.githubusercontent.com/composebastion-admin/composebastion/main/docker-compose.image.yml
-curl -fsSLO https://raw.githubusercontent.com/composebastion-admin/composebastion/main/.env.example
-cp .env.example .env
+curl -fsSL https://raw.githubusercontent.com/composebastion-admin/composebastion/main/install.sh | sh
 ```
 
-Generate secrets:
+The installer creates `~/composebastion`, generates unique `APP_SECRET` and
+URL-safe `POSTGRES_PASSWORD` values, downloads the stable Compose definition,
+uses `~/composebastion/backups`, pulls the images, and starts the stack. No
+Node.js, npm, Git checkout, or manual environment editing is required.
+
+It defaults to `SECURE_COOKIES=false` for a trusted direct-HTTP homelab install.
+When HTTPS is already configured, enable secure cookies in the same command:
 
 ```bash
-openssl rand -base64 48 # APP_SECRET
-openssl rand -hex 32    # POSTGRES_PASSWORD, URL-safe for DATABASE_URL
+curl -fsSL https://raw.githubusercontent.com/composebastion-admin/composebastion/main/install.sh \
+  | COMPOSEBASTION_SECURE_COOKIES=true sh
 ```
 
-Edit `.env`:
+Stop and remove the application containers plus their database, Redis, and
+initializer volumes with one command:
 
 ```bash
-APP_SECRET=<first generated value>
-POSTGRES_PASSWORD=<second generated value>
-DATABASE_URL=
-COMPOSEBASTION_VERSION=latest
-COMPOSEBASTION_BACKUP_DIR=/srv/composebastion/backups
-# Trusted direct-HTTP evaluation only; keep true when using HTTPS.
-SECURE_COOKIES=false
+cd ~/composebastion && docker compose --env-file .env -f docker-compose.image.yml down -v --remove-orphans
 ```
 
-The literal placeholder copied from `.env.example` is intentionally rejected
-in production; replace it with the generated `APP_SECRET` before starting.
-Leave `DATABASE_URL` blank for a new Compose-managed database. A non-empty value
-is an advanced/external-database or existing-install compatibility override and
-takes precedence for `app` and `worker`.
+The installer-managed backup directory is intentionally retained by `down -v`.
+Remove `~/composebastion/backups` separately only when those backup files are no
+longer needed.
 
 The app and worker images run as numeric UID/GID `1000:1000`. The one-shot
 `storage-init` service runs before both services and safely brings an existing
@@ -103,13 +98,6 @@ The companion `database-init` one-shot preserves real explicit/external URLs.
 For only the exact repository-managed legacy URL, it verifies
 `POSTGRES_PASSWORD` and rotates the old managed role credential when required
 before the app and worker start.
-
-Start the stack:
-
-```bash
-docker compose -f docker-compose.image.yml pull
-docker compose -f docker-compose.image.yml up -d
-```
 
 Open `http://<manager-ip>:8080`, create the first owner account, then add a
 Docker host. The `SECURE_COOKIES=false` setting is only for this trusted

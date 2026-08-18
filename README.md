@@ -71,32 +71,19 @@ for the source-build install.
 ### Option A: Pull The Published Image
 
 ```bash
-mkdir -p composebastion
-cd composebastion
-curl -fsSLO https://raw.githubusercontent.com/composebastion-admin/composebastion/main/docker-compose.image.yml
-curl -fsSLO https://raw.githubusercontent.com/composebastion-admin/composebastion/main/.env.example
-cp .env.example .env
+curl -fsSL https://raw.githubusercontent.com/composebastion-admin/composebastion/main/install.sh | sh
 ```
 
-Edit `.env` and set at least:
+The installer creates `~/composebastion`, generates unique secrets, downloads
+the stable image definition, pulls the images, and starts the stack. It defaults
+to trusted direct HTTP for a simple homelab first install. Set
+`COMPOSEBASTION_SECURE_COOKIES=true` before running it when HTTPS is already
+configured.
+
+To stop and remove the containers and their database/Redis volumes:
 
 ```bash
-APP_SECRET=<unique random value from: openssl rand -base64 48>
-POSTGRES_PASSWORD=<URL-safe database password from: openssl rand -hex 32>
-# Leave DATABASE_URL blank for new Compose installations.
-```
-
-`SECURE_COOKIES=true` is the production default. `http://localhost:8080` works
-for same-machine evaluation; if you must evaluate from another machine over a
-trusted direct-HTTP network, explicitly set `SECURE_COOKIES=false` and restore
-the secure default when HTTPS is configured. Never use that opt-out across an
-untrusted network.
-
-Start ComposeBastion:
-
-```bash
-docker compose -f docker-compose.image.yml pull
-docker compose -f docker-compose.image.yml up -d
+cd ~/composebastion && docker compose --env-file .env -f docker-compose.image.yml down -v --remove-orphans
 ```
 
 Open `http://localhost:8080`, create the first owner account, and choose
