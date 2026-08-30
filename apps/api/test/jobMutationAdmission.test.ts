@@ -131,7 +131,7 @@ describe("job target mutation admission", () => {
     )).rejects.toMatchObject({
       statusCode: 409,
       activeJobId: jobId,
-      message: expect.stringContaining("clone/build deployment")
+      message: expect.stringContaining("deployment is queued or running")
     });
   });
 

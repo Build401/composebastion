@@ -18,11 +18,11 @@ const packageJson = JSON.parse(await readFile(path.join(root, "package.json"), "
 const check = process.argv.includes("--check");
 
 const bundledRuntimeTools = [
-  ["Trivy", "0.72.0 (8a32853686209a428179bb3a1688802b25691564)", "Apache-2.0", "app"],
+  ["Trivy", "0.74.0 (e1fd17a0ea4a8cf24bc4b4dd7e2cfbf4bb31b994)", "Apache-2.0", "app"],
   ["ORAS Go v2", "2.6.2", "Apache-2.0", "app (linked into Trivy)"],
   ["rclone", "1.74.4 (5bc93a2a7ab0ebd0a11352bc4968eabeffb18027)", "MIT", "app"],
-  ["Docker CLI", "29.6.1 (8900f1d330cb39e93e16d780a26bff1d7e07ba03)", "Apache-2.0", "agent"],
-  ["Docker Compose", "5.3.1 (f32009d4a2c687dd405398cc7975d12dccaf8dff)", "Apache-2.0", "agent"],
+  ["Docker CLI", "29.7.2 (a7dcaa6fdb6ed04aacbfdc76357fdae01605609e)", "Apache-2.0", "agent"],
+  ["Docker Compose", "5.5.0 (870908cc8f07f5e90acdf5d34dd1b96a4fe51d16)", "Apache-2.0", "agent"],
   ["Go standard library", "1.26.6", "BSD-3-Clause", "app and agent tool binaries"]
 ];
 

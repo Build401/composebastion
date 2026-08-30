@@ -3,6 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const require = createRequire(import.meta.url);
 const packageJson = require("../../../package.json") as { version: string };
+const fixtureNow = "2026-08-21T10:00:00.000Z";
+const fixtureNowMs = Date.parse(fixtureNow);
 
 const user = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -11,7 +13,7 @@ const user = {
   email: "admin@composebastion.local",
   role: "owner",
   isActive: true,
-  createdAt: new Date(0).toISOString()
+  createdAt: fixtureNow
 };
 
 const host = {
@@ -26,13 +28,13 @@ const host = {
   dockerSocketPath: "/var/run/docker.sock",
   tags: [],
   lastStatus: "online",
-  lastSeenAt: new Date().toISOString(),
+  lastSeenAt: fixtureNow,
   lastError: null,
   dockerVersion: "27.0.0",
   composeVersion: "2.29.0",
   agentVersion: null,
-  createdAt: new Date(0).toISOString(),
-  updatedAt: new Date(0).toISOString()
+  createdAt: fixtureNow,
+  updatedAt: fixtureNow
 };
 
 const fileHost = {
@@ -67,7 +69,7 @@ const app = {
     currentVersion: "aaaaaaaaaaaa",
     availableVersion: "bbbbbbbbbbbb"
   },
-  updatedAt: new Date(0).toISOString()
+  updatedAt: fixtureNow
 };
 
 const containerResource = {
@@ -85,7 +87,7 @@ const containerResource = {
     Ports: "0.0.0.0:8080->80/tcp",
     Size: "12MB"
   },
-  updatedAt: new Date(0).toISOString()
+  updatedAt: fixtureNow
 };
 
 const volumeResource = {
@@ -95,7 +97,7 @@ const volumeResource = {
   externalId: "web-data",
   name: "web-data",
   data: { Name: "web-data", Driver: "local", Scope: "local" },
-  updatedAt: new Date(0).toISOString()
+  updatedAt: fixtureNow
 };
 
 const networkResource = {
@@ -105,7 +107,7 @@ const networkResource = {
   externalId: "web-network",
   name: "web-network",
   data: { Name: "web-network", Driver: "bridge", Scope: "local" },
-  updatedAt: new Date(0).toISOString()
+  updatedAt: fixtureNow
 };
 
 const imageResource = {
@@ -122,7 +124,7 @@ const imageResource = {
     CreatedSince: "2 days ago",
     Size: "80MB"
   },
-  updatedAt: new Date(0).toISOString()
+  updatedAt: fixtureNow
 };
 
 const composeStack = {
@@ -137,8 +139,8 @@ const composeStack = {
   tlsDesired: false,
   updatePolicyEnabled: false,
   sourceType: "ui",
-  createdAt: new Date(0).toISOString(),
-  updatedAt: new Date(0).toISOString()
+  createdAt: fixtureNow,
+  updatedAt: fixtureNow
 };
 
 const composeVersion = {
@@ -150,7 +152,7 @@ const composeVersion = {
   source: "ui",
   note: "Known good",
   createdBy: user.id,
-  createdAt: new Date(0).toISOString()
+  createdAt: fixtureNow
 };
 
 const backup = {
@@ -170,14 +172,14 @@ const backup = {
   remoteStatus: null,
   remoteError: null,
   localCacheStatus: "present",
-  verifiedAt: new Date(0).toISOString(),
+  verifiedAt: fixtureNow,
   verificationStatus: "verified",
-  lastDrillAt: new Date(0).toISOString(),
+  lastDrillAt: fixtureNow,
   lastDrillStatus: "completed",
   lastDrillError: null,
   createdBy: user.id,
-  createdAt: new Date(0).toISOString(),
-  completedAt: new Date(0).toISOString()
+  createdAt: fixtureNow,
+  completedAt: fixtureNow
 };
 
 const deploymentAnalysis = {
@@ -185,20 +187,20 @@ const deploymentAnalysis = {
   hostId: host.id,
   sourceId: null,
   sourceType: "git",
-  sourceInput: "http://10.0.21.40:3000/kobuslabs/linuxclitogui",
-  sourceLocator: "http://10.0.21.40:3000/kobuslabs/linuxclitogui",
+  sourceInput: "https://git.example.com/acme/example-app.git",
+  sourceLocator: "https://git.example.com/acme/example-app.git",
   status: "ready",
-  displayName: "linuxclitogui",
-  projectName: "linuxclitogui",
+  displayName: "Example App",
+  projectName: "example-app",
   branch: "main",
   composePath: "docker-compose.yml",
-  workingDir: "/srv/composebastion/deployments/linuxclitogui",
-  composeYaml: "services:\n  app:\n    image: 10.0.21.40:3000/kobuslabs/linuxclitogui:latest\n    ports:\n      - 8080:8080\n",
+  workingDir: "/srv/composebastion/deployments/example-app",
+  composeYaml: "services:\n  app:\n    image: registry.example.com/acme/example-app:1.2.1\n    ports:\n      - 8080:8080\n",
   env: "",
   summary: {
     services: [{
       name: "app",
-      image: "10.0.21.40:3000/kobuslabs/linuxclitogui:latest",
+      image: "registry.example.com/acme/example-app:1.2.1",
       build: null,
       ports: ["8080:8080"],
       volumes: []
@@ -212,29 +214,29 @@ const deploymentAnalysis = {
   blockers: [],
   registryIssues: [],
   error: null,
-  expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
-  createdAt: new Date(0).toISOString(),
-  updatedAt: new Date(0).toISOString(),
+  expiresAt: new Date(fixtureNowMs + 15 * 60_000).toISOString(),
+  createdAt: fixtureNow,
+  updatedAt: fixtureNow,
   deployedAt: null
 };
 
 const deploymentSource = {
   id: "20202020-2020-4020-8020-202020202020",
   sourceType: "git",
-  name: "linuxclitogui",
-  sourceLocator: "http://10.0.21.40:3000/kobuslabs/linuxclitogui",
+  name: "Example App",
+  sourceLocator: "https://git.example.com/acme/example-app.git",
   branch: "main",
   composePath: "docker-compose.yml",
-  workingDir: "/srv/composebastion/deployments/linuxclitogui",
-  projectName: "linuxclitogui",
+  workingDir: "/srv/composebastion/deployments/example-app",
+  projectName: "example-app",
   defaultHostId: host.id,
   targetHostIds: [host.id],
   safeEnvironment: {},
   hasCredential: false,
   metadata: {},
-  lastDeployedAt: new Date(0).toISOString(),
-  createdAt: new Date(0).toISOString(),
-  updatedAt: new Date(0).toISOString()
+  lastDeployedAt: fixtureNow,
+  createdAt: fixtureNow,
+  updatedAt: fixtureNow
 };
 
 const managedUser = {
@@ -244,7 +246,7 @@ const managedUser = {
   email: "managed@example.com",
   role: "operator",
   isActive: true,
-  createdAt: new Date(0).toISOString()
+  createdAt: fixtureNow
 };
 
 const registry = {
@@ -253,8 +255,8 @@ const registry = {
   url: "https://registry.example.com",
   username: "robot",
   insecure: false,
-  createdAt: new Date(0).toISOString(),
-  updatedAt: new Date(0).toISOString()
+  createdAt: fixtureNow,
+  updatedAt: fixtureNow
 };
 
 const s3RecoveryTarget = {
@@ -276,15 +278,15 @@ const s3RecoveryTarget = {
   remoteName: null,
   localCachePolicy: "keep",
   healthStatus: "healthy",
-  healthCheckedAt: new Date(0).toISOString(),
+  healthCheckedAt: fixtureNow,
   healthError: null,
   hasCredentials: true,
   hasSecretAccessKey: true,
   hasGenericConfig: false,
   hasGenericCredentials: false,
   accessKeyId: "ACCESS-KEY",
-  createdAt: new Date(0).toISOString(),
-  updatedAt: new Date(0).toISOString()
+  createdAt: fixtureNow,
+  updatedAt: fixtureNow
 };
 
 const smbRecoveryTarget = {
@@ -357,9 +359,9 @@ const migrationPlanRun = {
     blockingIssues: []
   },
   error: null,
-  createdAt: new Date(0).toISOString(),
-  startedAt: new Date(0).toISOString(),
-  completedAt: new Date(0).toISOString()
+  createdAt: fixtureNow,
+  startedAt: fixtureNow,
+  completedAt: fixtureNow
 };
 
 const recoveryPoint = {
@@ -376,13 +378,13 @@ const recoveryPoint = {
   totalBytes: 1024,
   error: null,
   metadata: {},
-  createdAt: new Date(0).toISOString(),
-  startedAt: new Date(0).toISOString(),
-  completedAt: new Date(0).toISOString(),
-  lastDrillAt: new Date(0).toISOString(),
+  createdAt: fixtureNow,
+  startedAt: fixtureNow,
+  completedAt: fixtureNow,
+  lastDrillAt: fixtureNow,
   lastDrillStatus: "completed",
   lastDrillError: null,
-  lastSuccessfulDrillAt: new Date(0).toISOString()
+  lastSuccessfulDrillAt: fixtureNow
 };
 
 const recoveryReadiness = {
@@ -438,8 +440,8 @@ const recoveryProfile = {
   preCaptureCommand: null,
   postCaptureCommand: null,
   captureMode: "hot",
-  createdAt: new Date(0).toISOString(),
-  updatedAt: new Date(0).toISOString()
+  createdAt: fixtureNow,
+  updatedAt: fixtureNow
 };
 
 type MockApiOptions = {
@@ -667,7 +669,7 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
     if (metricsHostId && (hostList as Array<{ id: string }>).some((item) => item.id === metricsHostId)) {
       const stats = {
         hostId: metricsHostId,
-        collectedAt: new Date().toISOString(),
+        collectedAt: fixtureNow,
         cpuPercent: 12,
         load: { one: 0.42, five: 0.3, fifteen: 0.2 },
         memory: { totalBytes: 8 * 1024 * 1024 * 1024, usedBytes: 3 * 1024 * 1024 * 1024, availableBytes: 5 * 1024 * 1024 * 1024 },
@@ -690,7 +692,7 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
           os: "Linux",
           arch: "x86_64",
           dockerVersion: "27.0.0",
-          collectedAt: new Date().toISOString()
+          collectedAt: fixtureNow
         },
         stats
       });
@@ -738,11 +740,11 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
           os: "Linux",
           arch: "x86_64",
           dockerVersion: "27.0.0",
-          collectedAt: new Date().toISOString()
+          collectedAt: fixtureNow
         },
         stats: {
           hostId: host.id,
-          collectedAt: new Date().toISOString(),
+          collectedAt: fixtureNow,
           cpuPercent: 12,
           load: { one: 0.42, five: 0.3, fifteen: 0.2 },
           memory: { totalBytes: 8 * 1024 * 1024 * 1024, usedBytes: 3 * 1024 * 1024 * 1024, availableBytes: 5 * 1024 * 1024 * 1024 },
@@ -780,10 +782,10 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
         progress: [],
         error: "sync failed",
         createdBy: currentUser.id,
-        createdAt: new Date(0).toISOString(),
-        updatedAt: new Date(0).toISOString(),
-        startedAt: new Date(0).toISOString(),
-        completedAt: new Date(0).toISOString()
+        createdAt: fixtureNow,
+        updatedAt: fixtureNow,
+        startedAt: fixtureNow,
+        completedAt: fixtureNow
       }, {
         id: "34343434-3434-4434-8434-343434343434",
         correlationId: "34343434-3434-4434-8434-343434343434",
@@ -795,8 +797,8 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
         progress: [{ id: "prepare", label: "Prepare", status: "running" }],
         error: null,
         createdBy: currentUser.id,
-        createdAt: new Date(0).toISOString(),
-        updatedAt: new Date(0).toISOString(),
+        createdAt: fixtureNow,
+        updatedAt: fixtureNow,
         startedAt: null,
         completedAt: null
       }];
@@ -811,10 +813,10 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
     if (path === "/api/jobs/status") return json({ worker: {
       queued: 0,
       running: 0,
-      lastJobCompletedAt: new Date(0).toISOString(),
+      lastJobCompletedAt: fixtureNow,
       available: true,
       activeWorkers: 1,
-      lastHeartbeatAt: new Date(0).toISOString(),
+      lastHeartbeatAt: fixtureNow,
       state: "active"
     } });
     if (path === "/api/jobs/34343434-3434-4434-8434-343434343434/cancel" && request.method() === "POST") {
@@ -833,10 +835,10 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
         progress: [],
         error: null,
         createdBy: currentUser.id,
-        createdAt: new Date(0).toISOString(),
-        updatedAt: new Date(0).toISOString(),
-        startedAt: new Date(0).toISOString(),
-        completedAt: new Date(0).toISOString()
+        createdAt: fixtureNow,
+        updatedAt: fixtureNow,
+        startedAt: fixtureNow,
+        completedAt: fixtureNow
       }
     });
     if (path === "/api/backups/health") return json({
@@ -862,7 +864,7 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
       }
     });
     if (path === "/api/health/ready") return json({ ok: true, checks: { database: { ok: true }, redis: { ok: true }, backups: { ok: true }, worker: { ok: true, queued: 0, running: 0 } } });
-    if (path === "/api/health") return json({ ok: true, version: "1.0.6", revision: null, buildDate: null });
+    if (path === "/api/health") return json({ ok: true, version: packageJson.version, revision: null, buildDate: null });
     if (path === "/api/self-update") return json({
       configured: true,
       config: {
@@ -872,14 +874,14 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
         versionMode: "latest",
         targetVersion: "latest"
       },
-      runtime: { version: "1.0.6", revision: null, buildDate: null },
-      latest: { version: options.selfUpdateAvailable ? "1.0.7" : "1.0.6", checkedAt: new Date(0).toISOString(), error: null },
+      runtime: { version: packageJson.version, revision: null, buildDate: null },
+      latest: { version: options.selfUpdateAvailable ? "1.2.2" : packageJson.version, checkedAt: fixtureNow, error: null },
       updateAvailable: Boolean(options.selfUpdateAvailable),
       lastJob: null
     });
     if (path === "/api/self-update/config" && request.method() === "PUT") return json({ config: request.postDataJSON() });
     if (path === "/api/self-update/check" && request.method() === "POST") return json({
-      latest: { version: "1.0.7", checkedAt: new Date().toISOString(), error: null }
+      latest: { version: "1.2.2", checkedAt: fixtureNow, error: null }
     });
     if (path === "/api/self-update/start" && request.method() === "POST") return json({
       job: { id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", type: "system.self_update", status: "queued" }
@@ -915,7 +917,7 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
       source: "awesome-selfhosted",
       sourceLabel: "Awesome-Selfhosted",
       sourceUrl: "https://github.com/awesome-selfhosted/awesome-selfhosted-data",
-      fetchedAt: new Date(0).toISOString(),
+      fetchedAt: fixtureNow,
       total: 1,
       candidates: [{
         id: "awesome-selfhosted:archivebox",
@@ -965,14 +967,14 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
     if (path === `/api/deploy/analyses/${analyzedDeployment.id}`) {
       return json({
         analysis: deploymentFinished
-          ? { ...analyzedDeployment, status: "deployed", sourceId: deploymentSource.id, deployedAt: new Date(0).toISOString() }
+          ? { ...analyzedDeployment, status: "deployed", sourceId: deploymentSource.id, deployedAt: fixtureNow }
           : analyzedDeployment
       });
     }
     if (path === `/api/deploy/analyses/${analyzedDeployment.id}/deploy` && request.method() === "POST") {
       deploymentFinished = true;
       return json({
-        analysis: { ...analyzedDeployment, status: "deployed", sourceId: deploymentSource.id, deployedAt: new Date(0).toISOString() },
+        analysis: { ...analyzedDeployment, status: "deployed", sourceId: deploymentSource.id, deployedAt: fixtureNow },
         job: {
           id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
           type: "deploy.execute",
@@ -1021,7 +1023,7 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
             ref: "v1.1.0",
             label: "Version 1.1",
             commitSha: "cccccccccccccccccccccccccccccccccccccccc",
-            publishedAt: new Date(0).toISOString(),
+            publishedAt: fixtureNow,
             htmlUrl: "https://github.com/example/web/releases/tag/v1.1.0",
             selected: selectedGitRef === "v1.1.0",
             deployed: false,
@@ -1041,9 +1043,9 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
       id: "abababab-abab-4bab-8bab-abababababab",
       ipAddress: "127.0.0.1",
       userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-      createdAt: new Date(0).toISOString(),
-      lastSeenAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      createdAt: fixtureNow,
+      lastSeenAt: fixtureNow,
+      expiresAt: new Date(fixtureNowMs + 86_400_000).toISOString(),
       current: true
     }] });
     if (/^\/api\/auth\/sessions\/[^/]+$/.test(path)) return json({ ok: true });
@@ -1059,8 +1061,8 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
       emailTo: "ops@example.com",
       webhookUrl: null,
       enabled: true,
-      createdAt: new Date(0).toISOString(),
-      updatedAt: new Date(0).toISOString()
+      createdAt: fixtureNow,
+      updatedAt: fixtureNow
     }] });
     if (path === "/api/alerts/rules") return json({ rules: [{
       id: "88888888-8888-4888-8888-888888888888",
@@ -1073,22 +1075,22 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
       params: { comparator: "gte", threshold: 85, durationSeconds: 300 },
       breachingSince: null,
       lastState: "ok",
-      lastCheckedAt: new Date(0).toISOString(),
+      lastCheckedAt: fixtureNow,
       lastNotifiedAt: null,
       lastError: null,
-      createdAt: new Date(0).toISOString(),
-      updatedAt: new Date(0).toISOString()
+      createdAt: fixtureNow,
+      updatedAt: fixtureNow
     }] });
     if (path === "/api/alerts/silences") return json({ silences: [{
       id: "99999999-9999-4999-8999-999999999999",
       name: "Maintenance",
       hostId: host.id,
       ruleId: null,
-      startsAt: new Date(0).toISOString(),
-      endsAt: new Date(Date.now() + 3_600_000).toISOString(),
+      startsAt: fixtureNow,
+      endsAt: new Date(fixtureNowMs + 3_600_000).toISOString(),
       reason: "patch window",
       createdBy: currentUser.id,
-      createdAt: new Date(0).toISOString()
+      createdAt: fixtureNow
     }] });
     if (path === "/api/alerts/history") return json({ events: [{
       id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -1100,7 +1102,7 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
       notified: true,
       silenced: false,
       error: null,
-      createdAt: new Date(0).toISOString()
+      createdAt: fixtureNow
     }] });
     if (path === "/api/alerts/channels/77777777-7777-4777-8777-777777777777/test-history") return json({ events: [{
       id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
@@ -1108,7 +1110,7 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
       status: "success",
       error: null,
       testedBy: currentUser.id,
-      testedAt: new Date(0).toISOString()
+      testedAt: fixtureNow
     }] });
     if (path === "/api/alerts/channels/test-history") return json({ events: [channelTestFailed ? {
       id: "edededed-eded-4ded-8ded-edededededed",
@@ -1116,14 +1118,14 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
       status: "failed",
       error: "Webhook failed with 500",
       testedBy: currentUser.id,
-      testedAt: new Date().toISOString()
+      testedAt: fixtureNow
     } : {
       id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
       channelId: "77777777-7777-4777-8777-777777777777",
       status: "success",
       error: null,
       testedBy: currentUser.id,
-      testedAt: new Date(0).toISOString()
+      testedAt: fixtureNow
     }] });
     if (path === "/api/alerts/channels/77777777-7777-4777-8777-777777777777/test" && request.method() === "POST") {
       if (options.failChannelTest) {
@@ -1138,7 +1140,7 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
           status: "success",
           error: null,
           testedBy: currentUser.id,
-          testedAt: new Date().toISOString()
+          testedAt: fixtureNow
         }
       });
     }
@@ -1155,7 +1157,7 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
       riskNote: "Mutable tag",
       affectedContainers: [{ id: "web", name: "web" }],
       affectedStacks: [{ id: appData.stackId, name: "Web" }],
-      lastCheckedAt: new Date(0).toISOString(),
+      lastCheckedAt: fixtureNow,
       severityCounts: { critical: 0, high: 1, medium: 0, low: 0 }
     }] });
     if (path === "/api/image-scanner/status") return json({ status: {
@@ -1242,17 +1244,17 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
       backupTargetId: null,
       intervalMs: 24 * 60 * 60 * 1000,
       retentionCount: 7,
-      nextRunAt: new Date(Date.now() + 3_600_000).toISOString(),
+      nextRunAt: new Date(fixtureNowMs + 3_600_000).toISOString(),
       lastRunAt: null,
       enabled: true,
       captureMode: "hot",
       createdBy: currentUser.id,
-      createdAt: new Date(0).toISOString(),
-      updatedAt: new Date(0).toISOString(),
-      lastDrillAt: new Date(0).toISOString(),
+      createdAt: fixtureNow,
+      updatedAt: fixtureNow,
+      lastDrillAt: fixtureNow,
       lastDrillStatus: "completed",
       lastDrillError: null,
-      lastSuccessfulDrillAt: new Date(0).toISOString()
+      lastSuccessfulDrillAt: fixtureNow
     }] });
     if (/^\/api\/recovery\/schedules\/[^/]+$/.test(path)) return json({ ok: true });
     if (path === "/api/recovery/migrations") return json({ runs: [] });
@@ -1271,7 +1273,7 @@ async function mockApi(page: Page, options: MockApiOptions = {}) {
         targetKind: "registry",
         targetId: registry.id,
         details: { username: "[redacted]", password: "[redacted]" },
-        createdAt: new Date(0).toISOString()
+        createdAt: fixtureNow
       }],
       total: options.auditTotal ?? 1,
       limit: Number(url.searchParams.get("limit") ?? 50),
@@ -1503,9 +1505,9 @@ test("destructive network, alert, registry, user, and self-update actions use da
   await expectDangerDialog("Delete user");
 
   await page.getByRole("button", { name: "Operations" }).click();
-  await page.getByRole("button", { name: "Update to latest version v1.0.7" }).click();
+  await page.getByRole("button", { name: "Update to latest version v1.2.2" }).click();
   const updateDialog = page.getByRole("alertdialog", { name: "Restart ComposeBastion" });
-  await expect(updateDialog).toContainText("Update from v1.0.6 to v1.0.7");
+  await expect(updateDialog).toContainText("Update from v1.2.1 to v1.2.2");
   await expect(updateDialog).toContainText("app and worker will restart");
   await expectDangerDialog("Restart ComposeBastion");
 });
@@ -1644,9 +1646,9 @@ test("session revocation confirms the exact secondary session", { tag: ["@critic
     id: "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd",
     ipAddress: "192.0.2.44",
     userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1",
-    createdAt: new Date(0).toISOString(),
-    lastSeenAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    createdAt: fixtureNow,
+    lastSeenAt: fixtureNow,
+    expiresAt: new Date(fixtureNowMs + 86_400_000).toISOString(),
     current: false
   };
   const mock = await mockApi(page, {
@@ -1902,7 +1904,7 @@ test("image controls wire scan, pull, favorite, run, cleanup, prune, and confirm
     image: "nginx:latest",
     name: "Nginx",
     notes: "Qualification fixture",
-    createdAt: new Date(0).toISOString()
+    createdAt: fixtureNow
   };
   const mock = await mockApi(page, {
     resources: [containerResource, imageResource, networkResource],
@@ -1984,7 +1986,7 @@ test("image favorite add and delete failures remain contained and visible", asyn
     image: "nginx:latest",
     name: "Nginx",
     notes: "",
-    createdAt: new Date(0).toISOString()
+    createdAt: fixtureNow
   };
   await mockApi(page, {
     resources: [imageResource],
@@ -2616,19 +2618,19 @@ test("dedicated SSH route manages SSH connections", async ({ page }) => {
 test("universal deploy analyzes Git, deploys, and saves the source to My Library", { tag: ["@critical", "@deployment"] }, async ({ page }) => {
   const mock = await mockApi(page);
   await gotoApp(page, "/deploy");
-  await page.getByLabel("Deployment source").fill("http://10.0.21.40:3000/kobuslabs/linuxclitogui");
+  await page.getByLabel("Deployment source").fill("https://git.example.com/acme/example-app.git");
   await page.getByRole("button", { name: "Analyze" }).click();
 
   const review = page.locator(".universalDeploy", { hasText: "Review deployment" });
   await expect(review.getByText("Ready to deploy")).toBeVisible();
-  await expect(review.getByRole("heading", { name: "linuxclitogui" })).toBeVisible();
-  await expect(review).toContainText("10.0.21.40:3000/kobuslabs/linuxclitogui:latest");
+  await expect(review.getByRole("heading", { name: "Example App" })).toBeVisible();
+  await expect(review).toContainText("registry.example.com/acme/example-app:1.2.1");
   await expect(review).toContainText("8080:8080");
   await expect.poll(() => mock.requests).toContain("POST /api/deploy/analyses");
 
   await review.getByRole("button", { name: "Deploy & save" }).click();
-  await expect(page.getByText("linuxclitogui deployed and saved to My Library.")).toBeVisible();
-  await expect(page.locator(".deploymentSourceCard", { hasText: "linuxclitogui" })).toBeVisible();
+  await expect(page.getByText("Example App deployed and saved to My Library.")).toBeVisible();
+  await expect(page.locator(".deploymentSourceCard", { hasText: "Example App" })).toBeVisible();
   await expect.poll(() => mock.requests).toContain(`POST /api/deploy/analyses/${deploymentAnalysis.id}/deploy`);
 });
 
@@ -2686,7 +2688,7 @@ test("services expose service-level image tag updates", { tag: ["@critical", "@d
         imageReference: "nginx:latest",
         currentDigest: "sha256:local",
         remoteDigest: "sha256:remote",
-        checkedAt: new Date(0).toISOString(),
+        checkedAt: fixtureNow,
         riskNote: "Mutable tag"
       }
     }
@@ -2733,7 +2735,7 @@ test("service image update failures stay in the drawer without unhandled rejecti
         imageReference: "nginx:latest",
         currentDigest: "sha256:local",
         remoteDigest: "sha256:remote",
-        checkedAt: new Date(0).toISOString()
+        checkedAt: fixtureNow
       }
     },
     failures: {
@@ -2823,7 +2825,7 @@ test("services allow beta channel refresh when a newer prerelease exists", async
         imageReference: image,
         currentDigest: "sha256:local",
         remoteDigest: "sha256:local",
-        checkedAt: new Date(0).toISOString()
+        checkedAt: fixtureNow
       }
     }
   });
@@ -3214,4 +3216,85 @@ test("image update inventory load failures are contained and disclosed", async (
   await expect(page.getByRole("alert").filter({ hasText: "Update inventory is unavailable" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Image Updates" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Check now" })).toBeEnabled();
+});
+
+test("current product documentation screenshots", { tag: "@docs-screenshot" }, async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-08-21T10:00:00.000Z"));
+  await mockApi(page, {
+    hosts: [host, fileHost],
+    resources: [containerResource, volumeResource, networkResource, imageResource],
+    composeStacks: [composeStack],
+    composeVersions: [composeVersion],
+    deploymentSources: [deploymentSource],
+    deploymentAnalysis,
+    recoveryTargets: [s3RecoveryTarget, smbRecoveryTarget],
+    backups: [backup],
+    registries: [registry],
+    users: [user, managedUser]
+  });
+
+  const capture = async (route: string, name: string, prepare?: () => Promise<void>) => {
+    await gotoApp(page, route);
+    await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+    if (prepare) await prepare();
+    await page.waitForTimeout(150);
+    await expect(page).toHaveScreenshot(name, {
+      animations: "disabled",
+      caret: "hide",
+      fullPage: false,
+      // Chromium occasionally rasterizes icon/glyph edge pixels differently even
+      // inside the pinned image. This is under 0.07% of the 1440×1040 frame and
+      // remains far below a visible copy, layout, or component change.
+      maxDiffPixels: 1_000
+    });
+  };
+
+  await capture("/overview", "dashboard-overview.png");
+  await capture("/services", "services-inventory.png");
+  await capture("/containers", "containers-console.png", async () => {
+    await page.getByTitle("Open logs, stats, inspect, and exec").click();
+    await expect(page.getByRole("heading", { name: "web" })).toBeVisible();
+  });
+  await capture("/images", "images-inventory.png");
+  await capture("/images", "images-cleanup.png", async () => {
+    await page.getByRole("button", { name: "Clean unused" }).click();
+    await expect(page.getByRole("heading", { name: "Clean unused images" })).toBeVisible();
+  });
+  await capture("/networks", "networks-inventory.png");
+  await capture("/volumes", "volumes-inventory.png");
+  await capture("/hosts", "hosts-inventory.png");
+  await capture("/ssh", "ssh-connections.png");
+  await capture("/host-metrics", "host-metrics.png");
+  await capture("/deploy", "deploy-library.png");
+  await capture("/catalog", "catalog-templates.png");
+  await capture("/files", "host-files.png");
+  await capture("/services", "compose-stacks.png", async () => {
+    await page.getByTitle("Advanced deployment settings").click();
+    await expect(page.getByLabel(`Advanced deployment settings for ${composeStack.name}`)).toBeVisible();
+  });
+  await capture("/updates", "image-updates.png");
+  await capture("/recovery", "recovery-center.png");
+  await capture("/recovery-move", "recovery-move.png");
+  await capture("/recovery-schedules", "recovery-schedules.png");
+  await capture("/recovery-targets", "backup-storage.png");
+  await capture("/backups", "backups-workflows.png");
+  await capture("/recovery-runs", "restore-runs.png");
+  await capture("/alerts", "alerts-rules-history.png");
+  await capture("/admin", "registries.png", async () => {
+    await page.getByRole("button", { name: "Registries" }).click();
+    await expect(page.getByRole("heading", { name: "Registries" })).toBeVisible();
+  });
+  await capture("/admin", "users-and-sessions.png", async () => {
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expect(page.getByRole("heading", { name: "Active Sessions" })).toBeVisible();
+  });
+  await capture("/admin", "audit-log.png", async () => {
+    await page.getByRole("button", { name: "Audit" }).click();
+    await expect(page.getByRole("heading", { name: "Audit Log" })).toBeVisible();
+  });
+  await capture("/admin", "admin-operations.png", async () => {
+    await page.getByRole("button", { name: "Operations" }).click();
+    await expect(page.locator(".opsSummary strong", { hasText: "Readiness" })).toBeVisible();
+  });
+  await capture("/learn", "guided-help.png");
 });

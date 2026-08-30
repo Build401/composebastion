@@ -118,7 +118,8 @@ export function buildComposeCommand(
   environmentFile?:
     | { path: string }
     | { environmentVariable: "COMPOSEBASTION_REMOTE_INPUT" },
-  buildBeforeUp = false
+  buildBeforeUp = false,
+  additionalComposePaths: string[] = []
 ) {
   const envFile = environmentFile
     ? ` --env-file ${
@@ -127,7 +128,10 @@ export function buildComposeCommand(
           : `"$${environmentFile.environmentVariable}"`
       }`
     : "";
-  const base = `docker compose${envFile} -p ${shQuote(projectName)} -f ${shQuote(remoteComposePath)}`;
+  const composeFiles = [remoteComposePath, ...additionalComposePaths]
+    .map((composePath) => ` -f ${shQuote(composePath)}`)
+    .join("");
+  const base = `docker compose${envFile} -p ${shQuote(projectName)}${composeFiles}`;
   if (action === "pull") return `${base} pull`;
   if (action === "up") {
     return `${base} up -d${buildBeforeUp ? " --build" : ""} --remove-orphans --force-recreate`;

@@ -83,9 +83,9 @@ index instead of independently following the moving `beta` alias.
    and advanced deployment details appear in Services.
 4. Redeploy the source to another host and confirm removing it from My Library
    does not remove its running containers.
-5. For `http://10.0.21.40:3000/kobuslabs/linuxclitogui`, confirm the root
+5. For `http://192.0.2.40:3000/example/example-app`, confirm the root
    Compose file is detected and the registry failure is reported as:
-   `Docker Prod 1 does not trust HTTP registry 10.0.21.40:3000`.
+   `Example Docker host does not trust HTTP registry 192.0.2.40:3000`.
 6. As an owner/admin on a supported passwordless-sudo SSH host, confirm the
    registry repair backs up and merges `daemon.json`, restarts Docker, verifies
    engine health, resumes deployment, and records the audit event.
@@ -111,7 +111,7 @@ Do not include tokens, secrets, `.env` contents, or registry passwords.
   Compose and image inputs and return a Git capability blocker.
 - Registry trust automation requires an owner/admin, a supported Linux/systemd
   Docker host, and passwordless sudo. Other hosts receive exact manual steps.
-- This was the `1.2.0-beta.3` test channel. Stable `v1.2.0` supersedes it.
+- This was the `1.2.0-beta.3` test channel. Stable `v1.2.1` supersedes it.
 
 ## Roll back
 

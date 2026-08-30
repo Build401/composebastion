@@ -755,7 +755,7 @@ export async function fetchGithubCommitShaWithStoredCredentials(repositoryUrl: s
     const message = error instanceof Error ? error.message : String(error);
     if (!token && /GitHub returned (401|403|404)/.test(message)) {
       throw new Error(
-        `${message}. If this is a private GitHub repository, track it under Deploy -> Tracked GitHub repositories with a read-only Contents token.`
+        `${message}. For a private Git source, open Deploy, expand Source type & private Git credentials, and analyze it with a read-only credential.`
       );
     }
     throw error;
@@ -774,7 +774,7 @@ export async function listGithubVersionsForUrlWithStoredCredentials(
     const message = error instanceof Error ? error.message : String(error);
     if (!token && /GitHub returned (401|403|404)/.test(message)) {
       throw new Error(
-        `${message}. If this is a private GitHub repository, track it under Deploy -> Tracked GitHub repositories with a read-only Contents token.`
+        `${message}. For a private Git source, open Deploy, expand Source type & private Git credentials, and analyze it with a read-only credential.`
       );
     }
     throw error;
@@ -950,7 +950,7 @@ export async function deployGithubRepository(
       if (options.composeYaml !== undefined) {
         throw Object.assign(
           new Error(
-            "Clone/Build Deploy uses the Compose file from the pinned repository revision. Use API mode for a custom Compose definition."
+            "Git deployment uses the Compose file from the pinned repository revision. Use a Compose URL or upload/paste Compose YAML for a custom definition."
           ),
           { statusCode: 400 }
         );
@@ -964,7 +964,7 @@ export async function deployGithubRepository(
         nullIfBlank(options.hostCloneDirectory) ?? row.host_clone_directory;
       if (!requestedHostCloneDirectory) {
         throw new Error(
-          "Choose a host clone directory before using Clone/Build Deploy."
+          "Choose a host checkout directory before analyzing this Git source."
         );
       }
       const hostCloneDirectory = normalizeRemotePath(
@@ -1096,7 +1096,7 @@ export async function deployGithubRepository(
     ) {
       throw Object.assign(
         new Error(
-          "GitHub API deployment cannot materialize build contexts or referenced source files. Use Clone/Build Deploy for this repository."
+          "This compatibility deployment cannot materialize build contexts or referenced source files. Use Deploy -> Analyze on an SSH-connected host for this repository."
         ),
         { statusCode: 409 }
       );
@@ -1163,7 +1163,7 @@ export async function deployGithubRepository(
         createdBy,
         note: customCompose
           ? `GitHub custom Compose deploy ${row.owner}/${row.repo}@${sourceCommitSha}`
-          : `GitHub deploy ${row.owner}/${row.repo}@${sourceCommitSha}`
+          : `Git deploy ${row.owner}/${row.repo}@${sourceCommitSha}`
       });
       const job = await enqueueJobInTransaction(
         client,

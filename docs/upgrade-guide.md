@@ -8,7 +8,7 @@ every production update.
 - `/api/v1` is the public compatibility boundary for V1.
 - Use additive API changes whenever possible.
 - Keep app and agent images on the same release when possible. The latest
-  published release is `v1.2.0`. Pre-1.2 image installs must first use the
+  published release is `v1.2.1`. Pre-1.2 image installs must first use the
   immutable 1.1.6 compatibility bridge described below.
 - New database migrations must use the next clean `NNN_snake_case.sql` filename.
   The existing duplicate `018_` migration prefix is a published legacy exception;
@@ -78,7 +78,21 @@ legacy credential/storage transition. It is not the supported pre-1.2 manual
 upgrade path.
 
 Pin every separately deployed ComposeBastion agent to the same reviewed
-revision before calling the production update complete.
+revision before calling the production update complete. Agents created by the
+v1.2.1-or-newer release installer update through the target release's pinned
+installer while preserving their token, bind address, port, and rate limits:
+
+```bash
+TARGET_RELEASE=v1.2.1 # replace with the reviewed target release
+curl -fsSL "https://github.com/composebastion-admin/composebastion/releases/download/${TARGET_RELEASE}/composebastion-agent-install.sh" | sh
+```
+
+For a non-default directory, add
+`COMPOSEBASTION_AGENT_INSTALL_DIR=/path/to/composebastion-agent` before `sh`.
+Do not supply `AGENT_TOKEN` during a normal update; a differing token is
+rejected unless explicit rotation is enabled. Pre-v1.2.1 manual or customized
+agent layouts are not overwritten by the installer and must first be reconciled
+to an official Compose definition under normal change control.
 
 For source installs:
 
@@ -142,6 +156,12 @@ does not create a separate `postgres` role. Never run `docker compose down -v`
 to repair credentials because `-v` removes the persistent database volume.
 
 ## Agent Configuration Changes
+
+The release-asset agent installer is the normal setup and update path. It keeps
+the existing token and networking values, replaces only the previously managed
+official Compose definition, and waits for authenticated health before
+returning success. See [Connect Docker Hosts](connect-hosts.md#agent-mode) for
+first installation, retries, and deliberate rotation.
 
 Release `v1.1.2` adds four optional agent-only request limits. Existing agents
 retain the prior defaults when the variables are absent or blank. If you set

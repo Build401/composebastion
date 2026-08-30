@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   extractImagesFromCompose,
-  inspectImagesFromCompose
+  inspectImagesFromCompose,
+  inspectServiceImagesFromCompose
 } from "../src/services/composeImages.js";
 
 describe("extractImagesFromCompose", () => {
@@ -13,6 +14,13 @@ describe("extractImagesFromCompose", () => {
     image: "redis:7-alpine"
 `;
     expect(extractImagesFromCompose(yaml)).toEqual(["nginx:1.27", "redis:7-alpine"]);
+    expect(inspectServiceImagesFromCompose(yaml)).toEqual({
+      services: [
+        { service: "web", image: "nginx:1.27" },
+        { service: "cache", image: "redis:7-alpine" }
+      ],
+      unresolved: false
+    });
   });
 
   it("ignores variable placeholders", () => {

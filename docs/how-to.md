@@ -1,6 +1,6 @@
 # ComposeBastion How-To Guide
 
-Version covered: `v1.2.0`.
+Version covered: `v1.2.1`.
 
 This guide covers the day-to-day workflows that are easiest to forget when you
 only use them occasionally. For installation-first docs, start with
@@ -11,7 +11,7 @@ only use them occasionally. For installation-first docs, start with
 During first owner setup, enable `Include demo workspace` to seed a complete
 synthetic environment for evaluation, screenshots, or team training. The demo
 includes production, edge-agent, and recovery-target hosts; Compose stacks;
-standalone containers; GitHub source links; image update and scan data; alert
+standalone containers; reusable deployment sources; image update and scan data; alert
 events and silences; backup targets; recovery points; restore drills; migration
 runs; and custom catalog templates.
 
@@ -36,10 +36,11 @@ image update state, recovery readiness, ports, and direct lifecycle actions.
 Recovery Center includes completed, partial, and failed recovery points, target
 sync state, drill history, and clone/restore actions for realistic practice.
 
-![Demo GitHub deploy tracking](assets/screenshots/github-deploy.png)
+![Guided deployment and My Library](assets/screenshots/deploy-library.png)
 
-The Deploy area includes tracked GitHub repositories, branch selectors, default
-hosts, Compose paths, last deploy state, and private-token guidance.
+Deploy accepts Git, Compose, uploaded YAML, and image sources. Analyze presents
+the exact revision or content, detected services, required variables, warnings,
+and blockers before deployment; successful sources are saved in My Library.
 
 ![Demo catalog templates](assets/screenshots/catalog-templates.png)
 
@@ -62,7 +63,7 @@ web apps, observability, and worker automation stacks.
 | Deploy workflows | Recovery workflows |
 |------------------|--------------------|
 | ![Compose stack management](assets/screenshots/compose-stacks.png) | ![Recovery points](assets/screenshots/recovery-center.png) |
-| ![GitHub deploy tracking](assets/screenshots/github-deploy.png) | ![App migration](assets/screenshots/recovery-move.png) |
+| ![Guided deployment and My Library](assets/screenshots/deploy-library.png) | ![App migration](assets/screenshots/recovery-move.png) |
 | ![Catalog templates](assets/screenshots/catalog-templates.png) | ![Recovery schedules](assets/screenshots/recovery-schedules.png) |
 | ![Host file browser](assets/screenshots/host-files.png) | ![Backup storage targets](assets/screenshots/backup-storage.png) |
 | ![Backup workflows](assets/screenshots/backups-workflows.png) | ![Restore and migration runs](assets/screenshots/restore-runs.png) |
@@ -100,28 +101,27 @@ sudo usermod -aG docker <ssh-user>
 
 Then fully log out of SSH and back in, or reboot the host, before testing again. ComposeBastion does not run Docker commands through interactive `sudo`; the SSH user must already have Docker access.
 
-## Use A Private GitHub Repository
+## Use A Private Git Repository
 
-1. In GitHub, create a fine-grained personal access token for the repository.
-2. Give the token read-only `Contents` permission.
-3. In ComposeBastion, open `Deploy` -> `Tracked GitHub repositories`.
-4. Enter the credential-free HTTPS GitHub repository URL, branch, Compose path,
-   project name, default host, and optional `.env` content.
-5. Paste the token into `Fine-grained GitHub token for private repos, Contents: Read-only`.
-6. Click `Branches` to confirm ComposeBastion can read the private repo.
-7. Save the repo, then use preview/customize deploy for image-only Compose
-   files.
-8. For Compose files with `build:` or repo-local Dockerfiles, add a read-only
-   deploy key on the Docker host, save the host SSH clone URL/alias and clone
-   directory on the tracked repo, then use `Clone/Build Deploy`.
+1. Create a repository-scoped read-only credential. For GitHub, use a
+   fine-grained token with read-only `Contents` permission.
+2. Open `Deploy`, select an SSH-connected target host, and paste the
+   credential-free HTTPS or SSH Git URL.
+3. Expand `Source type & private Git credentials` and choose `Git repository`.
+4. For HTTPS, enter the username and token in the separate credential fields.
+   For SSH, configure a read-only deploy key on the selected host and leave the
+   HTTPS fields blank.
+5. Select `Analyze` and review the pinned revision, Compose candidate, services,
+   storage, variables, warnings, and blockers.
+6. Enter any required values, then choose `Deploy & save`.
 
-ComposeBastion encrypts the token with `APP_SECRET` before storing it. When editing a tracked repo, leave the token field blank to keep the saved token.
+ComposeBastion encrypts HTTPS credentials with `APP_SECRET`, materializes them
+only through a protected temporary askpass file, and saves the successful source
+in My Library. Host deploy keys are tried first and remain on the Docker host.
 
-Never place a token in a repository or host clone URL. Use the encrypted
-GitHub token field for GitHub API access and an SSH deploy key for host-side
-clones. Universal Git deployments use their separate encrypted HTTPS
-credential fields. Direct Compose URLs do not support credentials or signed
-query parameters; upload private Compose files instead.
+Never place a token in a Git URL. Direct Compose URLs also reject credentials,
+queries, and fragments; upload private or signed Compose content instead. See
+[Deploy Git and Compose apps](deploy-from-github.md) for the full workflow.
 
 ## Roll Back A Compose Version
 

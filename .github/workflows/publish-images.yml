@@ -234,7 +234,7 @@ jobs:
         with:
           scan-type: image
           input: /tmp/release-${{ matrix.component }}-${{ matrix.arch }}-oci
-          version: "v0.72.0"
+          version: "v0.74.0"
           trivyignores: ".trivyignore.yaml"
           format: "table"
           exit-code: "1"
@@ -701,7 +701,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.image.outputs.reference }}
-          version: "v0.72.0"
+          version: "v0.74.0"
           trivyignores: ".trivyignore.yaml"
           format: "table"
           exit-code: "1"
@@ -847,3 +847,154 @@ jobs:
           retention-days: 90
           if-no-files-found: error
           overwrite: true
+
+  publish-release:
+    name: Publish immutable installer release
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && needs.metadata.result == 'success' && needs.promote-tag.result == 'success' }}
+    needs: [metadata, promote-tag]
+    permissions:
+      contents: write
+      packages: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the exact stable tag
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24"
+
+      - name: Set up Docker Buildx for post-publication alias verification
+        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+
+      - name: Package checksummed installer assets and release notes
+        run: |
+          set -euo pipefail
+          node scripts/package-release-assets.mjs /tmp/release-assets
+          node scripts/extract-release-notes.mjs "${GITHUB_REF_NAME#v}" /tmp/release-notes.md
+
+      - name: Create or resume the draft release and verify every asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          release_json="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}" 2>/dev/null || true)"
+          if [ -z "${release_json}" ]; then
+            gh release create "${tag}" --verify-tag --draft --title "ComposeBastion ${tag}" --notes-file /tmp/release-notes.md
+            release_json="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}")"
+          fi
+          if [ "$(jq -r '.draft' <<<"${release_json}")" = false ]; then
+            mkdir -p /tmp/existing-release-assets
+            gh release download "${tag}" --dir /tmp/existing-release-assets
+            expected_assets=$'SHA256SUMS\nagent-compose.image.yml\ncomposebastion-agent-install.sh\ncomposebastion-install.sh\ncomposebastion.env.example\ndocker-compose.image.yml'
+            test "$(find /tmp/existing-release-assets -maxdepth 1 -type f -printf '%f\n' | sort)" = "${expected_assets}"
+            for asset in /tmp/release-assets/*; do cmp "${asset}" "/tmp/existing-release-assets/$(basename "${asset}")"; done
+            exit 0
+          fi
+          gh release upload "${tag}" /tmp/release-assets/* --clobber
+          mkdir -p /tmp/downloaded-release-assets
+          gh release download "${tag}" --dir /tmp/downloaded-release-assets
+          expected_assets=$'SHA256SUMS\nagent-compose.image.yml\ncomposebastion-agent-install.sh\ncomposebastion-install.sh\ncomposebastion.env.example\ndocker-compose.image.yml'
+          test "$(find /tmp/downloaded-release-assets -maxdepth 1 -type f -printf '%f\n' | sort)" = "${expected_assets}"
+          for asset in /tmp/release-assets/*; do cmp "${asset}" "/tmp/downloaded-release-assets/$(basename "${asset}")"; done
+          (cd /tmp/downloaded-release-assets && sha256sum --check SHA256SUMS)
+
+      - name: Smoke test the exact manager and agent release assets
+        shell: bash
+        env:
+          COMPOSEBASTION_DOWNLOAD_BASE: http://127.0.0.1:18765
+        run: |
+          set -euo pipefail
+          manager_dir=/tmp/composebastion-release-smoke/manager
+          agent_dir=/tmp/composebastion-release-smoke/agent
+          cleanup() {
+            if [ -f "${agent_dir}/.env" ]; then
+              docker compose --env-file "${agent_dir}/.env" -f "${agent_dir}/agent-compose.yml" down -v --remove-orphans || true
+            fi
+            if [ -f "${manager_dir}/.env" ]; then
+              docker compose --env-file "${manager_dir}/.env" -f "${manager_dir}/docker-compose.image.yml" down -v --remove-orphans || true
+            fi
+            if [ -n "${asset_server_pid:-}" ]; then kill "${asset_server_pid}" || true; fi
+          }
+          trap cleanup EXIT
+          python3 -m http.server 18765 --bind 127.0.0.1 --directory /tmp/release-assets >/tmp/release-assets-http.log 2>&1 &
+          asset_server_pid=$!
+          for attempt in {1..20}; do curl -fsS http://127.0.0.1:18765/SHA256SUMS >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:18765/SHA256SUMS >/dev/null
+          COMPOSEBASTION_INSTALL_DIR="${manager_dir}" \
+          COMPOSEBASTION_HTTP_PORT=18080 \
+          COMPOSEBASTION_HTTP_BIND_ADDRESS=127.0.0.1 \
+          COMPOSEBASTION_SECURE_COOKIES=false \
+          sh /tmp/release-assets/composebastion-install.sh
+          test "$(stat -c '%a' "${manager_dir}/.env")" = 600
+          test "$(stat -c '%a' "${manager_dir}/docker-compose.image.yml")" = 600
+          test "$(stat -c '%a' "${manager_dir}/.composebastion-install-state")" = 600
+          test "$(stat -c '%a' "${manager_dir}/backups")" = 750
+          manager_secret="$(sed -n 's/^APP_SECRET=//p' "${manager_dir}/.env")"
+          manager_password="$(sed -n 's/^POSTGRES_PASSWORD=//p' "${manager_dir}/.env")"
+          COMPOSEBASTION_INSTALL_DIR="${manager_dir}" sh /tmp/release-assets/composebastion-install.sh
+          test "$(sed -n 's/^APP_SECRET=//p' "${manager_dir}/.env")" = "${manager_secret}"
+          test "$(sed -n 's/^POSTGRES_PASSWORD=//p' "${manager_dir}/.env")" = "${manager_password}"
+          curl -fsS http://127.0.0.1:18080/api/health/ready >/dev/null
+          COMPOSEBASTION_AGENT_INSTALL_DIR="${agent_dir}" \
+          COMPOSEBASTION_AGENT_BIND_ADDRESS=127.0.0.1 \
+          COMPOSEBASTION_AGENT_PORT=18090 \
+          sh /tmp/release-assets/composebastion-agent-install.sh >/tmp/composebastion-agent-install.stdout
+          test "$(stat -c '%a' "${agent_dir}/.env")" = 600
+          test "$(stat -c '%a' "${agent_dir}/agent-compose.yml")" = 600
+          test "$(stat -c '%a' "${agent_dir}/.composebastion-agent-install-state")" = 600
+          agent_token="$(sed -n 's/^AGENT_TOKEN=//p' "${agent_dir}/.env")"
+          agent_bind="$(sed -n 's/^COMPOSEBASTION_AGENT_BIND_ADDRESS=//p' "${agent_dir}/.env")"
+          agent_port="$(sed -n 's/^COMPOSEBASTION_AGENT_PORT=//p' "${agent_dir}/.env")"
+          COMPOSEBASTION_AGENT_INSTALL_DIR="${agent_dir}" sh /tmp/release-assets/composebastion-agent-install.sh
+          test "$(sed -n 's/^AGENT_TOKEN=//p' "${agent_dir}/.env")" = "${agent_token}"
+          test "$(sed -n 's/^COMPOSEBASTION_AGENT_BIND_ADDRESS=//p' "${agent_dir}/.env")" = "${agent_bind}"
+          test "$(sed -n 's/^COMPOSEBASTION_AGENT_PORT=//p' "${agent_dir}/.env")" = "${agent_port}"
+          curl -fsS -H "Authorization: Bearer ${agent_token}" http://127.0.0.1:18090/api/health | jq -e '.ok == true' >/dev/null
+          docker compose --env-file "${agent_dir}/.env" -f "${agent_dir}/agent-compose.yml" down -v --remove-orphans
+          docker compose --env-file "${manager_dir}/.env" -f "${manager_dir}/docker-compose.image.yml" down -v --remove-orphans
+          kill "${asset_server_pid}"
+          asset_server_pid=
+          trap - EXIT
+
+      - name: Publish the fully verified draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          release_json="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}")"
+          if [ "$(jq -r '.draft' <<<"${release_json}")" = false ]; then exit 0; fi
+          mkdir -p /tmp/prepublish-release-assets
+          gh release download "${tag}" --dir /tmp/prepublish-release-assets
+          expected_assets=$'SHA256SUMS\nagent-compose.image.yml\ncomposebastion-agent-install.sh\ncomposebastion-install.sh\ncomposebastion.env.example\ndocker-compose.image.yml'
+          test "$(find /tmp/prepublish-release-assets -maxdepth 1 -type f -printf '%f\n' | sort)" = "${expected_assets}"
+          for asset in /tmp/release-assets/*; do cmp "${asset}" "/tmp/prepublish-release-assets/$(basename "${asset}")"; done
+          (cd /tmp/prepublish-release-assets && sha256sum --check SHA256SUMS)
+          gh release edit "${tag}" --draft=false --latest
+
+      - name: Verify the immutable public release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          gh release verify "${tag}"
+          mkdir -p /tmp/public-release-assets
+          for asset in composebastion-install.sh docker-compose.image.yml composebastion.env.example composebastion-agent-install.sh agent-compose.image.yml SHA256SUMS; do
+            curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${asset}" --output "/tmp/public-release-assets/${asset}"
+          done
+          (cd /tmp/public-release-assets && sha256sum --check SHA256SUMS)
+          version="${tag#v}"
+          for image in "${APP_IMAGE}" "${AGENT_IMAGE}"; do
+            version_digest="$(docker buildx imagetools inspect "${image}:${version}" --format '{{json .Manifest}}' | jq -er '.digest')"
+            tag_digest="$(docker buildx imagetools inspect "${image}:${tag}" --format '{{json .Manifest}}' | jq -er '.digest')"
+            test "${version_digest}" = "${tag_digest}"
+            docker buildx imagetools inspect --raw "${image}@${version_digest}" \
+              | jq -e '[.manifests[] | select(.platform.os == "linux") | "\(.platform.os)/\(.platform.architecture)"] | sort == ["linux/amd64", "linux/arm64"]' >/dev/null
+          done

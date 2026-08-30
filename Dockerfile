@@ -1,14 +1,17 @@
-ARG TRIVY_VERSION=0.72.0
-ARG TRIVY_SOURCE_COMMIT=8a32853686209a428179bb3a1688802b25691564
-ARG TRIVY_SOURCE_SHA256=5a922c388846d11345ce8283e4373be312458f002abc667c3cd1f77c43163725
+ARG TRIVY_VERSION=0.74.0
+ARG TRIVY_SOURCE_COMMIT=e1fd17a0ea4a8cf24bc4b4dd7e2cfbf4bb31b994
+ARG TRIVY_SOURCE_SHA256=285594b257470eb444fd2836be95a835565ee600382320c977b3993d8efbb767
+ARG TRIVY_AMD64_SHA256=2ae6fe3ee734b7fdf11335663e18c75ea12dccc76062f09f164a3b0f8be4371a
+ARG TRIVY_ARM64_SHA256=b94ce1976bbf3c15b514b605ee88be7c6d94a29be2302847ff01cb794d47aad5
 ARG TRIVY_ORAS_VERSION=v2.6.2
 ARG TRIVY_GO_GIT_VERSION=v5.19.2
+ARG TRIVY_X_MOD_VERSION=v0.40.0
 ARG RCLONE_VERSION=1.74.4
 ARG RCLONE_SOURCE_COMMIT=5bc93a2a7ab0ebd0a11352bc4968eabeffb18027
 ARG RCLONE_SOURCE_SHA256=1d604c49673ddbb8829563c6768d3d69cd0a8ddc4a0beec3b42a9dae3ea34a63
 ARG RCLONE_LICENSE_SHA256=8cd2e9e750b90a04b7d82dbbca3930c696ae0309d7c10464f90a44f45754cd04
 ARG GO_GRPC_VERSION=1.82.1
-ARG GO_TEXT_VERSION=0.39.0
+ARG GO_TEXT_VERSION=0.41.0
 ARG APP_VERSION=source
 
 FROM node:24-alpine3.22@sha256:191c9f0080fcbbc6547a85dc0ff7988072214a355aabdc1d2ec55a7dae5eea8a AS deps
@@ -46,33 +49,37 @@ ARG TARGETARCH
 ARG TRIVY_VERSION
 ARG TRIVY_SOURCE_COMMIT
 ARG TRIVY_SOURCE_SHA256
+ARG TRIVY_AMD64_SHA256
+ARG TRIVY_ARM64_SHA256
 ARG TRIVY_ORAS_VERSION
 ARG TRIVY_GO_GIT_VERSION
+ARG TRIVY_X_MOD_VERSION
 ARG GO_GRPC_VERSION
 ARG GO_TEXT_VERSION
 RUN set -eux; \
     apk add --no-cache ca-certificates curl; \
+    test "${TARGETOS}" = "linux"; \
+    case "${TARGETARCH}" in \
+      amd64) trivy_asset_arch="64bit"; trivy_asset_sha256="${TRIVY_AMD64_SHA256}" ;; \
+      arm64) trivy_asset_arch="ARM64"; trivy_asset_sha256="${TRIVY_ARM64_SHA256}" ;; \
+      *) echo "Unsupported Trivy architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSLo /tmp/trivy-release.tar.gz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-${trivy_asset_arch}.tar.gz"; \
+    echo "${trivy_asset_sha256}  /tmp/trivy-release.tar.gz" | sha256sum -c -; \
     curl -fsSLo /tmp/trivy-source.tar.gz "https://github.com/aquasecurity/trivy/archive/${TRIVY_SOURCE_COMMIT}.tar.gz"; \
     echo "${TRIVY_SOURCE_SHA256}  /tmp/trivy-source.tar.gz" | sha256sum -c -; \
-    mkdir -p /src /out/licenses; \
+    mkdir -p /release /src /out/licenses; \
+    tar -xzf /tmp/trivy-release.tar.gz -C /release; \
     tar -xzf /tmp/trivy-source.tar.gz -C /src --strip-components=1; \
-    cd /src; \
-    go get "oras.land/oras-go/v2@${TRIVY_ORAS_VERSION}"; \
-    go get "github.com/go-git/go-git/v5@${TRIVY_GO_GIT_VERSION}"; \
-    go get "google.golang.org/grpc@v${GO_GRPC_VERSION}"; \
-    go get "golang.org/x/text@v${GO_TEXT_VERSION}"; \
-    test "$(go list -m -f '{{.Version}}' oras.land/oras-go/v2)" = "${TRIVY_ORAS_VERSION}"; \
-    test "$(go list -m -f '{{.Version}}' github.com/go-git/go-git/v5)" = "${TRIVY_GO_GIT_VERSION}"; \
-    test "$(go list -m -f '{{.Version}}' google.golang.org/grpc)" = "v${GO_GRPC_VERSION}"; \
-    test "$(go list -m -f '{{.Version}}' golang.org/x/text)" = "v${GO_TEXT_VERSION}"; \
-    go test oras.land/oras-go/v2/content/file -run '^Test_extractTarDirectory_HardLink$'; \
-    CGO_ENABLED=0 GOEXPERIMENT=jsonv2 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" \
-      go build -mod=readonly -buildvcs=false -trimpath \
-        -ldflags="-s -w -extldflags '-static' -X github.com/aquasecurity/trivy/pkg/version/app.ver=${TRIVY_VERSION}" \
-        -o /out/trivy ./cmd/trivy; \
+    go mod download "oras.land/oras-go/v2@${TRIVY_ORAS_VERSION}"; \
+    install -m 0755 /release/trivy /out/trivy; \
     go version -m /out/trivy | grep -F "go1.26.6"; \
     go version -m /out/trivy | grep -F "oras.land/oras-go/v2" | grep -F "${TRIVY_ORAS_VERSION}"; \
     go version -m /out/trivy | grep -F "github.com/go-git/go-git/v5" | grep -F "${TRIVY_GO_GIT_VERSION}"; \
+    go version -m /out/trivy | grep -F "golang.org/x/mod" | grep -F "${TRIVY_X_MOD_VERSION}"; \
+    go version -m /out/trivy | grep -F "google.golang.org/grpc" | grep -F "v${GO_GRPC_VERSION}"; \
+    go version -m /out/trivy | grep -F "golang.org/x/text" | grep -F "v${GO_TEXT_VERSION}"; \
+    if go version -m /out/trivy | grep -F "github.com/moby/go-archive"; then echo "Trivy unexpectedly links github.com/moby/go-archive" >&2; exit 1; fi; \
     install -m 0644 /src/LICENSE /out/licenses/trivy-LICENSE.txt; \
     install -m 0644 /src/NOTICE /out/licenses/trivy-NOTICE.txt; \
     install -m 0644 "$(go env GOPATH)/pkg/mod/oras.land/oras-go/v2@${TRIVY_ORAS_VERSION}/LICENSE" /out/licenses/oras-go-LICENSE.txt; \
@@ -82,11 +89,12 @@ RUN set -eux; \
     go version -m /out/trivy \
       | awk -F '\t' '$2 == "mod" || $2 == "dep" || $2 == "=>" { print $2 "\t" $3 "\t" $4 "\t" $5 }' \
       | LC_ALL=C sort -u > /out/licenses/go-buildinfo/trivy.modules.tsv; \
-    sed -i "s#(devel)#v${TRIVY_VERSION}#" /out/licenses/go-buildinfo/trivy.modules.tsv; \
+    sed -i -e "s#(devel)#v${TRIVY_VERSION}#" -e "s#v${TRIVY_VERSION}+dirty#v${TRIVY_VERSION}#" /out/licenses/go-buildinfo/trivy.modules.tsv; \
     test -s /out/licenses/go-buildinfo/trivy.modules.tsv; \
     cd /out/licenses; \
     sha256sum trivy-LICENSE.txt trivy-NOTICE.txt oras-go-LICENSE.txt go-LICENSE.txt go-PATENTS.txt go-buildinfo/trivy.modules.tsv \
-      | LC_ALL=C sort > go-buildinfo/trivy.artifacts.sha256
+      | LC_ALL=C sort > go-buildinfo/trivy.artifacts.sha256; \
+    rm -rf /go/pkg/mod /root/.cache/go-build /release /src /tmp/*
 
 FROM --platform=$BUILDPLATFORM golang:1.26.6-alpine@sha256:af8d6740070b8906d12eae1c3e3ea0957fb63f492051ea05e354c38ef9fe88df AS rclone-builder
 ENV GOTOOLCHAIN=local
@@ -152,7 +160,7 @@ LABEL org.opencontainers.image.title="ComposeBastion" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.licenses="LicenseRef-ComposeBastion-SourceAvailable-PrivateUse-1.0"
 RUN set -eux; \
-    apk add --no-cache 'libcrypto3=3.5.7-r0' 'libssl3=3.5.7-r0'; \
+    apk add --no-cache 'libcrypto3=3.5.8-r0' 'libssl3=3.5.8-r0'; \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY --from=trivy-builder /out/trivy /usr/local/bin/trivy

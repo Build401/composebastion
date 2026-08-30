@@ -712,7 +712,11 @@ export const dockerActionSchema = z.discriminatedUnion("type", [
   }),
   withHost("compose.deploy", {
     stackId: idSchema,
-    pullBeforeDeploy: z.boolean().default(false)
+    pullBeforeDeploy: z.boolean().default(false),
+    imageOverrides: z.record(
+      z.string().trim().min(1).max(255),
+      z.string().trim().min(1).max(512)
+    ).optional()
   }),
   withHost("compose.stop", { stackId: idSchema }),
   withHost("compose.remove", { stackId: idSchema, removeVolumes: z.boolean().default(false) }),

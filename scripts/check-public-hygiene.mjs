@@ -15,6 +15,7 @@ const allowedGhcrOwners = new Set([
   "example",
   // Digest-pinned upstream release and security tooling.
   "anchore",
+  "aquasecurity",
   "gitleaks",
   // Reviewed upstream images used by the built-in application catalog.
   "home-assistant",
@@ -45,6 +46,20 @@ for (const file of tracked.stdout.toString("utf8").split("\0").filter(Boolean)) 
   for (const match of contents.matchAll(/\bsupport@[a-z0-9.-]+\.[a-z]{2,}\b/gi)) {
     if (match[0].toLowerCase() !== "support@composebastion.com") {
       failures.push(`${file}: project support contact must use support@composebastion.com`);
+    }
+  }
+
+  const publicSurface = file === "README.md"
+    || file === "CHANGELOG.md"
+    || file.startsWith("docs/")
+    || (file.startsWith("apps/web/src/") && /\.tsx?$/.test(file) && !file.includes(".test."))
+    || (file.startsWith("apps/api/src/") && /\.tsx?$/.test(file) && !file.includes("/test/") && !file.includes(".test."))
+    || /(?:^|\/)(?:docker-compose|agent-compose|\.env).*example/.test(file);
+  if (publicSurface) {
+    const privateIpv4 = /\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})\b/;
+    if (privateIpv4.test(contents)) failures.push(`${file}: public guidance contains an RFC1918 address; use an RFC 5737 example address`);
+    if (/\b(?:kobuslabs|linuxclitogui|Docker Prod 1)\b/i.test(contents)) {
+      failures.push(`${file}: public guidance contains a private or maintainer-specific fixture`);
     }
   }
 }

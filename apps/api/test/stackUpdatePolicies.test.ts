@@ -60,16 +60,24 @@ const client = {
 describe("stack update policy job atomicity", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.query.mockResolvedValue({ rows: [stack] });
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM compose_stacks")) return { rows: [stack] };
+      if (sql.includes("FROM image_update_checks")) {
+        return {
+          rows: [{
+            image_reference: "registry.example.test/team/app:1",
+            remote_digest: "a".repeat(64),
+            status: "update_available"
+          }]
+        };
+      }
+      return { rows: [] };
+    });
     mocks.withTransaction.mockImplementation(async (
       callback: (transactionClient: typeof client) => Promise<unknown>
     ) => callback(client));
     mocks.lockComposeStackForMutation.mockResolvedValue(stack);
-    mocks.transactionQuery.mockResolvedValue({
-      rows: [{
-        image_reference: "registry.example.test/team/app:1"
-      }]
-    });
+    mocks.transactionQuery.mockResolvedValue({ rows: [] });
     mocks.checkImageUpdatesForHost.mockResolvedValue(undefined);
     mocks.recordStackVersionInTransaction.mockResolvedValue({
       id: "40000000-0000-4000-8000-000000000004"
@@ -99,7 +107,7 @@ describe("stack update policy job atomicity", () => {
         composeYaml: stack.compose_yaml,
         env: stack.env,
         source: "deploy",
-        note: expect.stringContaining("will pull 1 image")
+        note: expect.stringContaining("will deploy 1 locked image")
       })
     );
     expect(mocks.enqueueJobInTransaction).toHaveBeenCalledWith(
@@ -109,7 +117,10 @@ describe("stack update policy job atomicity", () => {
         hostId,
         payload: {
           stackId,
-          pullBeforeDeploy: true
+          pullBeforeDeploy: true,
+          imageOverrides: {
+            app: `registry.example.test/team/app:1@sha256:${"a".repeat(64)}`
+          }
         }
       }
     );
@@ -121,7 +132,12 @@ describe("stack update policy job atomicity", () => {
         targetKind: "compose_stack",
         targetId: stackId,
         details: expect.objectContaining({
-          images: ["registry.example.test/team/app:1"],
+          images: [{
+            service: "app",
+            from: "registry.example.test/team/app:1",
+            to: "registry.example.test/team/app:1",
+            digest: "a".repeat(64)
+          }],
           jobId
         })
       }),
@@ -160,5 +176,34 @@ describe("stack update policy job atomicity", () => {
     expect(mocks.recordStackVersionInTransaction).not.toHaveBeenCalled();
     expect(mocks.enqueueJobInTransaction).not.toHaveBeenCalled();
     expect(mocks.notifyJobQueued).not.toHaveBeenCalled();
+  });
+});
+
+describe("stack update channel selection", () => {
+  it("keeps patch updates inside the current major and minor line", async () => {
+    const { selectAllowedUpdateTag } = await import("../src/services/stackUpdatePolicies.js");
+
+    expect(selectAllowedUpdateTag(
+      "v1.4.2",
+      ["1.4.1", "1.4.3", "v1.4.9", "1.5.0", "2.0.0", "edge"],
+      "patch"
+    )).toBe("v1.4.9");
+  });
+
+  it("keeps minor updates inside the current major line", async () => {
+    const { selectAllowedUpdateTag } = await import("../src/services/stackUpdatePolicies.js");
+
+    expect(selectAllowedUpdateTag(
+      "1.4.2",
+      ["1.4.3", "1.8.0", "1.12.1", "2.0.0", "1.13.0-rc.1"],
+      "minor"
+    )).toBe("1.12.1");
+  });
+
+  it("declines non-semver and prerelease channels so digest fallback can apply", async () => {
+    const { selectAllowedUpdateTag } = await import("../src/services/stackUpdatePolicies.js");
+
+    expect(selectAllowedUpdateTag("latest", ["1.0.0"], "minor")).toBeNull();
+    expect(selectAllowedUpdateTag("1.2.0-rc.1", ["1.2.0"], "patch")).toBeNull();
   });
 });

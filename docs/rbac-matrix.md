@@ -43,5 +43,5 @@ capabilities, and operator includes viewer capabilities.
   is intentionally operator/admin gated.
 - Audit records must describe sensitive actions without retaining command text,
   environment values, credentials, tokens, private keys, or file contents.
-- Prefer additive response changes before 1.0; document any shape that becomes
-  part of the compatibility contract.
+- Prefer additive response changes within `/api/v1`; document any shape that
+  becomes part of the compatibility contract.

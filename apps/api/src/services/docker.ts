@@ -42,6 +42,10 @@ import { runSshCommand, streamSshCommandLines } from "./ssh.js";
 import { readHostTextFileFromWorker, stackRemoteDirectory, writeHostStackFiles } from "./remoteFiles.js";
 import { checkImageUpdatesForHost, findRegistryAuthForReference } from "./imageUpdates.js";
 import { extractImagesFromCompose } from "./composeImages.js";
+import {
+  buildComposeImageLock,
+  COMPOSE_IMAGE_LOCK_FILE
+} from "./composeImageLock.js";
 import { safeErrorMessage, safeLogValue } from "./operationLogs.js";
 import type { JobExecutionFence } from "./jobs.js";
 import {
@@ -2375,6 +2379,24 @@ async function executeComposeAction(
     composeFile = written.composePath;
   }
 
+  const imageOverrides = action.type === "compose.deploy"
+    ? action.payload.imageOverrides
+    : undefined;
+  const imageLockPath = imageOverrides && Object.keys(imageOverrides).length > 0
+    ? path.posix.join(stackRemoteDirectory(stack.id), COMPOSE_IMAGE_LOCK_FILE)
+    : null;
+  if (imageLockPath) {
+    await runFencedRemoteMutation(
+      executionFence,
+      "compose.deploy.write_image_lock",
+      () => writeHostTextFile(
+        action.hostId,
+        imageLockPath,
+        buildComposeImageLock(imageOverrides!)
+      )
+    );
+  }
+
   const composeAction = action.type === "compose.deploy" ? "up" : action.type === "compose.stop" ? "stop" : "down";
   const command = buildComposeCommand(
     stack.project_name,
@@ -2384,7 +2406,8 @@ async function executeComposeAction(
     sourceEnvironment !== undefined
       ? { environmentVariable: "COMPOSEBASTION_REMOTE_INPUT" }
       : undefined,
-    action.type === "compose.deploy" && composeRequiresBuild(stack.compose_yaml)
+    action.type === "compose.deploy" && composeRequiresBuild(stack.compose_yaml),
+    imageLockPath ? [imageLockPath] : []
   );
   const sensitiveFailureValues = sourceEnvironment === undefined
     ? []
@@ -2400,6 +2423,13 @@ async function executeComposeAction(
         sourceEnvironment ?? stack.env ?? "",
         executionFence
       );
+      for (const image of Object.values(imageOverrides ?? {})) {
+        await loginRegistryForImageIfAvailable(
+          action.hostId,
+          image,
+          executionFence
+        );
+      }
       if (action.payload.pullBeforeDeploy) {
         await runFencedRemoteMutation(
           executionFence,
@@ -2415,7 +2445,9 @@ async function executeComposeAction(
               false,
               sourceEnvironment !== undefined
                 ? { environmentVariable: "COMPOSEBASTION_REMOTE_INPUT" }
-                : undefined
+                : undefined,
+              false,
+              imageLockPath ? [imageLockPath] : []
             ),
             10 * 60_000,
             sourceEnvironment,

@@ -1,98 +1,71 @@
-# Deploy Compose Apps From GitHub
+# Deploy Git And Compose Apps
 
-ComposeBastion can track GitHub repositories that contain Docker Compose files,
-then deploy or redeploy them to connected hosts.
+ComposeBastion uses one guided flow for Git repositories, public Compose URLs,
+uploaded or pasted Compose YAML, and container images. A successful deployment
+is saved to My Library so it can be reviewed again or deployed to another host.
 
-## Public Repository
+## Public Git Repository
 
-1. Open `Deploy` -> `Tracked GitHub repositories`.
-2. Enter the repository URL, branch, Compose path, project name, and default
-   host.
-3. Click `Branches` to confirm the repository is reachable.
-4. Save the repository.
-5. Use preview/customize deploy for image-only Compose files, or Clone/Build
-   Deploy when the Compose file uses repo-local Dockerfiles or build contexts.
+1. Open `Deploy` and select the target SSH-connected Docker host.
+2. Paste the credential-free Git URL, for example
+   `https://git.example.com/acme/example-app.git`.
+3. Select `Git repository` under `Source type & private Git credentials` only
+   if automatic detection needs help.
+4. Select `Analyze`.
+5. Review the pinned revision, detected Compose file, services, ports, storage,
+   variables, warnings, and blockers.
+6. Supply required values, then choose `Deploy & save`.
 
-## Private Tracked GitHub Repository
+Compose files with `build:`, Dockerfiles, relative contexts, or repository-local
+files are analyzed from a pinned checkout on the selected SSH host. Git analysis
+is not currently available for agent-connected hosts; use an SSH host, a
+Compose input, or an image input instead.
 
-Use this path when ComposeBastion should read the Compose file through the
-GitHub API, show branches/tags/releases, preview the YAML, and redeploy without
-leaving a clone on the Docker host.
+## Private HTTPS Git Repository
 
-Create a fine-grained GitHub token in GitHub:
+Open `Source type & private Git credentials`, choose `Git repository`, and enter
+the username plus a read-only token or password separately from the URL. For a
+GitHub fine-grained token:
 
-- Scope it to one repository.
+- Scope it to the required repository.
 - Grant read-only `Contents` permission.
 - Do not grant write permissions.
-- If the repository belongs to an organization, approve the token in that
-  organization if GitHub requires approval.
+- Complete organization approval when GitHub requires it.
 
-In ComposeBastion:
+ComposeBastion encrypts the credential with `APP_SECRET`. During analysis it is
+materialized only in a protected temporary credential file used by an askpass
+helper; it is not placed in the Git URL or stored on the remote.
 
-1. Paste the credential-free HTTPS GitHub repository URL
-   (`https://github.com/owner/repository`).
-2. Paste the token into the private repository token field.
-3. Click `Test Access` to validate repository metadata, the selected ref,
-   Compose file contents, tags, and releases.
-4. Click `Branches` to load refs.
-5. Optionally enter the host SSH clone URL or alias and clone directory for
-   Clone/Build Deploy.
-6. Save the repository.
+## Private SSH Git Repository
 
-ComposeBastion encrypts the token with `APP_SECRET`. When editing the repository,
-leave the token field blank to keep the saved token, paste a new token to rotate
-it, or select `Clear saved GitHub token` to remove it. Config backups include the
-encrypted-token payload after backup passphrase encryption, so protect both the
-backup passphrase and `APP_SECRET`.
+For a host-side deploy key:
 
-## Private Clone And Deploy Repository
+1. Generate one SSH key per private repository on the Docker host.
+2. Add only its public key to the repository as a read-only deploy key.
+3. Configure an SSH host alias when one host needs different keys for multiple
+   repositories.
+4. Paste the credential-free SSH clone URL or alias URL into Deploy and analyze
+   it on that SSH-connected host.
 
-Use this path when the Docker host should keep a real git working tree and
-future updates should run host-side `git pull` plus Compose redeploy. This is
-the required path for Compose files that use `build:`, repo-local Dockerfiles,
-relative build contexts, or other files that must exist next to the Compose
-file on the host.
+Host deploy keys are tried before HTTPS credentials. Never embed usernames,
+passwords, tokens, query parameters, or fragments in a Git URL. ComposeBastion
+rejects credential-bearing URLs so secrets cannot enter job history, config
+backups, audit data, or source links.
 
-On the Docker host:
+## Compose URLs And Uploads
 
-1. Generate one SSH key per private repository.
-2. Add only the public key to the GitHub repository as a deploy key.
-3. Leave write access disabled on the deploy key.
-4. If one host needs multiple private repos, configure SSH host aliases so each
-   repository can use its own key.
+A direct Compose URL must be public HTTP(S) without user information, query
+parameters, or fragments. Signed or private URLs are not accepted because they
+can retain credentials and expire between analysis and deployment. Download
+that file yourself and use `Upload Compose`, or paste the YAML directly.
 
-In ComposeBastion:
+Analysis binds deployment to the exact fetched content. If the content changes
+or the analysis expires, analyze it again before deploying.
 
-1. Use the SSH clone URL or host SSH alias URL in `Clone & Deploy any Git
-   repository`, or save those values on a tracked GitHub repository and use
-   `Clone/Build Deploy`.
-2. Click `Test Host Access`; ComposeBastion runs read-only `git ls-remote` on
-   the host to confirm the deploy key works.
-3. Clone and deploy after the access check passes.
+## Project And File Selection
 
-Do not embed a username, password, or token in a Git URL. ComposeBastion rejects
-HTTP(S) and `git://` user information, SSH URL passwords, query parameters, and
-fragments so credentials cannot be retained in operation history, tracked
-repositories, config backups, or source links. Use the separate encrypted
-GitHub token field for GitHub API access, and a read-only host deploy key with
-an `ssh://git@host/...` or `git@host-alias:owner/repository.git` clone URL for
-private host-side clones.
-
-My Library and universal deployment apply the same URL rule. HTTPS Git
-credentials belong only in the encrypted username/token fields. A direct
-Compose URL must be a public HTTP(S) URL without user information, a query, or
-a fragment; upload the Compose file when the source is private or requires a
-signed/query URL.
-
-For tracked GitHub repositories, `Preview and customize compose` still uses the
-GitHub API and a managed Compose copy. It is useful for image-only Compose files,
-but it cannot provide repo-local build contexts. `Clone/Build Deploy` stores the
-resulting stack as a Git folder source, so later Services updates use host-side
-`git pull` plus Compose redeploy.
-
-## Compose Path And Project Name
-
-Use a Compose path relative to the repository root:
+When a repository contains multiple Compose definitions, choose the required
+candidate during review. Compose paths are relative to the repository root:
 
 ```text
 docker-compose.yml
@@ -100,7 +73,7 @@ deploy/compose.yml
 compose.prod.yml
 ```
 
-Use a lowercase project name that is safe for Docker Compose:
+Use a lowercase Docker Compose project name such as:
 
 ```text
 uptime-kuma
@@ -108,23 +81,27 @@ media-stack
 internal-tools
 ```
 
-## Redeploy Flow
+## My Library And Updates
 
-After a repository is deployed, ComposeBastion records the current commit and can
-compare it with the selected branch or tag.
+Every successful deployment appears in My Library. From there you can:
 
-Typical update flow:
+- Re-analyze the saved source before deploying changes.
+- Select another target host.
+- Change safe environment defaults.
+- Remove the library entry without deleting running containers or Services
+  records.
 
-1. Open Services.
-2. Find the app.
-3. Review available GitHub versions or branch state.
-4. Open the update preview.
-5. Redeploy through the queued job.
+Services remains the operational inventory. Open a service to review its source,
+current revision or image, deployment history, and available lifecycle actions.
+Git-backed changes must be analyzed again so the reviewed revision, Compose
+definition, environment, and host lock remain consistent.
 
 ## Production Advice
 
-- Pin image tags where possible.
-- Keep secrets in `.env` values, not hard-coded Compose YAML.
-- Review bind mounts before deploying third-party stacks.
-- Create a recovery point before major redeploys.
-- Keep GitHub tokens read-only.
+- Pin image tags or digests where possible.
+- Enter secrets in the encrypted review fields instead of hard-coding them in
+  Compose YAML.
+- Review bind mounts, host networking, privileges, and public ports before
+  deploying third-party definitions.
+- Keep HTTPS Git credentials and deploy keys read-only.
+- Create a recovery point before a major redeploy.

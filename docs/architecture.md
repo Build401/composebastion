@@ -63,7 +63,9 @@ non-required diagnostics; `/api/health/redis` reports Redis health directly.
 
 ## Security model
 
-- No arbitrary shell from the UI — only `dockerActionSchema` types.
+- Routine Docker operations use only `dockerActionSchema` types. Owner/admin
+  users can deliberately open the separately audited SSH terminal for direct
+  host repair.
 - SSH secrets encrypted with `APP_SECRET`.
 - Production refuses the default `APP_SECRET`.
 - Container inspect masks environment values for viewers.

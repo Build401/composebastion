@@ -579,7 +579,7 @@ export async function lockComposeStackForMutation<T = any>(
   );
   if (binding.rows[0]) {
     throw conflictError(
-      "This Compose stack cannot be changed while its GitHub deployment outcome is unresolved.",
+      "This Compose stack cannot be changed while its Git deployment outcome is unresolved.",
       binding.rows[0].operation_job_id
     );
   }
@@ -646,14 +646,14 @@ export async function lockGithubRepositoryForMutation<T = any>(
   );
   if (activeClone) {
     throw conflictError(
-      "This GitHub repository cannot be changed while a clone/build deployment is queued or running.",
+      "This saved Git source cannot be changed while a deployment is queued or running.",
       activeClone.id
     );
   }
   const unresolvedClone = cloneDeploy.rows.find(isUnreconciledRemoteOutcome);
   if (unresolvedClone) {
     throw conflictError(
-      "This GitHub repository cannot be changed until its prior clone/build outcome has been authoritatively reconciled.",
+      "This saved Git source cannot be changed until its prior deployment outcome has been authoritatively reconciled.",
       unresolvedClone.id
     );
   }

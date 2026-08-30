@@ -72,4 +72,19 @@ describe("Docker command builders", () => {
       "docker compose --env-file \"$COMPOSEBASTION_REMOTE_INPUT\" -p 'sampleapp' -f '/tmp/compose.yml' up -d --remove-orphans --force-recreate"
     );
   });
+
+  it("adds a managed image-lock override after the source Compose file", () => {
+    const command = buildComposeCommand(
+      "sampleapp",
+      "/srv/sample/compose.yml",
+      "pull",
+      false,
+      undefined,
+      false,
+      ["/tmp/composebastion/stack/composebastion.image-lock.yml"]
+    );
+    expect(command).toBe(
+      "docker compose -p 'sampleapp' -f '/srv/sample/compose.yml' -f '/tmp/composebastion/stack/composebastion.image-lock.yml' pull"
+    );
+  });
 });

@@ -3,19 +3,19 @@
   "inventories": [
     {
       "binary": "docker-cli",
-      "sha256": "613aee95c757bf0f0e20221e75aa26b38b012f0e0c2063b7f4fd730c640d478c"
+      "sha256": "74d21d454118334411338e94188792aaeee5760d401fe3b32c8b0a970c0708a5"
     },
     {
       "binary": "docker-compose",
-      "sha256": "2d78503b71b251a2226f00bc579ff4059b5c9e0578168736c5e24dfa25514f3b"
+      "sha256": "c908fbbf81888634a0dd570156b9748e8cfc7b1947a6122a4e4e413c106daebb"
     },
     {
       "binary": "rclone",
-      "sha256": "1e3bcfedbcea3d53ba7d9a8f186245496e18a27ee100cec3d7b2c8f54c977f02"
+      "sha256": "969d5142653ed10ae4f2b290bbe1967cd955eb2b670bf03fba3c187448287941"
     },
     {
       "binary": "trivy",
-      "sha256": "9ace6a5dc49b25be4feb132bdb0bd0b46b62dbd437047a378dc0a218259c4055"
+      "sha256": "d615e4786b3396c9496749bf0d425e5e348089a23d11af56b55daf0671ab93e0"
     }
   ],
   "modules": [
@@ -72,23 +72,6 @@
     },
     {
       "module": "cloud.google.com/go/auth",
-      "version": "v0.19.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/cloud.google.com/go/auth@v0.19.0",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:DGYwtbcsGsT1ywuxsIoWi1u/vlks0moIblQHgSDgQkQ=",
-      "requiredFiles": [
-        {
-          "path": "texts/dde8d9009db17996c5b151a2/LICENSE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "module": "cloud.google.com/go/auth",
       "version": "v0.20.0",
       "replacement": null,
       "consumingBinaries": [
@@ -100,6 +83,23 @@
       "requiredFiles": [
         {
           "path": "texts/77a3a593df36073af8ed4e75/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "module": "cloud.google.com/go/auth",
+      "version": "v0.22.0",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/cloud.google.com/go/auth@v0.22.0",
+      "spdxExpression": "Apache-2.0",
+      "goChecksum": "h1:Xp9wAKkLoeaYb5pYZZoQGz4E9sdPxIbzS3gywZE3ciQ=",
+      "requiredFiles": [
+        {
+          "path": "texts/f7d80c3e4c42350a1c1e82ca/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -142,51 +142,51 @@
     },
     {
       "module": "cloud.google.com/go/iam",
-      "version": "v1.7.0",
+      "version": "v1.11.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/cloud.google.com/go/iam@v1.7.0",
+      "sourceUrl": "https://pkg.go.dev/cloud.google.com/go/iam@v1.11.0",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:JD3zh0C6LHl16aCn5Akff0+GELdp1+4hmh6ndoFLl8U=",
+      "goChecksum": "h1:KieQ9Pb+LLPak1O3Rv3GgCxhnmkYf7Xyh0P5HfF1jFM=",
       "requiredFiles": [
         {
-          "path": "texts/aabae7a26605ad057eb80f1a/LICENSE",
+          "path": "texts/7322469462219a59b5a22801/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "cloud.google.com/go/monitoring",
-      "version": "v1.24.3",
+      "version": "v1.25.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/cloud.google.com/go/monitoring@v1.24.3",
+      "sourceUrl": "https://pkg.go.dev/cloud.google.com/go/monitoring@v1.25.0",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:dde+gMNc0UhPZD1Azu6at2e79bfdztVDS5lvhOdsgaE=",
+      "goChecksum": "h1:HnsTIOxTN6BCSkt1P/Im23r1m7MHTTpmSYCzPkW7NK4=",
       "requiredFiles": [
         {
-          "path": "texts/bbb669d9852333f3e0fba6c1/LICENSE",
+          "path": "texts/3ee47e9c1e41db6389931618/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "cloud.google.com/go/storage",
-      "version": "v1.62.0",
+      "version": "v1.62.2",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/cloud.google.com/go/storage@v1.62.0",
+      "sourceUrl": "https://pkg.go.dev/cloud.google.com/go/storage@v1.62.2",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:w2pQJhpUqVerMON45vatE2FpCYsNTf7OHjkn6ux5mMU=",
+      "goChecksum": "h1:WgR4U9n7bIzXkkVnwPKKE8bkaKUNsHG+0MAAlh9DGU4=",
       "requiredFiles": [
         {
-          "path": "texts/0e8a8eb53c1fdf27e3ee1f55/LICENSE",
+          "path": "texts/4461097d36f4bd6916f44918/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -337,6 +337,7 @@
       "version": "v1.2.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/agnivade/levenshtein@v1.2.1",
@@ -708,21 +709,21 @@
     },
     {
       "module": "github.com/aquasecurity/trivy-db",
-      "version": "v0.0.0-20260629102122-a0049d7ad12f",
+      "version": "v0.0.0-20260813095258-0e0340a01b57",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aquasecurity/trivy-db@v0.0.0-20260629102122-a0049d7ad12f",
+      "sourceUrl": "https://pkg.go.dev/github.com/aquasecurity/trivy-db@v0.0.0-20260813095258-0e0340a01b57",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:aOSTg4+nCuceOYzx2goOrL+szNjOYAtMG31YBt0Y4dg=",
+      "goChecksum": "h1:A3Lz/9ip/qigafSxqBWcu7S8i+tJbQS7DB2V0XibOKs=",
       "requiredFiles": [
         {
-          "path": "texts/e0e3871890fd5244f166fdf2/LICENSE",
+          "path": "texts/6bb8e0b590aa12f909823a14/LICENSE",
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
         },
         {
-          "path": "texts/e0e3871890fd5244f166fdf2/NOTICE",
+          "path": "texts/6bb8e0b590aa12f909823a14/NOTICE",
           "sha256": "33886b726b32f94ae3ac2d1adf4f5bfb3911f774807b271d27256e4fdc2f77f3"
         }
       ]
@@ -763,21 +764,21 @@
     },
     {
       "module": "github.com/aquasecurity/trivy",
-      "version": "v0.72.0",
+      "version": "v0.74.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aquasecurity/trivy@v0.72.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/aquasecurity/trivy@v0.74.0",
       "spdxExpression": "Apache-2.0",
       "goChecksum": null,
       "requiredFiles": [
         {
-          "path": "texts/e0a944b6bf3de0a077d7eecd/LICENSE",
+          "path": "texts/aefb4edef432d390614c5431/LICENSE",
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
         },
         {
-          "path": "texts/e0a944b6bf3de0a077d7eecd/NOTICE",
+          "path": "texts/aefb4edef432d390614c5431/NOTICE",
           "sha256": "aed9bc6dab87c6f6567d20bf0f5c0433a8ccd3ad7873322cf79b9244eb720a1f"
         }
       ]
@@ -787,6 +788,7 @@
       "version": "v0.0.0-20230301143203-a9d515a09cc2",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/asaskevich/govalidator@v0.0.0-20230301143203-a9d515a09cc2",
@@ -839,38 +841,38 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2",
-      "version": "v1.41.7",
+      "version": "v1.43.4",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2@v1.41.7",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2@v1.43.4",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:DWpAJt66FmnnaRIOT/8ASTucrvuDPZASqhhLey6tLY8=",
+      "goChecksum": "h1:b9FTvbRwy+JCsfp2Wp6wV/KbOx3Aj7nkoFb2cRX0IhE=",
       "requiredFiles": [
         {
-          "path": "texts/265cfd5fdf05ac2d8eb0987b/LICENSE.txt",
+          "path": "texts/63bc6de09b02d56a1637f461/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         },
         {
-          "path": "texts/265cfd5fdf05ac2d8eb0987b/NOTICE.txt",
+          "path": "texts/63bc6de09b02d56a1637f461/NOTICE.txt",
           "sha256": "a6e830174d62dafad3a718384772ea1f4c0e27989f050932dc442a5e3ddad080"
         }
       ]
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream",
-      "version": "v1.7.10",
+      "version": "v1.7.16",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream@v1.7.10",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream@v1.7.16",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:gx1AwW1Iyk9Z9dD9F4akX5gnN3QZwUB20GGKH/I+Rho=",
+      "goChecksum": "h1:aiuaKlDweRC5qExJondpWjOgyzMHpofpwspGXUtwn4c=",
       "requiredFiles": [
         {
-          "path": "texts/a022523de5fb8c489bf1c8c9/LICENSE.txt",
+          "path": "texts/558d872c64c331711c92a76e/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -911,17 +913,17 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/config",
-      "version": "v1.32.18",
+      "version": "v1.32.35",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/config@v1.32.18",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/config@v1.32.35",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:Hcia46bxhGgF3BaSnG8nSNCWmqTK6bj9xN9/FJ3WK6Q=",
+      "goChecksum": "h1:UEzXuET8E42lxBPijuACu/tEK7v5lFPlk0Q+GT5WD9E=",
       "requiredFiles": [
         {
-          "path": "texts/1f071b81e2c3df10cff21114/LICENSE.txt",
+          "path": "texts/56cf39d26aab732134024c1d/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -945,17 +947,17 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/credentials",
-      "version": "v1.19.17",
+      "version": "v1.19.34",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/credentials@v1.19.17",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/credentials@v1.19.34",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:gP2nkGsS+KMvF/jfFz2Vv2qiiOqWKyPACSzPsqHgoW8=",
+      "goChecksum": "h1:y6GkSmcv5myd1ngrYbGmiLlwQqB6TQhOuN/tbSSuWDY=",
       "requiredFiles": [
         {
-          "path": "texts/4343ce72041cfee1767875d0/LICENSE.txt",
+          "path": "texts/ddd56636711eaebc12b0c4f4/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -979,17 +981,17 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/feature/ec2/imds",
-      "version": "v1.18.23",
+      "version": "v1.18.35",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/feature/ec2/imds@v1.18.23",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/feature/ec2/imds@v1.18.35",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:UuSfcORqNSz/ey3VPRS8TcVH2Ikf0/sC+Hdj400QI6U=",
+      "goChecksum": "h1:+S7kbJoLDDQ5tE+lHrUBgMkzC8NLgsaioS2F3dVoFAE=",
       "requiredFiles": [
         {
-          "path": "texts/a1177b811944184b340b2081/LICENSE.txt",
+          "path": "texts/9ed16d79028b91c9ed04f3ae/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1030,17 +1032,17 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/internal/configsources",
-      "version": "v1.4.23",
+      "version": "v1.4.35",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/internal/configsources@v1.4.23",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/internal/configsources@v1.4.35",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:GpT/TrnBYuE5gan2cZbTtvP+JlHsutdmlV2YfEyNde0=",
+      "goChecksum": "h1:kzVuGlatQtYinwBJEEyLAbggepCoavosiaHHX9+fD+c=",
       "requiredFiles": [
         {
-          "path": "texts/5e200d1b6c3b7aad49c4b735/LICENSE.txt",
+          "path": "texts/c18f7f1303c730c66937ee59/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1064,17 +1066,17 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/internal/endpoints/v2",
-      "version": "v2.7.23",
+      "version": "v2.7.35",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/internal/endpoints/v2@v2.7.23",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/internal/endpoints/v2@v2.7.35",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:bpd8vxhlQi2r1hiueOw02f/duEPTMK59Q4QMAoTTtTo=",
+      "goChecksum": "h1:WK6CjihTuLisCjSKKbildJ79sGZZgbBz3iNa7VsKIhU=",
       "requiredFiles": [
         {
-          "path": "texts/95bdc9801be3d69048110fb6/LICENSE.txt",
+          "path": "texts/25f59772e721a7c40d60cdf1/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1115,17 +1117,17 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/internal/v4a",
-      "version": "v1.4.24",
+      "version": "v1.4.36",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/internal/v4a@v1.4.24",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/internal/v4a@v1.4.36",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:OQqn11BtaYv1WLUowvcA30MpzIu8Ti4pcLPIIyoKZrA=",
+      "goChecksum": "h1:jbGY4CXLzZElOXgGsexlC3Hi+3YM0rSmk4opFXKqg/k=",
       "requiredFiles": [
         {
-          "path": "texts/3eed92090afc3aecc301023e/LICENSE.txt",
+          "path": "texts/bcb97ab9e7775c7821bef77a/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1149,34 +1151,51 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/service/ec2",
-      "version": "v1.304.0",
+      "version": "v1.319.1",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/ec2@v1.304.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/ec2@v1.319.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:wZthLlYdKxBo7NpWLbl0A/8DB/QNDB+8RJa9WboK9Q0=",
+      "goChecksum": "h1:+czrxOpRRTbqtD3hRk+eDohm4TBBfCLnz5iKs9zBDSg=",
       "requiredFiles": [
         {
-          "path": "texts/65273adbe2061e9318f12376/LICENSE.txt",
+          "path": "texts/056ee020fae84f53b543a66f/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/service/ecr",
-      "version": "v1.57.2",
+      "version": "v1.60.4",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/ecr@v1.57.2",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/ecr@v1.60.4",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:rHEW02JFJUV2/ttjzyPIvbD0YraqpyU2w6m6DfQUmdg=",
+      "goChecksum": "h1:qIgueZwgw+rANqXuL1Cjk2Lm/Pihbw2nx3C1D7eQD+k=",
       "requiredFiles": [
         {
-          "path": "texts/d5e276acc393e0886b7f6b03/LICENSE.txt",
+          "path": "texts/580153750f5d8aa622c1374b/LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "module": "github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding",
+      "version": "v1.13.15",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding@v1.13.15",
+      "spdxExpression": "Apache-2.0",
+      "goChecksum": "h1:JJLBQxwY+AFwuPAi5ivGc1ChnTdUt4cXMv7e76m2c/Y=",
+      "requiredFiles": [
+        {
+          "path": "texts/55e072f3f68b8613b3de97ff/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1194,23 +1213,6 @@
       "requiredFiles": [
         {
           "path": "texts/f91767e1e88c8ce9a08f21b8/LICENSE.txt",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "module": "github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding",
-      "version": "v1.13.9",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding@v1.13.9",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:FLudkZLt5ci0ozzgkVo8BJGwvqNaZbTWb3UcucAateA=",
-      "requiredFiles": [
-        {
-          "path": "texts/69f11ba91f4a9aad928ebe11/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1234,17 +1236,17 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/service/internal/checksum",
-      "version": "v1.9.16",
+      "version": "v1.9.28",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/internal/checksum@v1.9.16",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/internal/checksum@v1.9.28",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:tX68nPDCoX0s2ksM7CipWP0QFw2hGDWwUdxI6+eT9ZU=",
+      "goChecksum": "h1:Q1TF1J9jVD+vFo0LzNnmNdQ9EAt52TS+MQlq9Ir+Yxo=",
       "requiredFiles": [
         {
-          "path": "texts/fefc1e6a0c2ed5ab561477de/LICENSE.txt",
+          "path": "texts/7f9fc322b3afc9a46cc142a9/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1268,17 +1270,17 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/service/internal/presigned-url",
-      "version": "v1.13.23",
+      "version": "v1.13.35",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/internal/presigned-url@v1.13.23",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/internal/presigned-url@v1.13.35",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:pbrxO/kuIwgEsOPLkaHu0O+m4fNgLU8B3vxQ+72jTPw=",
+      "goChecksum": "h1:BBEElKh4a+rKshvjrfpajTe9CbpZvrbb4Jkg2PB7RzA=",
       "requiredFiles": [
         {
-          "path": "texts/70714d075f53100a0c5d3749/LICENSE.txt",
+          "path": "texts/e887163e1233ea227dcef490/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1302,34 +1304,34 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/service/internal/s3shared",
-      "version": "v1.19.23",
+      "version": "v1.19.36",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/internal/s3shared@v1.19.23",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/internal/s3shared@v1.19.36",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:03xatSQO4+AM1lTAbnRg5OK528EUg744nW7F73U8DKw=",
+      "goChecksum": "h1:EUIwBoN+q7UmhAejxgD27APiRjh1vwCFo53gSqdT0BM=",
       "requiredFiles": [
         {
-          "path": "texts/5edf0db8914858dfbaa3d998/LICENSE.txt",
+          "path": "texts/35d35fbc7274222d3cc19ef2/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/service/s3",
-      "version": "v1.102.0",
+      "version": "v1.106.5",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/s3@v1.102.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/s3@v1.106.5",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:gfPQ6do5PZTCc5n/vZUHz/G8McrNrfERGSO+iHvVbCA=",
+      "goChecksum": "h1:HpN6GgZ3T8pSvRp81ZsgumNjlvRsa+9M0ZL2o6W4uLY=",
       "requiredFiles": [
         {
-          "path": "texts/b0628f260b7979786f5340fa/LICENSE.txt",
+          "path": "texts/95f7e644b1ef866afc514440/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1353,23 +1355,6 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/service/signin",
-      "version": "v1.0.11",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/signin@v1.0.11",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:TdJ+HdzOBhU8+iVAOGUTU63VXopcumCOF1paFulHWZc=",
-      "requiredFiles": [
-        {
-          "path": "texts/e443a2f5d5d22e5e15ad9f11/LICENSE.txt",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "module": "github.com/aws/aws-sdk-go-v2/service/signin",
       "version": "v1.0.9",
       "replacement": null,
       "consumingBinaries": [
@@ -1381,6 +1366,23 @@
       "requiredFiles": [
         {
           "path": "texts/f829661a08e5194431d8c265/LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "module": "github.com/aws/aws-sdk-go-v2/service/signin",
+      "version": "v1.5.4",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/signin@v1.5.4",
+      "spdxExpression": "Apache-2.0",
+      "goChecksum": "h1:cOJELVNrq5Q3Udry2GLuHUM7MhwpeaQRdYaoa6GI/yI=",
+      "requiredFiles": [
+        {
+          "path": "texts/81f03fedf3ef2d5b1ed55e53/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1404,17 +1406,17 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/service/sso",
-      "version": "v1.30.17",
+      "version": "v1.33.4",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/sso@v1.30.17",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/sso@v1.33.4",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:7byT8HUWrgoRp6sXjxtZwgOKfhss5fW6SkLBtqzgRoE=",
+      "goChecksum": "h1:AMW7a7S8iQaHjBYZdU3PCq4GKRPijTPRAc7e6XtEThY=",
       "requiredFiles": [
         {
-          "path": "texts/85768dad7830cd1920deadd5/LICENSE.txt",
+          "path": "texts/901a37506aea7504c5834115/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1438,17 +1440,17 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/service/ssooidc",
-      "version": "v1.36.0",
+      "version": "v1.38.4",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/ssooidc@v1.36.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/ssooidc@v1.38.4",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:nDARhv/oF55bcxF7rCI/4PDxOKnVXVWwDuDwCs2I2SQ=",
+      "goChecksum": "h1:AsbZcJAQPRmHDJG8K1N0pof/1zPWjVT8TFlTWuGLSvo=",
       "requiredFiles": [
         {
-          "path": "texts/0f7355d7ed790f6aeaf0b63a/LICENSE.txt",
+          "path": "texts/725f2918c4a492f0c4cb789e/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1472,17 +1474,17 @@
     },
     {
       "module": "github.com/aws/aws-sdk-go-v2/service/sts",
-      "version": "v1.42.1",
+      "version": "v1.45.4",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/sts@v1.42.1",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/sts@v1.45.4",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:F/M5Y9I3nwr2IEpshZgh1GeHpOItExNM9L1euNuh/fk=",
+      "goChecksum": "h1:w/AryDYMjSUANSQ2uoZxJovUsMTwWJNTv3IMex30Y+4=",
       "requiredFiles": [
         {
-          "path": "texts/f8f542c35e1fd595717d80b2/LICENSE.txt",
+          "path": "texts/e03f4ea89c4155515b9dbd0b/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -1510,21 +1512,21 @@
     },
     {
       "module": "github.com/aws/smithy-go",
-      "version": "v1.25.1",
+      "version": "v1.27.6",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/aws/smithy-go@v1.25.1",
+      "sourceUrl": "https://pkg.go.dev/github.com/aws/smithy-go@v1.27.6",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:J8ERsGSU7d+aCmdQur5Txg6bVoYelvQJgtZehD12GkI=",
+      "goChecksum": "h1:0zjT8jgK3jbrTT7JJ3EE6JsMhX8JTrZ+f1sEndYDXrA=",
       "requiredFiles": [
         {
-          "path": "texts/b8cafa3bd403c16ec28de314/LICENSE",
+          "path": "texts/2b296a092716819294f14d54/LICENSE",
           "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b"
         },
         {
-          "path": "texts/b8cafa3bd403c16ec28de314/NOTICE",
+          "path": "texts/2b296a092716819294f14d54/NOTICE",
           "sha256": "d4290ed64c2edd0fce1d84e3f9dfb2881240fe534def76b8cd29ed6af683e287"
         }
       ]
@@ -1548,17 +1550,17 @@
     },
     {
       "module": "github.com/Azure/azure-sdk-for-go/sdk/azcore",
-      "version": "v1.21.1",
+      "version": "v1.22.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/Azure/azure-sdk-for-go/sdk/azcore@v1.21.1",
+      "sourceUrl": "https://pkg.go.dev/github.com/Azure/azure-sdk-for-go/sdk/azcore@v1.22.0",
       "spdxExpression": "MIT",
-      "goChecksum": "h1:jHb/wfvRikGdxMXYV3QG/SzUOPYN9KEUUuC0Yd0/vC0=",
+      "goChecksum": "h1:aokoqcHvaGjiM3VpjKDfMMnF/8epJ+Q1HLJ7CudztqE=",
       "requiredFiles": [
         {
-          "path": "texts/04e6f06e2ec01061c715dc03/LICENSE.txt",
+          "path": "texts/c85078d5f10a035f34f7287a/LICENSE.txt",
           "sha256": "646f8936b8ddcd14e13e578ff6857e368780b0d1a4f6066bee89211923a373e2"
         }
       ]
@@ -1568,8 +1570,7 @@
       "version": "v1.13.1",
       "replacement": null,
       "consumingBinaries": [
-        "rclone",
-        "trivy"
+        "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/Azure/azure-sdk-for-go/sdk/azidentity@v1.13.1",
       "spdxExpression": "MIT",
@@ -1577,6 +1578,23 @@
       "requiredFiles": [
         {
           "path": "texts/00693dcf1fa9909b5b1c4367/LICENSE.txt",
+          "sha256": "646f8936b8ddcd14e13e578ff6857e368780b0d1a4f6066bee89211923a373e2"
+        }
+      ]
+    },
+    {
+      "module": "github.com/Azure/azure-sdk-for-go/sdk/azidentity",
+      "version": "v1.14.0",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/Azure/azure-sdk-for-go/sdk/azidentity@v1.14.0",
+      "spdxExpression": "MIT",
+      "goChecksum": "h1:CU4+EJeJi3TKYWEcYuSdWsjzw0nVsK/H0MSQOiPcymU=",
+      "requiredFiles": [
+        {
+          "path": "texts/314fa016be997a1b4b6d6d96/LICENSE.txt",
           "sha256": "646f8936b8ddcd14e13e578ff6857e368780b0d1a4f6066bee89211923a373e2"
         }
       ]
@@ -1688,8 +1706,7 @@
       "version": "v1.6.0",
       "replacement": null,
       "consumingBinaries": [
-        "rclone",
-        "trivy"
+        "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/AzureAD/microsoft-authentication-library-for-go@v1.6.0",
       "spdxExpression": "MIT",
@@ -1697,6 +1714,23 @@
       "requiredFiles": [
         {
           "path": "texts/2b060154f0876a6a56a4aaaf/LICENSE",
+          "sha256": "9906940f61b1f0b533fa7d99baf55178b2808fbe113ea51dfbfad8572ccd5f2b"
+        }
+      ]
+    },
+    {
+      "module": "github.com/AzureAD/microsoft-authentication-library-for-go",
+      "version": "v1.7.2",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/AzureAD/microsoft-authentication-library-for-go@v1.7.2",
+      "spdxExpression": "MIT",
+      "goChecksum": "h1:RHK7bS+HQMslb1sZpAokUt+zTVmue0hKSs2C791hhzU=",
+      "requiredFiles": [
+        {
+          "path": "texts/d5ade24dcd4220e7da18ae78/LICENSE",
           "sha256": "9906940f61b1f0b533fa7d99baf55178b2808fbe113ea51dfbfad8572ccd5f2b"
         }
       ]
@@ -1775,7 +1809,7 @@
       "version": "v3.5.1+incompatible",
       "replacement": null,
       "consumingBinaries": [
-        "trivy"
+        "docker-compose"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/blang/semver@v3.5.1+incompatible",
       "spdxExpression": "MIT",
@@ -2108,17 +2142,17 @@
     },
     {
       "module": "github.com/cheggaaa/pb/v3",
-      "version": "v3.1.7",
+      "version": "v3.2.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/cheggaaa/pb/v3@v3.1.7",
+      "sourceUrl": "https://pkg.go.dev/github.com/cheggaaa/pb/v3@v3.2.0",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:2FsIW307kt7A/rz/ZI2lvPO+v3wKazzE4K/0LtTWsOI=",
+      "goChecksum": "h1:ziC7JV5/Ge2iZNa9ckxdXBxHHyPgC+p/QGzhWRoPlHU=",
       "requiredFiles": [
         {
-          "path": "texts/db54990936951a6d0576d0a8/LICENSE",
+          "path": "texts/e5b193973dd123dd703559b7/LICENSE",
           "sha256": "398c0ea1c3ac6ae548f77b1f5c9217b2fe717de3ea19a57e025fb2f686b91025"
         }
       ]
@@ -2197,8 +2231,8 @@
       "version": "v1.6.3",
       "replacement": null,
       "consumingBinaries": [
-        "rclone",
-        "trivy"
+        "docker-compose",
+        "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/cloudflare/circl@v1.6.3",
       "spdxExpression": "BSD-3-Clause",
@@ -2206,6 +2240,23 @@
       "requiredFiles": [
         {
           "path": "texts/62b7b6f430db863c2caf3e9a/LICENSE",
+          "sha256": "b0da1764fe4d13d610b695536fc3f2ebc362482d053a1cd258e36975bc6b97a7"
+        }
+      ]
+    },
+    {
+      "module": "github.com/cloudflare/circl",
+      "version": "v1.6.4",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/cloudflare/circl@v1.6.4",
+      "spdxExpression": "BSD-3-Clause",
+      "goChecksum": "h1:pOXuDTCEYyzydgUpQ0CQz3LsinKjiSk6nNP5Lt5K64U=",
+      "requiredFiles": [
+        {
+          "path": "texts/016fd6d7bbd5274d783f7ad7/LICENSE",
           "sha256": "b0da1764fe4d13d610b695536fc3f2ebc362482d053a1cd258e36975bc6b97a7"
         }
       ]
@@ -2297,21 +2348,21 @@
     },
     {
       "module": "github.com/compose-spec/compose-go/v2",
-      "version": "v2.13.0",
+      "version": "v2.14.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/compose-spec/compose-go/v2@v2.13.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/compose-spec/compose-go/v2@v2.14.0",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:2+2oS3v4SrtAOBdZRAZYBsBy47D571p5EXMSCppmTtE=",
+      "goChecksum": "h1:uaJeo5B3+OVlu+Rx2qLBcAdXPEUUzm5nQrRiGJafRAQ=",
       "requiredFiles": [
         {
-          "path": "texts/f3c8872dd1a6b7cfc67e4d48/LICENSE",
+          "path": "texts/2be9423e2085210893e10d16/LICENSE",
           "sha256": "0cf8ecf3c6408cd2728532ce55ac3b5daca4f645d3458e3cc0bfb26dbccd2888"
         },
         {
-          "path": "texts/f3c8872dd1a6b7cfc67e4d48/NOTICE",
+          "path": "texts/2be9423e2085210893e10d16/NOTICE",
           "sha256": "b81015606d10bb8640c2f5bf6d71ecbbad62bb8182a760bf7ef5ae36c52f2d86"
         }
       ]
@@ -2335,26 +2386,10 @@
     },
     {
       "module": "github.com/containerd/containerd/api",
-      "version": "v1.10.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "docker-compose"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/containerd/containerd/api@v1.10.0",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:5n0oHYVBwN4VhoX9fFykCV9dF1/BvAXeg2F8W6UYq1o=",
-      "requiredFiles": [
-        {
-          "path": "texts/d253499a00797e1b5f421f4c/LICENSE",
-          "sha256": "4bbe3b885e8cd1907ab4cf9a41e862e74e24b5422297a4f2fe524e6a30ada2b4"
-        }
-      ]
-    },
-    {
-      "module": "github.com/containerd/containerd/api",
       "version": "v1.11.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/containerd/containerd/api@v1.11.1",
@@ -2369,42 +2404,22 @@
     },
     {
       "module": "github.com/containerd/containerd/v2",
-      "version": "v2.2.5",
+      "version": "v2.3.3",
       "replacement": null,
       "consumingBinaries": [
-        "docker-compose"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/containerd/containerd/v2@v2.2.5",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:KTFzB02LviYmmfRmz8r9UFd+n6YlddVFK+5lbgQXUTU=",
-      "requiredFiles": [
-        {
-          "path": "texts/06de108d86cd25e82f866943/LICENSE",
-          "sha256": "4bbe3b885e8cd1907ab4cf9a41e862e74e24b5422297a4f2fe524e6a30ada2b4"
-        },
-        {
-          "path": "texts/06de108d86cd25e82f866943/NOTICE",
-          "sha256": "03f0b4bcaecfdb491ef5a7d320e2c2adf886c732d34e3fff87d52dbaec64d8c3"
-        }
-      ]
-    },
-    {
-      "module": "github.com/containerd/containerd/v2",
-      "version": "v2.3.2",
-      "replacement": null,
-      "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/containerd/containerd/v2@v2.3.2",
+      "sourceUrl": "https://pkg.go.dev/github.com/containerd/containerd/v2@v2.3.3",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:eLven1YxRMkeiKu7IcMrPKE+gn8sGR1DqHbbshMEvWM=",
+      "goChecksum": "h1:MUNBVVBTBpPll7KPh5GTvkC3cfG03PQLAHVdsUoue9k=",
       "requiredFiles": [
         {
-          "path": "texts/96a8a9f2c7358f25a860bf06/LICENSE",
+          "path": "texts/bd53404dbb887db658a7461a/LICENSE",
           "sha256": "4bbe3b885e8cd1907ab4cf9a41e862e74e24b5422297a4f2fe524e6a30ada2b4"
         },
         {
-          "path": "texts/96a8a9f2c7358f25a860bf06/NOTICE",
+          "path": "texts/bd53404dbb887db658a7461a/NOTICE",
           "sha256": "03f0b4bcaecfdb491ef5a7d320e2c2adf886c732d34e3fff87d52dbaec64d8c3"
         }
       ]
@@ -2539,36 +2554,19 @@
     },
     {
       "module": "github.com/containerd/ttrpc",
-      "version": "v1.2.8",
+      "version": "v1.2.9",
       "replacement": null,
       "consumingBinaries": [
         "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/containerd/ttrpc@v1.2.8",
+      "sourceUrl": "https://pkg.go.dev/github.com/containerd/ttrpc@v1.2.9",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:xbVu6D4qF2jihdh9rDVOKqUMiFBQk6YctTdo1zk087Y=",
+      "goChecksum": "h1:ha0ak962T0s3CA/RoZ6S6xiWZQF24GrBaEpiGX1uihg=",
       "requiredFiles": [
         {
-          "path": "texts/481cf2893134714d54bc8d34/LICENSE",
+          "path": "texts/f01f48129e038a19c7018596/LICENSE",
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-        }
-      ]
-    },
-    {
-      "module": "github.com/containerd/typeurl/v2",
-      "version": "v2.2.3",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/containerd/typeurl/v2@v2.2.3",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:yNA/94zxWdvYACdYO8zofhrTVuQY73fFU1y++dYSw40=",
-      "requiredFiles": [
-        {
-          "path": "texts/00abece6af9c44e96bfa30bf/LICENSE",
-          "sha256": "4bbe3b885e8cd1907ab4cf9a41e862e74e24b5422297a4f2fe524e6a30ada2b4"
         }
       ]
     },
@@ -2577,7 +2575,8 @@
       "version": "v2.3.0",
       "replacement": null,
       "consumingBinaries": [
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/containerd/typeurl/v2@v2.3.0",
       "spdxExpression": "Apache-2.0",
@@ -2586,27 +2585,6 @@
         {
           "path": "texts/e9984a6ccf27b69098117ef3/LICENSE",
           "sha256": "4bbe3b885e8cd1907ab4cf9a41e862e74e24b5422297a4f2fe524e6a30ada2b4"
-        }
-      ]
-    },
-    {
-      "module": "github.com/coreos/go-oidc/v3",
-      "version": "v3.17.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/coreos/go-oidc/v3@v3.17.0",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:hWBGaQfbi0iVviX4ibC7bk8OKT5qNr4klBaCHVNvehc=",
-      "requiredFiles": [
-        {
-          "path": "texts/603baadfceea356e6393a468/LICENSE",
-          "sha256": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14"
-        },
-        {
-          "path": "texts/603baadfceea356e6393a468/NOTICE",
-          "sha256": "dccd26c6fd9c296daf44d0bc56bb4efc566edd4880381b3331c9a63e6e471338"
         }
       ]
     },
@@ -2712,7 +2690,7 @@
       "version": "v0.0.0-20241213102144-19d51d7fe467",
       "replacement": null,
       "consumingBinaries": [
-        "trivy"
+        "docker-compose"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/cyberphone/json-canonicalization@v0.0.0-20241213102144-19d51d7fe467",
       "spdxExpression": "Apache-2.0",
@@ -2810,7 +2788,7 @@
       "version": "v0.0.0-20230818184609-3a137a874352",
       "replacement": null,
       "consumingBinaries": [
-        "trivy"
+        "docker-compose"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/digitorus/pkcs7@v0.0.0-20230818184609-3a137a874352",
       "spdxExpression": "MIT",
@@ -2827,7 +2805,7 @@
       "version": "v0.0.0-20231217203849-220c5c2851b7",
       "replacement": null,
       "consumingBinaries": [
-        "trivy"
+        "docker-compose"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/digitorus/timestamp@v0.0.0-20231217203849-220c5c2851b7",
       "spdxExpression": "BSD-2-Clause",
@@ -2894,17 +2872,17 @@
     },
     {
       "module": "github.com/docker/buildx",
-      "version": "v0.35.0",
+      "version": "v0.36.1",
       "replacement": null,
       "consumingBinaries": [
         "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/docker/buildx@v0.35.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/docker/buildx@v0.36.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:5r/ZcAC0s2oZ1XOJHvYFYbj44I4rxRsIdfsRBeXClks=",
+      "goChecksum": "h1:U7JTUSSeooFXbG+0HcI+CMjEIkvuZgJegXRZ1q7K63Q=",
       "requiredFiles": [
         {
-          "path": "texts/14dfb2404ac427ee3a868550/LICENSE",
+          "path": "texts/20c06c5f4757c3d9e468b858/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -2929,84 +2907,64 @@
     },
     {
       "module": "github.com/docker/cli",
-      "version": "v29.5.2+incompatible",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/docker/cli@v29.5.2+incompatible",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:ubykJ1Y8LmNRGJ2BuMQ0kHOt/RO1YzGNswqWMJgivuQ=",
-      "requiredFiles": [
-        {
-          "path": "texts/27e75b6f2d469e1679e9b1a8/LICENSE",
-          "sha256": "2d81ea060825006fc8f3fe28aa5dc0ffeb80faf325b612c955229157b8c10dc0"
-        },
-        {
-          "path": "texts/27e75b6f2d469e1679e9b1a8/NOTICE",
-          "sha256": "a8c869fbda819afb8d80e0ac19bac52e766bc6c19cb38cf94f52d64c4be2aab6"
-        }
-      ]
-    },
-    {
-      "module": "github.com/docker/cli",
-      "version": "v29.6.1",
+      "version": "v29.7.2",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/docker/cli@v29.6.1",
+      "sourceUrl": "https://pkg.go.dev/github.com/docker/cli@v29.7.2",
       "spdxExpression": "Apache-2.0",
       "goChecksum": null,
       "requiredFiles": [
         {
-          "path": "texts/0bf18e1d79b485fc58b4508f/LICENSE",
+          "path": "texts/5e966ead5decaeb223486844/LICENSE",
           "sha256": "2d81ea060825006fc8f3fe28aa5dc0ffeb80faf325b612c955229157b8c10dc0"
         },
         {
-          "path": "texts/0bf18e1d79b485fc58b4508f/NOTICE",
+          "path": "texts/5e966ead5decaeb223486844/NOTICE",
           "sha256": "a8c869fbda819afb8d80e0ac19bac52e766bc6c19cb38cf94f52d64c4be2aab6"
         }
       ]
     },
     {
       "module": "github.com/docker/cli",
-      "version": "v29.6.1+incompatible",
+      "version": "v29.7.2+incompatible",
       "replacement": null,
       "consumingBinaries": [
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/docker/cli@v29.6.1+incompatible",
+      "sourceUrl": "https://pkg.go.dev/github.com/docker/cli@v29.7.2+incompatible",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:oO7F4nn3Ovr/5TlfTUWFbMwBSS/B7Xs6Epv26gBrUP8=",
+      "goChecksum": "h1:dlkwallR8XqfeVnA2ELEhdwvb4lsSwuB4IgsG8Q9cLY=",
       "requiredFiles": [
         {
-          "path": "texts/285860c6984f2148397fe662/LICENSE",
+          "path": "texts/be42769434e402acccc8d013/LICENSE",
           "sha256": "2d81ea060825006fc8f3fe28aa5dc0ffeb80faf325b612c955229157b8c10dc0"
         },
         {
-          "path": "texts/285860c6984f2148397fe662/NOTICE",
+          "path": "texts/be42769434e402acccc8d013/NOTICE",
           "sha256": "a8c869fbda819afb8d80e0ac19bac52e766bc6c19cb38cf94f52d64c4be2aab6"
         }
       ]
     },
     {
       "module": "github.com/docker/compose/v5",
-      "version": "v5.3.1",
+      "version": "v5.5.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/docker/compose/v5@v5.3.1",
+      "sourceUrl": "https://pkg.go.dev/github.com/docker/compose/v5@v5.5.0",
       "spdxExpression": "Apache-2.0",
       "goChecksum": null,
       "requiredFiles": [
         {
-          "path": "texts/21eb389aec4c54be8b5ecff5/LICENSE",
+          "path": "texts/075ac6853b78ed0f99627d58/LICENSE",
           "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
         },
         {
-          "path": "texts/21eb389aec4c54be8b5ecff5/NOTICE",
+          "path": "texts/075ac6853b78ed0f99627d58/NOTICE",
           "sha256": "b7dca0a6b01fa7365e4892877a6321179ee343d72ee87a96cfc222141b99a1e6"
         }
       ]
@@ -3030,28 +2988,12 @@
     },
     {
       "module": "github.com/docker/docker-credential-helpers",
-      "version": "v0.9.7",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/docker/docker-credential-helpers@v0.9.7",
-      "spdxExpression": "MIT",
-      "goChecksum": "h1:jaPIxEIDz5bQeghNAdzz0ETwMMnM4vzjZlxz3pWP4JA=",
-      "requiredFiles": [
-        {
-          "path": "texts/c4e8609ba6ba0c42447bf166/LICENSE",
-          "sha256": "a6c2a5fdf40879f644bdb0da9042f245e7e263237d623264aafcf2470610ad8c"
-        }
-      ]
-    },
-    {
-      "module": "github.com/docker/docker-credential-helpers",
       "version": "v0.9.8",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/docker/docker-credential-helpers@v0.9.8",
       "spdxExpression": "MIT",
@@ -3089,7 +3031,6 @@
       "version": "v0.7.0",
       "replacement": null,
       "consumingBinaries": [
-        "docker-cli",
         "docker-compose",
         "trivy"
       ],
@@ -3099,6 +3040,23 @@
       "requiredFiles": [
         {
           "path": "texts/23d79738ae1ed9274cba2554/LICENSE",
+          "sha256": "ba3065d2f4b11bb42a0f7b708b021d1c28fa45d097b3eab3e7db9ab4745040d1"
+        }
+      ]
+    },
+    {
+      "module": "github.com/docker/go-connections",
+      "version": "v0.8.0",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-cli"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/docker/go-connections@v0.8.0",
+      "spdxExpression": "Apache-2.0",
+      "goChecksum": null,
+      "requiredFiles": [
+        {
+          "path": "texts/65701f0a061bc2d341870ab2/LICENSE",
           "sha256": "ba3065d2f4b11bb42a0f7b708b021d1c28fa45d097b3eab3e7db9ab4745040d1"
         }
       ]
@@ -3493,17 +3451,17 @@
     },
     {
       "module": "github.com/fluxcd/cli-utils",
-      "version": "v1.2.0",
+      "version": "v1.2.1",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/fluxcd/cli-utils@v1.2.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/fluxcd/cli-utils@v1.2.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:1o07pXTMxJ/XJ1GpAbLtjdXwfCUMq4Ku1OcnvJHLohI=",
+      "goChecksum": "h1:ug9CicKW7H9QXnvNDapTSKuryZvWcu4Nw7pRvQa6jDY=",
       "requiredFiles": [
         {
-          "path": "texts/ab5d41c2e4a2bc075e0b67ea/LICENSE",
+          "path": "texts/f391a27adf1138762d4c9ff1/LICENSE",
           "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
         }
       ]
@@ -3651,8 +3609,7 @@
       "version": "v5.2.5",
       "replacement": null,
       "consumingBinaries": [
-        "rclone",
-        "trivy"
+        "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/go-chi/chi/v5@v5.2.5",
       "spdxExpression": "MIT",
@@ -3775,8 +3732,7 @@
       "consumingBinaries": [
         "docker-cli",
         "docker-compose",
-        "rclone",
-        "trivy"
+        "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/go-logr/logr@v1.4.3",
       "spdxExpression": "Apache-2.0",
@@ -3784,6 +3740,23 @@
       "requiredFiles": [
         {
           "path": "texts/aacaa3d73f8a1a006cff3741/LICENSE",
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+        }
+      ]
+    },
+    {
+      "module": "github.com/go-logr/logr",
+      "version": "v1.4.4",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/go-logr/logr@v1.4.4",
+      "spdxExpression": "Apache-2.0",
+      "goChecksum": "h1:tG4xh9yMsRCAiodLVTxyrkzSZ9+o0L1Kg/+cPVcbP/8=",
+      "requiredFiles": [
+        {
+          "path": "texts/75fd2ba99c059230ae1db8a0/LICENSE",
           "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
         }
       ]
@@ -3810,17 +3783,18 @@
     },
     {
       "module": "github.com/go-openapi/analysis",
-      "version": "v0.25.0",
+      "version": "v0.25.2",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/analysis@v0.25.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/analysis@v0.25.2",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:EnjAq1yO8wEO9HbPmY8vLPEIkdZuuFhCAKBPvCB7bCs=",
+      "goChecksum": "h1:I0vy4n3alz+DHTiN1PRhCb7QZxkK6g5YmswZKv2TKuw=",
       "requiredFiles": [
         {
-          "path": "texts/fad0c3104ac5eedf9009100e/LICENSE",
+          "path": "texts/efd178695d6ec95a91f34f38/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -3844,122 +3818,146 @@
     },
     {
       "module": "github.com/go-openapi/errors",
-      "version": "v0.22.7",
+      "version": "v0.22.8",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/errors@v0.22.7",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/errors@v0.22.8",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:JLFBGC0Apwdzw3484MmBqspjPbwa2SHvpDm0u5aGhUA=",
+      "goChecksum": "h1:oP7sW7TWc3wFFjrzzj0nI83H2qMBkNjNfSd+XRejk/I=",
       "requiredFiles": [
         {
-          "path": "texts/71d79da46c994b90c8629dec/LICENSE",
+          "path": "texts/b12ec75b8b868ca4384619d9/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/jsonpointer",
-      "version": "v0.22.5",
+      "version": "v0.23.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/jsonpointer@v0.22.5",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/jsonpointer@v0.23.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:8on/0Yp4uTb9f4XvTrM2+1CPrV05QPZXu+rvu2o9jcA=",
+      "goChecksum": "h1:1HBACs7XIwR2RcmItfdSFlALhGbe6S92p0ry4d1GWg4=",
       "requiredFiles": [
         {
-          "path": "texts/5c141e14223604c13e3571a5/LICENSE",
+          "path": "texts/dbd2eb82757bc781f18f0530/LICENSE",
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
         },
         {
-          "path": "texts/5c141e14223604c13e3571a5/NOTICE",
-          "sha256": "83beb6f0e9796c82a96ee42535db23d01d91c44bf95b8d4423eadc868fb07117"
+          "path": "texts/dbd2eb82757bc781f18f0530/NOTICE",
+          "sha256": "05b8a1ce6ce54812980d27a99019687af7e40d6ad2e1ea70c1d537d682a90188"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/jsonreference",
-      "version": "v0.21.5",
+      "version": "v0.21.6",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/jsonreference@v0.21.5",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/jsonreference@v0.21.6",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:6uCGVXU/aNF13AQNggxfysJ+5ZcU4nEAe+pJyVWRdiE=",
+      "goChecksum": "h1:NZ5nGfnaM1n4I43Xjm1e5/M2GjOwQwndQz22uhxwD+Y=",
       "requiredFiles": [
         {
-          "path": "texts/c83440f6ad024313fb8e23a7/LICENSE",
+          "path": "texts/e044607752a6b3f3622c49c1/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         },
         {
-          "path": "texts/c83440f6ad024313fb8e23a7/NOTICE",
+          "path": "texts/e044607752a6b3f3622c49c1/NOTICE",
           "sha256": "9d5bd59fec685963e813e1f055ea35f27beff3a371199883cb0f71be3ee21f6a"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/loads",
-      "version": "v0.23.3",
+      "version": "v0.24.0",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/loads@v0.23.3",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/loads@v0.24.0",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:g5Xap1JfwKkUnZdn+S0L3SzBDpcTIYzZ5Qaag0YDkKQ=",
+      "goChecksum": "h1:4LLorXRPTzIN9V6ngMUZbAscsBOUBk3Oa8cClu/bFrQ=",
       "requiredFiles": [
         {
-          "path": "texts/ecc5f1c3095a3b39478ae7df/LICENSE",
+          "path": "texts/84a743e91cbf6bd33333a10b/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/runtime",
-      "version": "v0.29.4",
+      "version": "v0.32.4",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/runtime@v0.29.4",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/runtime@v0.32.4",
       "spdxExpression": "NOASSERTION",
-      "goChecksum": "h1:k2lDxrGoSAJRdhFG2tONKMpkizY/4X1cciSdtzk4Jjo=",
+      "goChecksum": "h1:8ElGj/3goG0itt0nBPP6Cm57ehcYyuHoI3O20nxgvkw=",
       "requiredFiles": [
         {
-          "path": "texts/dbd2f47e4c1ed1c568d6468c/LICENSE",
+          "path": "texts/bee248420cc67989aca4c759/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         },
         {
-          "path": "texts/dbd2f47e4c1ed1c568d6468c/NOTICE",
+          "path": "texts/bee248420cc67989aca4c759/NOTICE",
           "sha256": "718322e018bd31b7b96b1780292bd88869c4afe58d4d19417c8a934dc0511b8f"
         }
       ]
     },
     {
-      "module": "github.com/go-openapi/spec",
-      "version": "v0.22.4",
+      "module": "github.com/go-openapi/runtime/server-middleware",
+      "version": "v0.30.0",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/spec@v0.22.4",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/runtime/server-middleware@v0.30.0",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:4pxGjipMKu0FzFiu/DPwN3CTBRlVM2yLf/YTWorYfDQ=",
+      "goChecksum": "h1:8rPoJ/xv7JL8BsovaqboKETlpWBArVh8n+0L/GyePog=",
       "requiredFiles": [
         {
-          "path": "texts/ef5747993902cfaf3ae49811/LICENSE",
+          "path": "texts/598695767f63b433ecfd80fb/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "module": "github.com/go-openapi/spec",
+      "version": "v0.22.6",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-compose",
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/spec@v0.22.6",
+      "spdxExpression": "Apache-2.0",
+      "goChecksum": "h1:Tyy1pLaNCM8GBCFLoGYLonjJi6zykqyLCjXLc19ZPic=",
+      "requiredFiles": [
+        {
+          "path": "texts/a0fb542a2cc2699e0388462f/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         },
         {
-          "path": "texts/ef5747993902cfaf3ae49811/license.go",
+          "path": "texts/a0fb542a2cc2699e0388462f/license.go",
           "sha256": "779a85656a126e20f906833841187ebbe3511dc8ed71ddf9f37a49fbd6bb25da"
         },
         {
-          "path": "texts/ef5747993902cfaf3ae49811/license_test.go",
+          "path": "texts/a0fb542a2cc2699e0388462f/license_test.go",
           "sha256": "04e4a15b49467a7cec012d18ed3edd968451491cdc2e2cadae38d0847da93fa7"
         }
       ]
@@ -3983,238 +3981,252 @@
     },
     {
       "module": "github.com/go-openapi/strfmt",
-      "version": "v0.26.2",
+      "version": "v0.26.4",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/strfmt@v0.26.2",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/strfmt@v0.26.4",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:ysjheCh4i1rmFEo2LanhELDNucNzfWTZhUDKgWWPaFM=",
+      "goChecksum": "h1:yI6IAEfcWow459BD5UzFY430KUwXZwBHrYusPFkhWlc=",
       "requiredFiles": [
         {
-          "path": "texts/d9cf87cab375b64ec075b3f6/LICENSE",
+          "path": "texts/d7dfd107b377242c339ac396/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/swag",
-      "version": "v0.26.0",
+      "version": "v0.26.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag@v0.26.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag@v0.26.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:GVDXCmfvhfu1BxiHo8/FA+BbKmhecHnG3varjON5/RI=",
+      "goChecksum": "h1:l5sVEyVpwj+DDYeZyo7wQI/Ebn/mKYIyGB/pFwAfGoQ=",
       "requiredFiles": [
         {
-          "path": "texts/f4f2b72b10dc73563af06046/LICENSE",
+          "path": "texts/c5f5ccb7ae17293d37853d33/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/swag/cmdutils",
-      "version": "v0.26.0",
+      "version": "v0.26.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/cmdutils@v0.26.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/cmdutils@v0.26.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:iowihOcvq7y4egO8cOq0dmfohz6wfeQ63U1EnuhO2TU=",
+      "goChecksum": "h1:f2iE1ijYaJ3nuu5PaEMx3zpEhzhZFgivCJObWEObLIQ=",
       "requiredFiles": [
         {
-          "path": "texts/2c1ba11d9fd51d207b3090f2/LICENSE",
+          "path": "texts/df2fa32142535e2949c9258d/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/swag/conv",
-      "version": "v0.26.0",
+      "version": "v0.27.0",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/conv@v0.26.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/conv@v0.27.0",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:5yGGsPYI1ZCva93U0AoKi/iZrNhaJEjr324YVsiD89I=",
+      "goChecksum": "h1:EKOH4feXrvdo8DbSsXSAqRT8fz1epEnS5O2IfXUOzE8=",
       "requiredFiles": [
         {
-          "path": "texts/48cfe12bc3b57798db5b22f5/LICENSE",
+          "path": "texts/0496c26c9d4b42e7bf6c07c9/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/swag/fileutils",
-      "version": "v0.26.0",
+      "version": "v0.26.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/fileutils@v0.26.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/fileutils@v0.26.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:WJoPRvsA7QRiiWluowkLJa9jaYR7FCuxmDvnCgaRRxU=",
+      "goChecksum": "h1:K1XCM2CGhfNsc6YDt6v7Q5+1e59rftYWdcu/isZhvFw=",
       "requiredFiles": [
         {
-          "path": "texts/e5f7696d33dfbb4c70f85b26/LICENSE",
+          "path": "texts/9431bf2d8fb271c1a5e4fe75/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/swag/jsonname",
-      "version": "v0.26.0",
+      "version": "v0.26.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/jsonname@v0.26.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/jsonname@v0.26.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:gV1NFX9M8avo0YSpmWogqfQISigCmpaiNci8cGECU5w=",
+      "goChecksum": "h1:VReupaV6WxlAsCn0e4DUfgV6bPmINnPpyJDLqSfNPcE=",
       "requiredFiles": [
         {
-          "path": "texts/b7298f1cac8b14b08996523f/LICENSE",
+          "path": "texts/509fb220a41924b0aeae4bb7/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/swag/jsonutils",
-      "version": "v0.26.0",
+      "version": "v0.26.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/jsonutils@v0.26.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/jsonutils@v0.26.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:FawFML2iAXsPqmERscuMPIHmFsoP1tOqWkxBaKNMsnA=",
+      "goChecksum": "h1:2hdBfFkHg+7Wrz2VsCbeyR6hzkRDs7AztnMR2u84yOY=",
       "requiredFiles": [
         {
-          "path": "texts/082ab6b4cedefdeb2aa0e8c8/LICENSE",
+          "path": "texts/59c23c377d8c83d44cc41b9d/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/swag/loading",
-      "version": "v0.26.0",
+      "version": "v0.26.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/loading@v0.26.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/loading@v0.26.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:Apg6zaKhCJurpJer0DCxq99qwmhFddBhaMX7kilDcko=",
+      "goChecksum": "h1:E9K4wqXeROlhjFQ13K9zMz6ojFGXIggGe+ad1odrK9w=",
       "requiredFiles": [
         {
-          "path": "texts/8a8129492e4b42c30129f92d/LICENSE",
+          "path": "texts/a15fc55fc49884fd8356dcf4/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/swag/mangling",
-      "version": "v0.26.0",
+      "version": "v0.26.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/mangling@v0.26.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/mangling@v0.26.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:Du2YC4YLA/Y5m/YKQd7AnY5qq0wRKSFZTTt8ktFaXcQ=",
+      "goChecksum": "h1:gpYI4WuPKFJJVjV5cDLGlDVJhFIxYjQc7yN5eEb4CqM=",
       "requiredFiles": [
         {
-          "path": "texts/aaf303c04272f56c4a0ffc09/LICENSE",
+          "path": "texts/fd76777936d036c53f6e8d5c/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/swag/netutils",
-      "version": "v0.26.0",
+      "version": "v0.26.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/netutils@v0.26.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/netutils@v0.26.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:CmZp+ZT7HrmFwrC3GdGsXBq2+42T1bjKBapcqVpIs3c=",
+      "goChecksum": "h1:BNctoc39WTAUMxyAs355fExOPzMZtPbZ0ZZ1Am2FR5M=",
       "requiredFiles": [
         {
-          "path": "texts/bfac443ac5affda1e4e99361/LICENSE",
+          "path": "texts/6603ee59ff76765d82dcf544/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/swag/stringutils",
-      "version": "v0.26.0",
+      "version": "v0.26.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/stringutils@v0.26.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/stringutils@v0.26.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:qZQngLxs5s7SLijc3N2ZO+fUq2o8LjuWAASSrJuh+xg=",
+      "goChecksum": "h1:f88uYyTso7TnHrKM/bUBsQ5e2wKf37cpgo6pvbzd9yU=",
       "requiredFiles": [
         {
-          "path": "texts/db9b10c164327a1b914365d2/LICENSE",
+          "path": "texts/4acc3368f4c0bb4e7256991c/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/swag/typeutils",
-      "version": "v0.26.0",
+      "version": "v0.27.0",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/typeutils@v0.26.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/typeutils@v0.27.0",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:2kdEwdiNWy+JJdOvu5MA2IIg2SylWAFuuyQIKYybfq4=",
+      "goChecksum": "h1:aCf4MSGo8NLwZP8Q6t32DWLJSvl/WwNqgmEG+xJ6v2o=",
       "requiredFiles": [
         {
-          "path": "texts/963d31974be7b4473b24b661/LICENSE",
+          "path": "texts/d47331ee89c3864d942f6fa6/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/swag/yamlutils",
-      "version": "v0.26.0",
+      "version": "v0.26.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/yamlutils@v0.26.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/swag/yamlutils@v0.26.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:H7O8l/8NJJQ/oiReEN+oMpnGMyt8G0hl460nRZxhLMQ=",
+      "goChecksum": "h1:0TSLK+lXs9vfIhAWzBeI/lOzEnIoot6WTCO1aAeWFTk=",
       "requiredFiles": [
         {
-          "path": "texts/f5e79365eb3661abfc0a040e/LICENSE",
+          "path": "texts/3f397e4772a6dc945d02f67a/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/go-openapi/validate",
-      "version": "v0.25.2",
+      "version": "v0.26.0",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/validate@v0.25.2",
+      "sourceUrl": "https://pkg.go.dev/github.com/go-openapi/validate@v0.26.0",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:12NsfLAwGegqbGWr2CnvT65X/Q2USJipmJ9b7xDJZz0=",
+      "goChecksum": "h1:dxWzQ3F+vb1SajqUxHjwb5T4mTpSHmdrtv5Bi7+ZNhw=",
       "requiredFiles": [
         {
-          "path": "texts/e6c2ab1add3094480cf89f09/LICENSE",
+          "path": "texts/9ef00473afee01eb9206830e/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -4312,6 +4324,7 @@
       "version": "v0.2.3",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/gobwas/glob@v0.2.3",
@@ -4326,17 +4339,17 @@
     },
     {
       "module": "github.com/gocsaf/csaf/v3",
-      "version": "v3.5.1",
+      "version": "v3.6.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/gocsaf/csaf/v3@v3.5.1",
+      "sourceUrl": "https://pkg.go.dev/github.com/gocsaf/csaf/v3@v3.6.0",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:jTA1fLrK0/JIczPs7itTD53qANoO4tn2VaGvUeitePc=",
+      "goChecksum": "h1:xU0Tj67HZGsJzHXM+sQGGYlggtASfnZmbjllOxQNXOE=",
       "requiredFiles": [
         {
-          "path": "texts/1135582a0e1ca135f16987c9/LICENSE-Apache-2.0.txt",
+          "path": "texts/fbd971b5a67d1b08adbb7dcc/LICENSE-Apache-2.0.txt",
           "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
         }
       ]
@@ -4365,8 +4378,7 @@
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "rclone",
-        "trivy"
+        "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/gogo/protobuf@v1.3.2",
       "spdxExpression": "BSD-3-Clause",
@@ -4450,17 +4462,17 @@
     },
     {
       "module": "github.com/golang/snappy",
-      "version": "v0.0.4",
+      "version": "v1.0.0",
       "replacement": null,
       "consumingBinaries": [
-        "trivy"
+        "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/golang/snappy@v0.0.4",
+      "sourceUrl": "https://pkg.go.dev/github.com/golang/snappy@v1.0.0",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:yAGX7huGHXlcLOEtBnF4w7FQwA26wojNCwOYAEhLjQM=",
+      "goChecksum": "h1:Oy607GVXHs7RtbggtPBnr2RmDArIsAefDwvrdWvRhGs=",
       "requiredFiles": [
         {
-          "path": "texts/cae6402753eed30d31cc9143/LICENSE",
+          "path": "texts/3664abc6e7200762912c5d7d/LICENSE",
           "sha256": "f69f157b0be75da373605dbc8bbf142e8924ee82d8f44f11bcaf351335bf98cf"
         }
       ]
@@ -4485,17 +4497,17 @@
     },
     {
       "module": "github.com/google/certificate-transparency-go",
-      "version": "v1.3.2",
+      "version": "v1.3.3",
       "replacement": null,
       "consumingBinaries": [
-        "trivy"
+        "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/google/certificate-transparency-go@v1.3.2",
+      "sourceUrl": "https://pkg.go.dev/github.com/google/certificate-transparency-go@v1.3.3",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:9ahSNZF2o7SYMaKaXhAumVEzXB2QaayzII9C8rv7v+A=",
+      "goChecksum": "h1:hq/rSxztSkXN2tx/3jQqF6Xc0O565UQPdHrOWvZwybo=",
       "requiredFiles": [
         {
-          "path": "texts/4e212a32c498364e107588c6/LICENSE",
+          "path": "texts/560f42572dd1271ef5fc12b5/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -4537,17 +4549,34 @@
     },
     {
       "module": "github.com/google/go-containerregistry",
-      "version": "v0.21.6",
+      "version": "v0.21.7",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-compose"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/google/go-containerregistry@v0.21.7",
+      "spdxExpression": "Apache-2.0",
+      "goChecksum": "h1:/vPFuVXDjtFREsVArW+0h1CIl5urnOhzei4X2DMW9IU=",
+      "requiredFiles": [
+        {
+          "path": "texts/b5556ffbba7dbac13db1cc1c/LICENSE",
+          "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+        }
+      ]
+    },
+    {
+      "module": "github.com/google/go-containerregistry",
+      "version": "v0.21.9",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/google/go-containerregistry@v0.21.6",
+      "sourceUrl": "https://pkg.go.dev/github.com/google/go-containerregistry@v0.21.9",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:T+yqQIlJXKrM98Om4DlW3GoWQAmhZuLMwoDOvVrtiUM=",
+      "goChecksum": "h1:F+D4uZ3iA3DLMJLfhaqMdHJbzeqm/216WGQq2dokuLs=",
       "requiredFiles": [
         {
-          "path": "texts/eb753451637bb650c1c655c5/LICENSE",
+          "path": "texts/8506dd02e3824db03f7ba458/LICENSE",
           "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
         }
       ]
@@ -4681,8 +4710,7 @@
       "version": "v0.3.14",
       "replacement": null,
       "consumingBinaries": [
-        "rclone",
-        "trivy"
+        "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/googleapis/enterprise-certificate-proxy@v0.3.14",
       "spdxExpression": "Apache-2.0",
@@ -4690,6 +4718,23 @@
       "requiredFiles": [
         {
           "path": "texts/e612dc7d85b1bd87d628207b/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "module": "github.com/googleapis/enterprise-certificate-proxy",
+      "version": "v0.3.17",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/googleapis/enterprise-certificate-proxy@v0.3.17",
+      "spdxExpression": "Apache-2.0",
+      "goChecksum": "h1:73NfMHdiqo9JFU9+7a5ExpVa10/R29pXfZIaW559nrg=",
+      "requiredFiles": [
+        {
+          "path": "texts/16db00d5fcfe89cee9f41bb7/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -4713,34 +4758,34 @@
     },
     {
       "module": "github.com/googleapis/gax-go/v2",
-      "version": "v2.22.0",
+      "version": "v2.23.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/googleapis/gax-go/v2@v2.22.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/googleapis/gax-go/v2@v2.23.0",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:PjIWBpgGIVKGoCXuiCoP64altEJCj3/Ei+kSU5vlZD4=",
+      "goChecksum": "h1:Tchl7qkvE7Ip3y+ztvNufYFvkfqTe7NfLTYGIdJRLuE=",
       "requiredFiles": [
         {
-          "path": "texts/803beda2a306fc561edac37d/LICENSE",
+          "path": "texts/fd97ddbc836c33401d80efa5/LICENSE",
           "sha256": "b95218cd9607855a6536384c0262922b30a0c2bf56e4ced790240f3a3bac4722"
         }
       ]
     },
     {
       "module": "github.com/GoogleCloudPlatform/docker-credential-gcr/v2",
-      "version": "v2.1.32",
+      "version": "v2.2.1",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/GoogleCloudPlatform/docker-credential-gcr/v2@v2.1.32",
+      "sourceUrl": "https://pkg.go.dev/github.com/GoogleCloudPlatform/docker-credential-gcr/v2@v2.2.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:osnkVtr2sms/pE+rwAAsn0VZUAr1AAEaJYbiW3YY5Zs=",
+      "goChecksum": "h1:hlWYvaYrCCH1nTnUf39MdE+FOEmf2GYUYNF4ED9S3S0=",
       "requiredFiles": [
         {
-          "path": "texts/b3a6714e072ec0122feccf0b/LICENSE",
+          "path": "texts/93b585b3451ef961ab9926dc/LICENSE",
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
         }
       ]
@@ -4849,28 +4894,12 @@
     },
     {
       "module": "github.com/grpc-ecosystem/grpc-gateway/v2",
-      "version": "v2.28.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/grpc-ecosystem/grpc-gateway/v2@v2.28.0",
-      "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:HWRh5R2+9EifMyIHV7ZV+MIZqgz+PMpZ14Jynv3O2Zs=",
-      "requiredFiles": [
-        {
-          "path": "texts/9a58f95538a2cd44aef78a01/LICENSE",
-          "sha256": "a15b1d1b168954c92ff7fb1620382418f7c72f4f4d251ee791d1098ad68ab0c4"
-        }
-      ]
-    },
-    {
-      "module": "github.com/grpc-ecosystem/grpc-gateway/v2",
       "version": "v2.29.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/grpc-ecosystem/grpc-gateway/v2@v2.29.0",
       "spdxExpression": "BSD-3-Clause",
@@ -5080,6 +5109,23 @@
       ]
     },
     {
+      "module": "github.com/hiddeco/sshsig",
+      "version": "v0.2.0",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-compose"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/hiddeco/sshsig@v0.2.0",
+      "spdxExpression": "Apache-2.0",
+      "goChecksum": "h1:gMWllgKCITXdydVkDL+Zro0PU96QI55LwUwebSwNTSw=",
+      "requiredFiles": [
+        {
+          "path": "texts/750c36ad28eb6175801ff900/LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
       "module": "github.com/huandu/xstrings",
       "version": "v1.5.0",
       "replacement": null,
@@ -5132,27 +5178,11 @@
     },
     {
       "module": "github.com/in-toto/attestation",
-      "version": "v1.1.2",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/in-toto/attestation@v1.1.2",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:MBFn6lsMq6dptQZJBhalXTcWMb/aJy3V+GX3VYj/V1E=",
-      "requiredFiles": [
-        {
-          "path": "texts/3828c6447250f143bd57c202/LICENSE",
-          "sha256": "b3a6ac899861c2c28a1abd5c7ea8733fefaed6938d730e099c42671386032aeb"
-        }
-      ]
-    },
-    {
-      "module": "github.com/in-toto/attestation",
       "version": "v1.2.0",
       "replacement": null,
       "consumingBinaries": [
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/in-toto/attestation@v1.2.0",
       "spdxExpression": "Apache-2.0",
@@ -5370,23 +5400,6 @@
       ]
     },
     {
-      "module": "github.com/jedisct1/go-minisign",
-      "version": "v0.0.0-20230811132847-661be99b8267",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/jedisct1/go-minisign@v0.0.0-20230811132847-661be99b8267",
-      "spdxExpression": "MIT",
-      "goChecksum": "h1:TMtDYDHKYY15rFihtRfck/bfFqNfvcabqvXAFQfAUpY=",
-      "requiredFiles": [
-        {
-          "path": "texts/b1a9378538487bcc43ed6ba2/LICENSE",
-          "sha256": "880f689e6137e0189402167e78ddf21edb3ae56c03a094062778ce3fa52d681c"
-        }
-      ]
-    },
-    {
       "module": "github.com/jlaffaye/ftp",
       "version": "v0.2.1-0.20251026020404-6602e981a1bb",
       "replacement": null,
@@ -5558,19 +5571,35 @@
     },
     {
       "module": "github.com/klauspost/compress",
-      "version": "v1.18.6",
+      "version": "v1.18.7",
       "replacement": null,
       "consumingBinaries": [
-        "docker-cli",
+        "docker-cli"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/klauspost/compress@v1.18.7",
+      "spdxExpression": "NOASSERTION",
+      "goChecksum": null,
+      "requiredFiles": [
+        {
+          "path": "texts/81c95359c07196fc803349c2/LICENSE",
+          "sha256": "0d9e582ee4bff57bf1189c9e514e6da7ce277f9cd3bc2d488b22fbb39a6d87cf"
+        }
+      ]
+    },
+    {
+      "module": "github.com/klauspost/compress",
+      "version": "v1.19.1",
+      "replacement": null,
+      "consumingBinaries": [
         "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/klauspost/compress@v1.18.6",
+      "sourceUrl": "https://pkg.go.dev/github.com/klauspost/compress@v1.19.1",
       "spdxExpression": "NOASSERTION",
-      "goChecksum": "h1:2jupLlAwFm95+YDR+NwD2MEfFO9d4z4Prjl1XXDjuao=",
+      "goChecksum": "h1:VsB4HPswih7mmZ8WleSFQ75c/Ui1M4trX5oAsJnhSlk=",
       "requiredFiles": [
         {
-          "path": "texts/0da0dcedc37f33d3905e9d95/LICENSE",
+          "path": "texts/5e4c6b2d989c5952f9bf47e2/LICENSE",
           "sha256": "0d9e582ee4bff57bf1189c9e514e6da7ce277f9cd3bc2d488b22fbb39a6d87cf"
         }
       ]
@@ -5646,17 +5675,17 @@
     },
     {
       "module": "github.com/knqyf263/go-rpm-version",
-      "version": "v0.0.0-20220614171824-631e686d1075",
+      "version": "v0.0.0-20260811110310-1815e1f1b790",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/knqyf263/go-rpm-version@v0.0.0-20220614171824-631e686d1075",
+      "sourceUrl": "https://pkg.go.dev/github.com/knqyf263/go-rpm-version@v0.0.0-20260811110310-1815e1f1b790",
       "spdxExpression": "MIT",
-      "goChecksum": "h1:aC6MEAs3PE3lWD7lqrJfDxHd6hcced9R4JTZu85cJwU=",
+      "goChecksum": "h1:2R0QOkcV/csVHDigcH1sMNP3fQLw4Wi1ZxG0oC+29Ts=",
       "requiredFiles": [
         {
-          "path": "texts/4acb3a70c31d07e66741ed87/LICENSE",
+          "path": "texts/faee9f5e34ca778b691e78b3/LICENSE",
           "sha256": "16f1f28fb026c76720ec63dc15caba227febd6d064367dc312eb857fbc3648b6"
         }
       ]
@@ -5837,6 +5866,7 @@
       "version": "v1.0.4",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/lestrrat-go/blackmagic@v1.0.4",
@@ -5846,6 +5876,23 @@
         {
           "path": "texts/0e19a1c3075f2af174679d6e/LICENSE",
           "sha256": "b9b5b03485eb7446da7ecad22178664a53c7fcecceb74d69f905819a807d710e"
+        }
+      ]
+    },
+    {
+      "module": "github.com/lestrrat-go/dsig",
+      "version": "v1.0.0",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-compose"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/lestrrat-go/dsig@v1.0.0",
+      "spdxExpression": "MIT",
+      "goChecksum": "h1:OE09s2r9Z81kxzJYRn07TFM9XA4akrUdoMwr0L8xj38=",
+      "requiredFiles": [
+        {
+          "path": "texts/4be0cc85e19a9ede438a9a3b/LICENSE",
+          "sha256": "e3b1f8ee1abc27b58f28372cbcb539168766d6de71bcebad4146b8d05ba408e1"
         }
       ]
     },
@@ -5871,6 +5918,7 @@
       "version": "v1.0.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/lestrrat-go/httpcc@v1.0.1",
@@ -5880,6 +5928,23 @@
         {
           "path": "texts/f425fe4a21dfc16c1894135b/LICENSE",
           "sha256": "d5c8d4935994cfcfbc53d12fe756b28316858736d6e0a61acaff5fe4a84fca12"
+        }
+      ]
+    },
+    {
+      "module": "github.com/lestrrat-go/httprc/v3",
+      "version": "v3.0.2",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-compose"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/lestrrat-go/httprc/v3@v3.0.2",
+      "spdxExpression": "MIT",
+      "goChecksum": "h1:7u4HUaD0NQbf2/n5+fyp+T10hNCsAnwKfqn4A4Baif0=",
+      "requiredFiles": [
+        {
+          "path": "texts/ed356d86cf17cea286ac36d5/LICENSE",
+          "sha256": "4f4b72f6680d92713562d527612f6b016a0d50c5b47e6b5d39f177bb23d8ce52"
         }
       ]
     },
@@ -5897,6 +5962,23 @@
         {
           "path": "texts/3bd37b848c5591ad7ed0550f/LICENSE",
           "sha256": "4f4b72f6680d92713562d527612f6b016a0d50c5b47e6b5d39f177bb23d8ce52"
+        }
+      ]
+    },
+    {
+      "module": "github.com/lestrrat-go/jwx/v3",
+      "version": "v3.0.13",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-compose"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/lestrrat-go/jwx/v3@v3.0.13",
+      "spdxExpression": "MIT",
+      "goChecksum": "h1:AdHKiPIYeCSnOJtvdpipPg/0SuFh9rdkN+HF3O0VdSk=",
+      "requiredFiles": [
+        {
+          "path": "texts/b9b56aacd1de116db7b996c8/LICENSE",
+          "sha256": "0c4868a07b1c2dbb67c75767b4f1b2936c392d02ca2c7ee9827cac1a9d60ab1d"
         }
       ]
     },
@@ -5922,6 +6004,7 @@
       "version": "v2.0.0",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/lestrrat-go/option/v2@v2.0.0",
@@ -5931,23 +6014,6 @@
         {
           "path": "texts/b7226e5cde0c749753a17664/LICENSE",
           "sha256": "b9b5b03485eb7446da7ecad22178664a53c7fcecceb74d69f905819a807d710e"
-        }
-      ]
-    },
-    {
-      "module": "github.com/letsencrypt/boulder",
-      "version": "v0.20260223.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/letsencrypt/boulder@v0.20260223.0",
-      "spdxExpression": "MPL-2.0",
-      "goChecksum": "h1:xdS2OnJNUasR6TgVIOpqqcvdkOu47+PQQMBk9ThuWBw=",
-      "requiredFiles": [
-        {
-          "path": "texts/aaaa5640208e6d7aae0c8388/LICENSE.txt",
-          "sha256": "0dd1ee4d74b797c1b8dfa0fd52ac4a2fe9e26e3e852e333a85dcb315569afbb5"
         }
       ]
     },
@@ -6254,8 +6320,7 @@
       "replacement": null,
       "consumingBinaries": [
         "docker-compose",
-        "rclone",
-        "trivy"
+        "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/mattn/go-colorable@v0.1.14",
       "spdxExpression": "MIT",
@@ -6263,6 +6328,23 @@
       "requiredFiles": [
         {
           "path": "texts/541d0d63630231daec27c2a3/LICENSE",
+          "sha256": "88a2379b3ca34bf5c57127aff9dcb802bbb60ece0805cdbda65b3bd115f971d9"
+        }
+      ]
+    },
+    {
+      "module": "github.com/mattn/go-colorable",
+      "version": "v0.1.15",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/mattn/go-colorable@v0.1.15",
+      "spdxExpression": "MIT",
+      "goChecksum": "h1:+u9SLTRGnXv73cEsnsmoZBom+dMU88B2M0aDcWy0/jY=",
+      "requiredFiles": [
+        {
+          "path": "texts/6068564e18dc0e16a1a91a80/LICENSE",
           "sha256": "88a2379b3ca34bf5c57127aff9dcb802bbb60ece0805cdbda65b3bd115f971d9"
         }
       ]
@@ -6287,35 +6369,18 @@
     },
     {
       "module": "github.com/mattn/go-isatty",
-      "version": "v0.0.22",
+      "version": "v0.0.24",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/mattn/go-isatty@v0.0.22",
+      "sourceUrl": "https://pkg.go.dev/github.com/mattn/go-isatty@v0.0.24",
       "spdxExpression": "MIT",
-      "goChecksum": "h1:j8l17JJ9i6VGPUFUYoTUKPSgKe/83EYU2zBC7YNKMw4=",
+      "goChecksum": "h1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsReI=",
       "requiredFiles": [
         {
-          "path": "texts/e6f9c011d797b9bf1023ba72/LICENSE",
+          "path": "texts/b2b1ce0ae100a9fc9cf1b43c/LICENSE",
           "sha256": "08eab1118c80885fa1fa6a6dd7303f65a379fcb3733e063d20d1bbc2c76e6fa1"
-        }
-      ]
-    },
-    {
-      "module": "github.com/mattn/go-runewidth",
-      "version": "v0.0.19",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/mattn/go-runewidth@v0.0.19",
-      "spdxExpression": "MIT",
-      "goChecksum": "h1:v++JhqYnZuu5jSKrk9RbgF5v4CGUjqRfBm05byFGLdw=",
-      "requiredFiles": [
-        {
-          "path": "texts/a28cfadecd670410491cbddf/LICENSE",
-          "sha256": "88a2379b3ca34bf5c57127aff9dcb802bbb60ece0805cdbda65b3bd115f971d9"
         }
       ]
     },
@@ -6358,11 +6423,12 @@
       "version": "v0.0.24",
       "replacement": null,
       "consumingBinaries": [
-        "docker-cli"
+        "docker-cli",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/mattn/go-runewidth@v0.0.24",
       "spdxExpression": "MIT",
-      "goChecksum": null,
+      "goChecksum": "h1:cpokDiIn0MGnhdHwuWnJBITySJ20QyNGnY2kR/ay2DU=",
       "requiredFiles": [
         {
           "path": "texts/fb87ed1a8d007b3ccf45fcfe/LICENSE",
@@ -6372,18 +6438,18 @@
     },
     {
       "module": "github.com/mattn/go-shellwords",
-      "version": "v1.0.13",
+      "version": "v1.0.14",
       "replacement": null,
       "consumingBinaries": [
         "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/mattn/go-shellwords@v1.0.13",
+      "sourceUrl": "https://pkg.go.dev/github.com/mattn/go-shellwords@v1.0.14",
       "spdxExpression": "MIT",
-      "goChecksum": "h1:DC0OMEpGjm6LfNFU4ckYcvbQKyp2vE8atyFGXNtDcf4=",
+      "goChecksum": "h1:yUKzIgsCnosndOASY6/enly1EAuaXeFSQ7cdyA3OuYg=",
       "requiredFiles": [
         {
-          "path": "texts/7ac21a4c4d1d4d7b01f8e204/LICENSE",
+          "path": "texts/2db34797971fa81475008f2b/LICENSE",
           "sha256": "dce57e2906b8ebfc7a0978105aac3082ddceb8a1f673bec71b9c8dc5df51c5d7"
         }
       ]
@@ -6596,34 +6662,18 @@
     },
     {
       "module": "github.com/moby/buildkit",
-      "version": "v0.30.0",
+      "version": "v0.32.2",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/moby/buildkit@v0.30.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/moby/buildkit@v0.32.2",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:OsK8T3BaYH52UNStpKd7gytDtHWWt2Fawak/lAPWatU=",
+      "goChecksum": "h1:Sfy7+u6dUv/2yuBc9KCoK70Re8atuV8aPZ5UOC068Vc=",
       "requiredFiles": [
         {
-          "path": "texts/aa667d87b7af6dcb54e1278f/LICENSE",
-          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-        }
-      ]
-    },
-    {
-      "module": "github.com/moby/buildkit",
-      "version": "v0.31.1",
-      "replacement": null,
-      "consumingBinaries": [
-        "docker-compose"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/moby/buildkit@v0.31.1",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:j3p55abBl4kiXXPZgYX+6zWgB2aefqHXoPown12fIzU=",
-      "requiredFiles": [
-        {
-          "path": "texts/dd1e99c303ec55e5e14f76de/LICENSE",
+          "path": "texts/d6f0d77908fe34d19f57ca0e/LICENSE",
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
         }
       ]
@@ -6649,18 +6699,18 @@
     },
     {
       "module": "github.com/moby/go-archive",
-      "version": "v0.2.0",
+      "version": "v0.3.3",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
         "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/moby/go-archive@v0.2.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/moby/go-archive@v0.3.3",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:zg5QDUM2mi0JIM9fdQZWC7U8+2ZfixfTYoHL7rWUcP8=",
+      "goChecksum": "h1:OxxR9paxsluYi+zDUEXTTaIxtkK3viymW+Ka7vRhhME=",
       "requiredFiles": [
         {
-          "path": "texts/fc21c051ea98ff6b351a8077/LICENSE",
+          "path": "texts/42ba9bed997f8f514a468735/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -6685,28 +6735,12 @@
     },
     {
       "module": "github.com/moby/moby/api",
-      "version": "v1.54.2",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/moby/moby/api@v1.54.2",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:wiat9QAhnDQjA7wk1kh/TqHz2I1uUA7M7t9SAl/JNXg=",
-      "requiredFiles": [
-        {
-          "path": "texts/aa6c44477c345bd2fd9bd333/LICENSE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "module": "github.com/moby/moby/api",
       "version": "v1.55.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/moby/moby/api@v1.55.0",
       "spdxExpression": "Apache-2.0",
@@ -6720,35 +6754,19 @@
     },
     {
       "module": "github.com/moby/moby/client",
-      "version": "v0.4.1",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/moby/moby/client@v0.4.1",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:DMQgisVoMkmMs7fp3ROSdiBnoAu8+vo3GggFl06M/wY=",
-      "requiredFiles": [
-        {
-          "path": "texts/0b7c16cfa31062f3f15b6c1b/LICENSE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "module": "github.com/moby/moby/client",
-      "version": "v0.5.0",
+      "version": "v0.5.1",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/moby/moby/client@v0.5.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/moby/moby/client@v0.5.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:5XhyPk2fuOWf6RlSFa3MkIIgDZkF25xToXW8Q/BH7cc=",
+      "goChecksum": "h1:tYNaJno4c0HXz12y5BiqEDy0rVTYkWzI26lGvnTMiJw=",
       "requiredFiles": [
         {
-          "path": "texts/70733035d43f337f2cbd5a3d/LICENSE",
+          "path": "texts/3794036f8e9da28f8e031ef7/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -6772,6 +6790,23 @@
         {
           "path": "texts/c0889c31f030d4ffcfe719ab/NOTICE",
           "sha256": "7a3adb8e71d95e4536be8dab1aab2c21eedecf3ee45d2c968d034ee594d7b144"
+        }
+      ]
+    },
+    {
+      "module": "github.com/moby/policy-helpers",
+      "version": "v0.0.0-20260722051018-856be88baec4",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-compose"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/moby/policy-helpers@v0.0.0-20260722051018-856be88baec4",
+      "spdxExpression": "Apache-2.0",
+      "goChecksum": "h1:3uAZ4pSEOHW0dCkXOxb50ux0YE69lNCwr5MnT2Vf0O8=",
+      "requiredFiles": [
+        {
+          "path": "texts/a1b19f7be96d501d883d6938/LICENSE",
+          "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
         }
       ]
     },
@@ -6849,28 +6884,12 @@
     },
     {
       "module": "github.com/moby/sys/sequential",
-      "version": "v0.6.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/moby/sys/sequential@v0.6.0",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:qrx7XFUd/5DxtqcoH1h438hF5TmOvzC/lspjy7zgvCU=",
-      "requiredFiles": [
-        {
-          "path": "texts/cdbf2eea13026d479c0cc657/LICENSE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "module": "github.com/moby/sys/sequential",
       "version": "v0.7.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/moby/sys/sequential@v0.7.0",
       "spdxExpression": "Apache-2.0",
@@ -6929,28 +6948,12 @@
     },
     {
       "module": "github.com/moby/sys/user",
-      "version": "v0.4.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/moby/sys/user@v0.4.0",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:jhcMKit7SA80hivmFJcbB1vqmw//wU61Zdui2eQXuMs=",
-      "requiredFiles": [
-        {
-          "path": "texts/9b1d56940b9cd20bf6bf9e74/LICENSE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "module": "github.com/moby/sys/user",
       "version": "v0.4.1",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/moby/sys/user@v0.4.1",
       "spdxExpression": "Apache-2.0",
@@ -7108,35 +7111,18 @@
     },
     {
       "module": "github.com/nikolalohinski/gonja/v2",
-      "version": "v2.8.0",
+      "version": "v2.9.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/nikolalohinski/gonja/v2@v2.8.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/nikolalohinski/gonja/v2@v2.9.0",
       "spdxExpression": "MIT",
-      "goChecksum": "h1:kOQv887+yMXcaSZjbfa5MMlfHVTpCIcTd8yh+liGmhQ=",
+      "goChecksum": "h1:QICtNWj0siM3PF5xUjVod/l+C9XnGfI+wrfSIBGKQ6o=",
       "requiredFiles": [
         {
-          "path": "texts/eedb1aa7944329453b9b0bb8/LICENSE",
+          "path": "texts/c101a2d171d9f7c234374975/LICENSE",
           "sha256": "a2f7125b57367cc989d799010f65d329a1c49572174fc3996716db6d0cabb4bd"
-        }
-      ]
-    },
-    {
-      "module": "github.com/nozzle/throttler",
-      "version": "v0.0.0-20180817012639-2ea982251481",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/nozzle/throttler@v0.0.0-20180817012639-2ea982251481",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:Up6+btDp321ZG5/zdSLo48H9Iaq0UQGthrhWC6pCxzE=",
-      "requiredFiles": [
-        {
-          "path": "texts/11ba5431a3f0d2fa7a916ef3/LICENSE",
-          "sha256": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14"
         }
       ]
     },
@@ -7196,6 +7182,7 @@
       "version": "v2.1.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/oklog/ulid/v2@v2.1.1",
@@ -7210,17 +7197,34 @@
     },
     {
       "module": "github.com/open-policy-agent/opa",
-      "version": "v1.17.0",
+      "version": "v1.14.1",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-compose"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/open-policy-agent/opa@v1.14.1",
+      "spdxExpression": "Apache-2.0",
+      "goChecksum": "h1:MhurLB9mSbXmojYFCmGbiC1Uagu1+aFAV4XVotDA86M=",
+      "requiredFiles": [
+        {
+          "path": "texts/e4a095ce190ccaf28cc7ec38/LICENSE",
+          "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+        }
+      ]
+    },
+    {
+      "module": "github.com/open-policy-agent/opa",
+      "version": "v1.19.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/open-policy-agent/opa@v1.17.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/open-policy-agent/opa@v1.19.0",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:TMm6bCyb3CEL4wjXsXn1d/kBSBbjF+5sEIyzQvbJiEw=",
+      "goChecksum": "h1:+j2OCsjMezZEML2T1lI9giJdGJS/PL1XFKgkHPGIhpo=",
       "requiredFiles": [
         {
-          "path": "texts/a0fecd115a57a3e2d18b9408/LICENSE",
+          "path": "texts/a20cbe25ff49a533f865d7c3/LICENSE",
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
         }
       ]
@@ -7281,23 +7285,6 @@
         {
           "path": "texts/5ee9ada4697754f5de817d50/LICENSE",
           "sha256": "a964a27c435167bdd78827ff83e4bd4473eca53d583a39598d2f445894a9225d"
-        }
-      ]
-    },
-    {
-      "module": "github.com/openvex/discovery",
-      "version": "v0.1.1-0.20240802171711-7c54efc57553",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/openvex/discovery@v0.1.1-0.20240802171711-7c54efc57553",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:c4u0GIH0w2Q57Pm2Oldrq6EiHFnLCCnRs98A+ggj/YQ=",
-      "requiredFiles": [
-        {
-          "path": "texts/699eeec0f0da9987e6cce9ca/LICENSE",
-          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
         }
       ]
     },
@@ -7375,6 +7362,23 @@
     },
     {
       "module": "github.com/package-url/packageurl-go",
+      "version": "v0.1.1",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-compose"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/package-url/packageurl-go@v0.1.1",
+      "spdxExpression": "MIT",
+      "goChecksum": "h1:KTRE0bK3sKbFKAk3yy63DpeskU7Cvs/x/Da5l+RtzyU=",
+      "requiredFiles": [
+        {
+          "path": "texts/878016b2f74d250e35eada03/LICENSE",
+          "sha256": "79911c70a86bb521691b67fd09ada068beada62b478b82c9cc69d0b0dc3083d6"
+        }
+      ]
+    },
+    {
+      "module": "github.com/package-url/packageurl-go",
       "version": "v0.1.6",
       "replacement": null,
       "consumingBinaries": [
@@ -7443,27 +7447,11 @@
     },
     {
       "module": "github.com/pelletier/go-toml/v2",
-      "version": "v2.3.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/pelletier/go-toml/v2@v2.3.0",
-      "spdxExpression": "MIT",
-      "goChecksum": "h1:k59bC/lIZREW0/iVaQR8nDHxVq8OVlIzYCOJf421CaM=",
-      "requiredFiles": [
-        {
-          "path": "texts/ad4d2b99a6eb3741d5df2363/LICENSE",
-          "sha256": "26844e4b53c5adec04e557fd7dfef281cc0205a7d355626b1c68b778b99e9e7b"
-        }
-      ]
-    },
-    {
-      "module": "github.com/pelletier/go-toml/v2",
       "version": "v2.3.1",
       "replacement": null,
       "consumingBinaries": [
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/pelletier/go-toml/v2@v2.3.1",
       "spdxExpression": "MIT",
@@ -7900,6 +7888,7 @@
       "version": "v1.4.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "rclone",
         "trivy"
       ],
@@ -8096,6 +8085,7 @@
       "version": "v0.0.0-20250401214520-65e299d6c5c9",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/rcrowley/go-metrics@v0.0.0-20250401214520-65e299d6c5c9",
@@ -8110,17 +8100,17 @@
     },
     {
       "module": "github.com/redis/go-redis/v9",
-      "version": "v9.20.0",
+      "version": "v9.22.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/redis/go-redis/v9@v9.20.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/redis/go-redis/v9@v9.22.0",
       "spdxExpression": "BSD-2-Clause",
-      "goChecksum": "h1:WnQYxLkgO2xiXTCJY0ldIiI8dNqCDlQAG+AtaH7a2a0=",
+      "goChecksum": "h1:laDvpYXTJtZLloinw1fA5Kqd6HAEH2XKxOkG/PDq2F0=",
       "requiredFiles": [
         {
-          "path": "texts/1daf1a4adc6808711e101939/LICENSE",
+          "path": "texts/0765654e1c1140a4fc413d82/LICENSE",
           "sha256": "a3a7dff87da3927db65cb4c87b1cfbc96ca2755704461a485d457be7ae300a86"
         }
       ]
@@ -8399,23 +8389,6 @@
       ]
     },
     {
-      "module": "github.com/sassoftware/relic",
-      "version": "v7.2.1+incompatible",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/sassoftware/relic@v7.2.1+incompatible",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:Pwyh1F3I0r4clFJXkSI8bOyJINGqpgjJU3DYAZeI05A=",
-      "requiredFiles": [
-        {
-          "path": "texts/dc52d19854869fa32ccc5b1e/LICENSE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
       "module": "github.com/secure-systems-lab/go-securesystemslib",
       "version": "v0.11.0",
       "replacement": null,
@@ -8503,27 +8476,11 @@
       ]
     },
     {
-      "module": "github.com/sigstore/cosign/v2",
-      "version": "v2.6.2",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/sigstore/cosign/v2@v2.6.2",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:mi6EAUJoPZ+yuyooU7m06a1DZWJouwYgh9a67L9tm2M=",
-      "requiredFiles": [
-        {
-          "path": "texts/6e97ac63b12ec812df4c055c/LICENSE",
-          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-        }
-      ]
-    },
-    {
       "module": "github.com/sigstore/protobuf-specs",
       "version": "v0.5.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/sigstore/protobuf-specs@v0.5.1",
@@ -8538,86 +8495,53 @@
     },
     {
       "module": "github.com/sigstore/rekor-tiles/v2",
-      "version": "v2.0.1",
+      "version": "v2.3.0",
       "replacement": null,
       "consumingBinaries": [
-        "trivy"
+        "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/sigstore/rekor-tiles/v2@v2.0.1",
+      "sourceUrl": "https://pkg.go.dev/github.com/sigstore/rekor-tiles/v2@v2.3.0",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:1Wfz15oSRNGF5Dzb0lWn5W8+lfO50ork4PGIfEKjZeo=",
+      "goChecksum": "h1:HhMgH61UP0t899V8Fjt7pz1YdgOBptbaQdnCF+79cdc=",
       "requiredFiles": [
         {
-          "path": "texts/190a2851017bbcd066263cf6/LICENSE",
+          "path": "texts/5263bdf749b47521c4c0628e/LICENSE",
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
         }
       ]
     },
     {
       "module": "github.com/sigstore/rekor",
-      "version": "v1.5.2",
+      "version": "v1.5.3",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/sigstore/rekor@v1.5.2",
+      "sourceUrl": "https://pkg.go.dev/github.com/sigstore/rekor@v1.5.3",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:k6pX4o1zFAzAvDbXiVIp5IHj1b0wcDaxsbsbNpuRO8o=",
+      "goChecksum": "h1:0Tyolw3zreRgm7PUW8dccFLXGBThi08278jI8EXNSr4=",
       "requiredFiles": [
         {
-          "path": "texts/c5936feafc43e253d0f24bee/LICENSE",
+          "path": "texts/6bad8c3b11c83c609572a78f/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "github.com/sigstore/sigstore-go",
-      "version": "v1.1.4",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/sigstore/sigstore-go@v1.1.4",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:wTTsgCHOfqiEzVyBYA6mDczGtBkN7cM8mPpjJj5QvMg=",
-      "requiredFiles": [
-        {
-          "path": "texts/79739b0268810394c9a9d49e/LICENSE",
-          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-        }
-      ]
-    },
-    {
-      "module": "github.com/sigstore/sigstore-go",
-      "version": "v1.2.1",
+      "version": "v1.2.2",
       "replacement": null,
       "consumingBinaries": [
         "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/sigstore/sigstore-go@v1.2.1",
+      "sourceUrl": "https://pkg.go.dev/github.com/sigstore/sigstore-go@v1.2.2",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:YWP/rDbBaEBvtbkj6xtwsSj38ZCFEhTVVadNOXjVe3A=",
+      "goChecksum": "h1:xAJ8hxaoecC0HKBYVbrwUjkeAI+GJYu6vLqbxDlD2Q0=",
       "requiredFiles": [
         {
-          "path": "texts/e2b29c79a1cf7b26b41f3db6/LICENSE",
+          "path": "texts/44e542da458acb6ac765f3e8/LICENSE",
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-        }
-      ]
-    },
-    {
-      "module": "github.com/sigstore/sigstore",
-      "version": "v1.10.6",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/sigstore/sigstore@v1.10.6",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:YWhMQfTrJSK80QB1pbxjYeAwGKx+5UwWPPAY9hrPPZg=",
-      "requiredFiles": [
-        {
-          "path": "texts/8da57d7cc5e7160e16cf7459/LICENSE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
@@ -8626,7 +8550,8 @@
       "version": "v1.10.8",
       "replacement": null,
       "consumingBinaries": [
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/sigstore/sigstore@v1.10.8",
       "spdxExpression": "Apache-2.0",
@@ -8640,17 +8565,17 @@
     },
     {
       "module": "github.com/sigstore/timestamp-authority/v2",
-      "version": "v2.0.6",
+      "version": "v2.1.2",
       "replacement": null,
       "consumingBinaries": [
-        "trivy"
+        "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/sigstore/timestamp-authority/v2@v2.0.6",
+      "sourceUrl": "https://pkg.go.dev/github.com/sigstore/timestamp-authority/v2@v2.1.2",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:1Vh7/SdmLsVLG6Br6/bisd1SnlicfDm0MJYiA+D7Ppw=",
+      "goChecksum": "h1:7DDhnknLL4w8VwomyvW2W8qblOS9LDR8oihna+jc7Ls=",
       "requiredFiles": [
         {
-          "path": "texts/9db7f6ce9e4fd7978519e88b/LICENSE",
+          "path": "texts/b6770901d05fa7e086667cb4/LICENSE",
           "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
         }
       ]
@@ -8986,23 +8911,6 @@
       ]
     },
     {
-      "module": "github.com/syndtr/goleveldb",
-      "version": "v1.0.1-0.20220721030215-126854af5e6d",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/syndtr/goleveldb@v1.0.1-0.20220721030215-126854af5e6d",
-      "spdxExpression": "BSD-2-Clause",
-      "goChecksum": "h1:vfofYNRScrDdvS342BElfbETmL1Aiz3i2t0zfRj16Hs=",
-      "requiredFiles": [
-        {
-          "path": "texts/85956049f4405a281f2bf104/LICENSE",
-          "sha256": "7df695202f82a52f8891a9913438c7fde15bd71034fd1853b9ed46503ea52a19"
-        }
-      ]
-    },
-    {
       "module": "github.com/t3rm1n4l/go-mega",
       "version": "v0.0.0-20260630094356-4de2f127f34a",
       "replacement": null,
@@ -9024,6 +8932,7 @@
       "version": "v2.3.3",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/tchap/go-patricia/v2@v2.3.3",
@@ -9055,59 +8964,42 @@
     },
     {
       "module": "github.com/tetratelabs/wazero",
-      "version": "v1.11.0",
+      "version": "v1.12.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/tetratelabs/wazero@v1.11.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/tetratelabs/wazero@v1.12.0",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:+gKemEuKCTevU4d7ZTzlsvgd1uaToIDtlQlmNbwqYhA=",
+      "goChecksum": "h1:DuWcpNu/FzgEXgGBDp8J1Spc+CWOvvtvVyjKlaZopYU=",
       "requiredFiles": [
         {
-          "path": "texts/e454541909526569e39da382/LICENSE",
+          "path": "texts/ae8ccfe711c6cd4a7413a822/LICENSE",
           "sha256": "c46f033d017a5af71a1de0105ec56c41bd47f81a0bbdf779fffe316336dc7c1f"
         },
         {
-          "path": "texts/e454541909526569e39da382/NOTICE",
+          "path": "texts/ae8ccfe711c6cd4a7413a822/NOTICE",
           "sha256": "e6f0c5c151a3ff1eba8f5930a31ec084ca6d7adda43c8675ab81f7d36af50b4f"
         }
       ]
     },
     {
-      "module": "github.com/theupdateframework/go-tuf",
-      "version": "v0.7.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/theupdateframework/go-tuf@v0.7.0",
-      "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:CqbQFrWo1ae3/I0UCblSbczevCCbS31Qvs5LdxRWqRI=",
-      "requiredFiles": [
-        {
-          "path": "texts/74e5d85807b229ed782184d2/LICENSE",
-          "sha256": "2be9d89cda3dac00eab27e00235d80085d9b8715d24177a09211a850c4749474"
-        }
-      ]
-    },
-    {
       "module": "github.com/theupdateframework/go-tuf/v2",
-      "version": "v2.4.1",
+      "version": "v2.4.2",
       "replacement": null,
       "consumingBinaries": [
-        "trivy"
+        "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/theupdateframework/go-tuf/v2@v2.4.1",
+      "sourceUrl": "https://pkg.go.dev/github.com/theupdateframework/go-tuf/v2@v2.4.2",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:K6ewW064rKZCPkRo1W/CTbTtm/+IB4+coG1iNURAGCw=",
+      "goChecksum": "h1:w7976/W8uTwlsegP5nRymlpjPgrwSh+AXUf85is6nJk=",
       "requiredFiles": [
         {
-          "path": "texts/bbb91cf113a5b5b6acfb00c4/LICENSE",
+          "path": "texts/63a134e3d315467180312671/LICENSE",
           "sha256": "e0122c8780558ada7b4ce0e1aa8596b3d95fda640cef42fca283991bf20306cf"
         },
         {
-          "path": "texts/bbb91cf113a5b5b6acfb00c4/NOTICE",
+          "path": "texts/63a134e3d315467180312671/NOTICE",
           "sha256": "86ce5e2bb72f603a8849e085524022bdac6668df4f0baca507033610237365f3"
         }
       ]
@@ -9130,23 +9022,6 @@
       ]
     },
     {
-      "module": "github.com/titanous/rocacheck",
-      "version": "v0.0.0-20171023193734-afe73141d399",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/github.com/titanous/rocacheck@v0.0.0-20171023193734-afe73141d399",
-      "spdxExpression": "MIT",
-      "goChecksum": "h1:e/5i7d4oYZ+C1wj2THlRK+oAhjeS/TRQwMfkIuet3w0=",
-      "requiredFiles": [
-        {
-          "path": "texts/4c300dca85679825e4d7c483/LICENSE",
-          "sha256": "62e8e2055e16c7067d5351a0f7a8f067648ee5c7da98307f91841d384fe49f04"
-        }
-      ]
-    },
-    {
       "module": "github.com/tonistiigi/dchapes-mode",
       "version": "v0.0.0-20250318174251-73d941a28323",
       "replacement": null,
@@ -9165,17 +9040,17 @@
     },
     {
       "module": "github.com/tonistiigi/fsutil",
-      "version": "v0.0.0-20260609091201-0257b3308df4",
+      "version": "v0.0.0-20260717003753-6d9dc2ebad62",
       "replacement": null,
       "consumingBinaries": [
         "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/tonistiigi/fsutil@v0.0.0-20260609091201-0257b3308df4",
+      "sourceUrl": "https://pkg.go.dev/github.com/tonistiigi/fsutil@v0.0.0-20260717003753-6d9dc2ebad62",
       "spdxExpression": "MIT",
-      "goChecksum": "h1:tJkv/edHw9FXVtbHxc6cpqDttiCLNzhqI1W40fcnxIY=",
+      "goChecksum": "h1:uppBiK+tE8tYG6fc0N8VnsC7FMZcWxnXIyaQ9GcUIU8=",
       "requiredFiles": [
         {
-          "path": "texts/f10ec0f8a90e5bffa5fcea59/LICENSE",
+          "path": "texts/e2e3629778f2de03325a2255/LICENSE",
           "sha256": "5fd05bdc4791a1ca9366222f7e26ca631a9d3aa575974900959b9f23cd2eb331"
         }
       ]
@@ -9251,34 +9126,34 @@
     },
     {
       "module": "github.com/toqueteos/webbrowser",
-      "version": "v1.2.0",
+      "version": "v1.2.1",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/toqueteos/webbrowser@v1.2.0",
+      "sourceUrl": "https://pkg.go.dev/github.com/toqueteos/webbrowser@v1.2.1",
       "spdxExpression": "MIT",
-      "goChecksum": "h1:tVP/gpK69Fx+qMJKsLE7TD8LuGWPnEV71wBN9rrstGQ=",
+      "goChecksum": "h1:O7IsnnU7XQyJ1nHMRfAktUUJOAZD3aQyUVnxzhWphCg=",
       "requiredFiles": [
         {
-          "path": "texts/61a12fe60cd8dc3e78e6c2ee/LICENSE.md",
-          "sha256": "e71c0a3d02cb4d44eb4860c7f49c5e74edf509c3b590e0f1d4518e0ea5eedd81"
+          "path": "texts/32f57336fef8bb6a9d9446a7/LICENSE.md",
+          "sha256": "132349d8d79a89fa011a795884cb0bac5fdbcfd1b650f6c475d51d300772d349"
         }
       ]
     },
     {
       "module": "github.com/transparency-dev/formats",
-      "version": "v0.0.0-20251017110053-404c0d5b696c",
+      "version": "v0.1.1",
       "replacement": null,
       "consumingBinaries": [
-        "trivy"
+        "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/transparency-dev/formats@v0.0.0-20251017110053-404c0d5b696c",
+      "sourceUrl": "https://pkg.go.dev/github.com/transparency-dev/formats@v0.1.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:5a2XDQ2LiAUV+/RjckMyq9sXudfrPSuCY4FuPC1NyAw=",
+      "goChecksum": "h1:4bVHJc+KdBgpA1OJD1yjI+g0i5Z1graCppTMH8lWKJI=",
       "requiredFiles": [
         {
-          "path": "texts/59ae7068a0a57a9f2e9d4f9a/LICENSE",
+          "path": "texts/048f29418fda26304c3910a5/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -9288,7 +9163,7 @@
       "version": "v0.0.2",
       "replacement": null,
       "consumingBinaries": [
-        "trivy"
+        "docker-compose"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/transparency-dev/merkle@v0.0.2",
       "spdxExpression": "Apache-2.0",
@@ -9395,18 +9270,52 @@
       ]
     },
     {
+      "module": "github.com/valyala/fastjson",
+      "version": "v1.6.7",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-compose"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/valyala/fastjson@v1.6.7",
+      "spdxExpression": "MIT",
+      "goChecksum": "h1:ZE4tRy0CIkh+qDc5McjatheGX2czdn8slQjomexVpBM=",
+      "requiredFiles": [
+        {
+          "path": "texts/6ce867c6a0e257c7dcd3dcd5/LICENSE",
+          "sha256": "424ae79c5b44daa99a297005ec06496f7631fcf7a3134a1704d5a689b6a4734e"
+        }
+      ]
+    },
+    {
       "module": "github.com/vektah/gqlparser/v2",
-      "version": "v2.5.33",
+      "version": "v2.5.32",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-compose"
+      ],
+      "sourceUrl": "https://pkg.go.dev/github.com/vektah/gqlparser/v2@v2.5.32",
+      "spdxExpression": "MIT",
+      "goChecksum": "h1:k9QPJd4sEDTL+qB4ncPLflqTJ3MmjB9SrVzJrawpFSc=",
+      "requiredFiles": [
+        {
+          "path": "texts/f7c72885111fa17e73048b0a/LICENSE",
+          "sha256": "c393f603a90a52d71fccd0df5a6b82049b7b8fdf9c120d8972bf41a6f5fb1213"
+        }
+      ]
+    },
+    {
+      "module": "github.com/vektah/gqlparser/v2",
+      "version": "v2.5.36",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/vektah/gqlparser/v2@v2.5.33",
+      "sourceUrl": "https://pkg.go.dev/github.com/vektah/gqlparser/v2@v2.5.36",
       "spdxExpression": "MIT",
-      "goChecksum": "h1:lRp8aIeNUNbimf/axZd7ETg24q06hBtPaas+TcvI/7E=",
+      "goChecksum": "h1:CN9mKVHgMkc+XftdOWIhb4HEL8wKSYkFAqhf8booa7s=",
       "requiredFiles": [
         {
-          "path": "texts/115ad3846b6d2f98e03cdb23/LICENSE",
+          "path": "texts/0a2ac9fa080ef7517147b579/LICENSE",
           "sha256": "c393f603a90a52d71fccd0df5a6b82049b7b8fdf9c120d8972bf41a6f5fb1213"
         }
       ]
@@ -9558,6 +9467,7 @@
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/xeipuuv/gojsonpointer@v0.0.0-20190905194746-02993c407bfb",
@@ -9576,6 +9486,7 @@
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/xeipuuv/gojsonreference@v0.0.0-20180127040603-bd5ef7bd5415",
@@ -9661,6 +9572,7 @@
       "version": "v0.2.0",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/yashtewari/glob-intersection@v0.2.0",
@@ -9679,7 +9591,8 @@
       "replacement": null,
       "consumingBinaries": [
         "docker-compose",
-        "rclone"
+        "rclone",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/youmark/pkcs8@v0.0.0-20240726163527-a2c0da244d78",
       "spdxExpression": "MIT",
@@ -9735,17 +9648,17 @@
     },
     {
       "module": "github.com/zclconf/go-cty",
-      "version": "v1.18.1",
+      "version": "v1.19.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/zclconf/go-cty@v1.18.1",
+      "sourceUrl": "https://pkg.go.dev/github.com/zclconf/go-cty@v1.19.0",
       "spdxExpression": "MIT",
-      "goChecksum": "h1:yEGE8M4iIZlyKQURZNb2SnEyZlZHUcBCnx6KF81KuwM=",
+      "goChecksum": "h1:IV8WdqYZc2c5rLX9bEoLNXKojBAp0MZPBHMIrCoa/s4=",
       "requiredFiles": [
         {
-          "path": "texts/2f05604c51ef564ddc211fd8/LICENSE",
+          "path": "texts/68da3fd2f79cc2d224bc4e87/LICENSE",
           "sha256": "ddbb0c0aacf1a262c6724fa82cc24af9d5f5d9a99bf3d0d9a5efe36b5a638e07"
         }
       ]
@@ -9806,8 +9719,7 @@
       "version": "v1.4.3",
       "replacement": null,
       "consumingBinaries": [
-        "rclone",
-        "trivy"
+        "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/go.etcd.io/bbolt@v1.4.3",
       "spdxExpression": "MIT",
@@ -9815,6 +9727,23 @@
       "requiredFiles": [
         {
           "path": "texts/10084be80cee42a7ad736148/LICENSE",
+          "sha256": "c15d721c37e277a11584547de6d618541501f7aa10c4e32a945a4f9ff36cb0f6"
+        }
+      ]
+    },
+    {
+      "module": "go.etcd.io/bbolt",
+      "version": "v1.5.0",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/go.etcd.io/bbolt@v1.5.0",
+      "spdxExpression": "MIT",
+      "goChecksum": "h1:S7GAl7Fxv12yohbwFfIbQCGDWbQbtDGPET4P/bD4lxU=",
+      "requiredFiles": [
+        {
+          "path": "texts/d6e6975006a7582b44075138/LICENSE",
           "sha256": "c15d721c37e277a11584547de6d618541501f7aa10c4e32a945a4f9ff36cb0f6"
         }
       ]
@@ -9892,27 +9821,11 @@
     },
     {
       "module": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc",
-      "version": "v0.68.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc@v0.68.0",
-      "spdxExpression": "NOASSERTION",
-      "goChecksum": "h1:0Qx7VGBacMm9ZENQ7TnNObTYI4ShC+lHI16seduaxZo=",
-      "requiredFiles": [
-        {
-          "path": "texts/e698b0f64041a6412b14bbec/LICENSE",
-          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
-        }
-      ]
-    },
-    {
-      "module": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc",
       "version": "v0.69.0",
       "replacement": null,
       "consumingBinaries": [
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc@v0.69.0",
       "spdxExpression": "NOASSERTION",
@@ -9960,28 +9873,12 @@
     },
     {
       "module": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp",
-      "version": "v0.68.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp@v0.68.0",
-      "spdxExpression": "NOASSERTION",
-      "goChecksum": "h1:CqXxU8VOmDefoh0+ztfGaymYbhdB/tT3zs79QaZTNGY=",
-      "requiredFiles": [
-        {
-          "path": "texts/50375c724eafe12fe1db3c64/LICENSE",
-          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
-        }
-      ]
-    },
-    {
-      "module": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp",
       "version": "v0.69.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp@v0.69.0",
       "spdxExpression": "NOASSERTION",
@@ -9998,8 +9895,7 @@
       "version": "v1.43.0",
       "replacement": null,
       "consumingBinaries": [
-        "rclone",
-        "trivy"
+        "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel@v1.43.0",
       "spdxExpression": "NOASSERTION",
@@ -10017,7 +9913,8 @@
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel@v1.44.0",
       "spdxExpression": "NOASSERTION",
@@ -10031,28 +9928,12 @@
     },
     {
       "module": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc",
-      "version": "v1.43.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.43.0",
-      "spdxExpression": "NOASSERTION",
-      "goChecksum": "h1:8UQVDcZxOJLtX6gxtDt3vY2WTgvZqMQRzjsqiIHQdkc=",
-      "requiredFiles": [
-        {
-          "path": "texts/f11212e56c3f7079ec2aaaa2/LICENSE",
-          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
-        }
-      ]
-    },
-    {
-      "module": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc",
       "version": "v1.44.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.44.0",
       "spdxExpression": "NOASSERTION",
@@ -10083,28 +9964,12 @@
     },
     {
       "module": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
-      "version": "v1.43.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.43.0",
-      "spdxExpression": "NOASSERTION",
-      "goChecksum": "h1:88Y4s2C8oTui1LGM6bTWkw0ICGcOLCAI5l6zsD1j20k=",
-      "requiredFiles": [
-        {
-          "path": "texts/2b71f56b9e104b9a2ea374a9/LICENSE",
-          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
-        }
-      ]
-    },
-    {
-      "module": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
       "version": "v1.44.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.44.0",
       "spdxExpression": "NOASSERTION",
@@ -10118,28 +9983,12 @@
     },
     {
       "module": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc",
-      "version": "v1.43.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.43.0",
-      "spdxExpression": "NOASSERTION",
-      "goChecksum": "h1:RAE+JPfvEmvy+0LzyUA25/SGawPwIUbZ6u0Wug54sLc=",
-      "requiredFiles": [
-        {
-          "path": "texts/57e182f0da7b128c61bc46c2/LICENSE",
-          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
-        }
-      ]
-    },
-    {
-      "module": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc",
       "version": "v1.44.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.44.0",
       "spdxExpression": "NOASSERTION",
@@ -10173,8 +10022,7 @@
       "version": "v1.43.0",
       "replacement": null,
       "consumingBinaries": [
-        "rclone",
-        "trivy"
+        "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/metric@v1.43.0",
       "spdxExpression": "NOASSERTION",
@@ -10192,7 +10040,8 @@
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/metric@v1.44.0",
       "spdxExpression": "NOASSERTION",
@@ -10206,28 +10055,12 @@
     },
     {
       "module": "go.opentelemetry.io/otel/sdk",
-      "version": "v1.43.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/sdk@v1.43.0",
-      "spdxExpression": "NOASSERTION",
-      "goChecksum": "h1:pi5mE86i5rTeLXqoF/hhiBtUNcrAGHLKQdhg4h4V9Dg=",
-      "requiredFiles": [
-        {
-          "path": "texts/69909376e830ec5e922f08bd/LICENSE",
-          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
-        }
-      ]
-    },
-    {
-      "module": "go.opentelemetry.io/otel/sdk",
       "version": "v1.44.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/sdk@v1.44.0",
       "spdxExpression": "NOASSERTION",
@@ -10241,28 +10074,12 @@
     },
     {
       "module": "go.opentelemetry.io/otel/sdk/metric",
-      "version": "v1.43.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/sdk/metric@v1.43.0",
-      "spdxExpression": "NOASSERTION",
-      "goChecksum": "h1:S88dyqXjJkuBNLeMcVPRFXpRw2fuwdvfCGLEo89fDkw=",
-      "requiredFiles": [
-        {
-          "path": "texts/dba38f29d5b41e91c0ef102a/LICENSE",
-          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
-        }
-      ]
-    },
-    {
-      "module": "go.opentelemetry.io/otel/sdk/metric",
       "version": "v1.44.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/sdk/metric@v1.44.0",
       "spdxExpression": "NOASSERTION",
@@ -10279,8 +10096,7 @@
       "version": "v1.43.0",
       "replacement": null,
       "consumingBinaries": [
-        "rclone",
-        "trivy"
+        "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/trace@v1.43.0",
       "spdxExpression": "NOASSERTION",
@@ -10298,7 +10114,8 @@
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose"
+        "docker-compose",
+        "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/go.opentelemetry.io/otel/trace@v1.44.0",
       "spdxExpression": "NOASSERTION",
@@ -10427,6 +10244,7 @@
       "version": "v2.4.4",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/go.yaml.in/yaml/v2@v2.4.4",
@@ -10452,7 +10270,7 @@
       "version": "v3.0.4",
       "replacement": null,
       "consumingBinaries": [
-        "docker-cli",
+        "docker-compose",
         "rclone",
         "trivy"
       ],
@@ -10466,6 +10284,27 @@
         },
         {
           "path": "texts/522b844ed0b418e887fc2584/NOTICE",
+          "sha256": "f6c2dd3a67b576eafb89b80200b8b1627230bf3821a0c14cb99a22ac19107d00"
+        }
+      ]
+    },
+    {
+      "module": "go.yaml.in/yaml/v3",
+      "version": "v3.0.5",
+      "replacement": null,
+      "consumingBinaries": [
+        "docker-cli"
+      ],
+      "sourceUrl": "https://pkg.go.dev/go.yaml.in/yaml/v3@v3.0.5",
+      "spdxExpression": "NOASSERTION",
+      "goChecksum": null,
+      "requiredFiles": [
+        {
+          "path": "texts/6e4ce618136452ca54032496/LICENSE",
+          "sha256": "d18f6323b71b0b768bb5e9616e36da390fbd39369a81807cca352de4e4e6aa0b"
+        },
+        {
+          "path": "texts/6e4ce618136452ca54032496/NOTICE",
           "sha256": "f6c2dd3a67b576eafb89b80200b8b1627230bf3821a0c14cb99a22ac19107d00"
         }
       ]
@@ -10548,23 +10387,43 @@
     },
     {
       "module": "golang.org/x/crypto",
-      "version": "v0.53.0",
+      "version": "v0.54.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-compose",
-        "rclone",
-        "trivy"
+        "rclone"
       ],
-      "sourceUrl": "https://pkg.go.dev/golang.org/x/crypto@v0.53.0",
+      "sourceUrl": "https://pkg.go.dev/golang.org/x/crypto@v0.54.0",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:QZ4Muo8THX6CizN2vPPd5fBGHyogrdK9fG4wLPFUsto=",
+      "goChecksum": "h1:YLIA59K4fiNzHzjnZt2tUJQjQtUWfWbeHBqKtk3eScw=",
       "requiredFiles": [
         {
-          "path": "texts/31dc18e6d1a8d5cac5b42cb9/LICENSE",
+          "path": "texts/a02127aa55ad93946e6194c2/LICENSE",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         },
         {
-          "path": "texts/31dc18e6d1a8d5cac5b42cb9/PATENTS",
+          "path": "texts/a02127aa55ad93946e6194c2/PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        }
+      ]
+    },
+    {
+      "module": "golang.org/x/crypto",
+      "version": "v0.55.0",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/golang.org/x/crypto@v0.55.0",
+      "spdxExpression": "BSD-3-Clause",
+      "goChecksum": "h1:+KWHjbgOaAQ66dh/YlkZKHlz9ZUlq61AFirAR9ntP8M=",
+      "requiredFiles": [
+        {
+          "path": "texts/b51318a5f09d656708edfa84/LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "path": "texts/b51318a5f09d656708edfa84/PATENTS",
           "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
         }
       ]
@@ -10592,21 +10451,21 @@
     },
     {
       "module": "golang.org/x/exp",
-      "version": "v0.0.0-20260508232706-74f9aab9d74a",
+      "version": "v0.0.0-20260603202125-055de637280b",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/golang.org/x/exp@v0.0.0-20260508232706-74f9aab9d74a",
+      "sourceUrl": "https://pkg.go.dev/golang.org/x/exp@v0.0.0-20260603202125-055de637280b",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:+3jdDGGB8NGb1Zktc737jlt3/A5f6UlwSzmvqUuufxw=",
+      "goChecksum": "h1:v1uXiEBHo8QA0LiGCo7UgHMzHT4Kdfpl2zmtH5vaP1Q=",
       "requiredFiles": [
         {
-          "path": "texts/29fcd01049d711480d63fd5f/LICENSE",
+          "path": "texts/72c51fe976d12bf596e311c7/LICENSE",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         },
         {
-          "path": "texts/29fcd01049d711480d63fd5f/PATENTS",
+          "path": "texts/72c51fe976d12bf596e311c7/PATENTS",
           "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
         }
       ]
@@ -10634,45 +10493,66 @@
     },
     {
       "module": "golang.org/x/mod",
-      "version": "v0.37.0",
+      "version": "v0.40.0",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/golang.org/x/mod@v0.37.0",
+      "sourceUrl": "https://pkg.go.dev/golang.org/x/mod@v0.40.0",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:vF1DjpVEshcIqoEaauuHebaLk1O1forxjxBaVn884JQ=",
+      "goChecksum": "h1:hUv+3cXcdRHz08UmSiOob7sadHig73uo5bkXxQ/tvUs=",
       "requiredFiles": [
         {
-          "path": "texts/84892de4fc2cf60a1130fa9f/LICENSE",
+          "path": "texts/f8db042abe4dfb97a32e0e11/LICENSE",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         },
         {
-          "path": "texts/84892de4fc2cf60a1130fa9f/PATENTS",
+          "path": "texts/f8db042abe4dfb97a32e0e11/PATENTS",
           "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
         }
       ]
     },
     {
       "module": "golang.org/x/net",
-      "version": "v0.56.0",
+      "version": "v0.57.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
         "docker-compose",
-        "rclone",
-        "trivy"
+        "rclone"
       ],
-      "sourceUrl": "https://pkg.go.dev/golang.org/x/net@v0.56.0",
+      "sourceUrl": "https://pkg.go.dev/golang.org/x/net@v0.57.0",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:Rw8j/hFzGvJUZwNBXnAtf5sVDVt+65SK2C7IxCxZt5o=",
+      "goChecksum": "h1:K5+3DljvIuDG9/Jv9rvyMywYNFCQ9RSUY6OOTTkT+tE=",
       "requiredFiles": [
         {
-          "path": "texts/b897e7f85d50787710ab4df1/LICENSE",
+          "path": "texts/249afe93c89fea2738a21be9/LICENSE",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         },
         {
-          "path": "texts/b897e7f85d50787710ab4df1/PATENTS",
+          "path": "texts/249afe93c89fea2738a21be9/PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        }
+      ]
+    },
+    {
+      "module": "golang.org/x/net",
+      "version": "v0.58.0",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/golang.org/x/net@v0.58.0",
+      "spdxExpression": "BSD-3-Clause",
+      "goChecksum": "h1:ynWG7rqYi4ccpTEuPZ2QGWHktVEM9DMCj9yzDE0Q7To=",
+      "requiredFiles": [
+        {
+          "path": "texts/4e8349f3905a88b19afd444c/LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "path": "texts/4e8349f3905a88b19afd444c/PATENTS",
           "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
         }
       ]
@@ -10697,32 +10577,12 @@
     },
     {
       "module": "golang.org/x/sync",
-      "version": "v0.21.0",
+      "version": "v0.22.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
         "docker-compose",
-        "rclone"
-      ],
-      "sourceUrl": "https://pkg.go.dev/golang.org/x/sync@v0.21.0",
-      "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:HLII4xRRTtCRkxYp4HNFF0Js/Og6q2i++KXbg0gHCwM=",
-      "requiredFiles": [
-        {
-          "path": "texts/9d759902cfc1a2b55607578e/LICENSE",
-          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
-        },
-        {
-          "path": "texts/9d759902cfc1a2b55607578e/PATENTS",
-          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
-        }
-      ]
-    },
-    {
-      "module": "golang.org/x/sync",
-      "version": "v0.22.0",
-      "replacement": null,
-      "consumingBinaries": [
+        "rclone",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/golang.org/x/sync@v0.22.0",
@@ -10741,7 +10601,7 @@
     },
     {
       "module": "golang.org/x/sys",
-      "version": "v0.46.0",
+      "version": "v0.47.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
@@ -10749,23 +10609,23 @@
         "rclone",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/golang.org/x/sys@v0.46.0",
+      "sourceUrl": "https://pkg.go.dev/golang.org/x/sys@v0.47.0",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:noSf2Fq6F8DBgS+LysIkx7rIExoNHJsxOAtPp4rthXw=",
+      "goChecksum": "h1:o7XGOvZQCADBQQ4Y7VNq2dRWQR7JmOUW8Kxx4ZsNgWs=",
       "requiredFiles": [
         {
-          "path": "texts/794ed82fbf55d655be01a528/LICENSE",
+          "path": "texts/dc957412cc909276320f7003/LICENSE",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         },
         {
-          "path": "texts/794ed82fbf55d655be01a528/PATENTS",
+          "path": "texts/dc957412cc909276320f7003/PATENTS",
           "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
         }
       ]
     },
     {
       "module": "golang.org/x/term",
-      "version": "v0.44.0",
+      "version": "v0.45.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
@@ -10773,60 +10633,60 @@
         "rclone",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/golang.org/x/term@v0.44.0",
+      "sourceUrl": "https://pkg.go.dev/golang.org/x/term@v0.45.0",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:0rLvDRCtNj0gZkyIXhCyOb2OAzEhLVqc4B+hrsBhrmc=",
+      "goChecksum": "h1:NwWyBmoJCbfTHpxrWoZ9C6/VxOf7ic219I8xZZFdrf0=",
       "requiredFiles": [
         {
-          "path": "texts/fbd408a68f29d3fba9ae371f/LICENSE",
+          "path": "texts/6b13efd86cb2d64e3b141d44/LICENSE",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         },
         {
-          "path": "texts/fbd408a68f29d3fba9ae371f/PATENTS",
+          "path": "texts/6b13efd86cb2d64e3b141d44/PATENTS",
           "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
         }
       ]
     },
     {
       "module": "golang.org/x/text",
-      "version": "v0.38.0",
+      "version": "v0.40.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-cli"
       ],
-      "sourceUrl": "https://pkg.go.dev/golang.org/x/text@v0.38.0",
+      "sourceUrl": "https://pkg.go.dev/golang.org/x/text@v0.40.0",
       "spdxExpression": "BSD-3-Clause",
       "goChecksum": null,
       "requiredFiles": [
         {
-          "path": "texts/65d3e3b44e83605316bb196c/LICENSE",
+          "path": "texts/fc76a9419522a81422724838/LICENSE",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         },
         {
-          "path": "texts/65d3e3b44e83605316bb196c/PATENTS",
+          "path": "texts/fc76a9419522a81422724838/PATENTS",
           "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
         }
       ]
     },
     {
       "module": "golang.org/x/text",
-      "version": "v0.39.0",
+      "version": "v0.41.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-compose",
         "rclone",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/golang.org/x/text@v0.39.0",
+      "sourceUrl": "https://pkg.go.dev/golang.org/x/text@v0.41.0",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:UbZz4pLOvn600D6Oh6GGEI6VAmndrEBLv8/6BEXzyus=",
+      "goChecksum": "h1:vz/seA0lnX87Othu2f/0L24RcgrXD9/YFTSuGjj3rH8=",
       "requiredFiles": [
         {
-          "path": "texts/c66bf25f3463cadf2078625a/LICENSE",
+          "path": "texts/7ed23dec1da49410ed6cc361/LICENSE",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         },
         {
-          "path": "texts/c66bf25f3463cadf2078625a/PATENTS",
+          "path": "texts/7ed23dec1da49410ed6cc361/PATENTS",
           "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
         }
       ]
@@ -10878,23 +10738,6 @@
     },
     {
       "module": "google.golang.org/api",
-      "version": "v0.274.0",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/google.golang.org/api@v0.274.0",
-      "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:aYhycS5QQCwxHLwfEHRRLf9yNsfvp1JadKKWBE54RFA=",
-      "requiredFiles": [
-        {
-          "path": "texts/c29619f3ed76198dca57e47e/LICENSE",
-          "sha256": "110244b02140866ee37d17fa7449436a377ec3b85a481fbb208f4c87964382de"
-        }
-      ]
-    },
-    {
-      "module": "google.golang.org/api",
       "version": "v0.275.0",
       "replacement": null,
       "consumingBinaries": [
@@ -10906,6 +10749,23 @@
       "requiredFiles": [
         {
           "path": "texts/a43851cd9a89ec2c3b545519/LICENSE",
+          "sha256": "110244b02140866ee37d17fa7449436a377ec3b85a481fbb208f4c87964382de"
+        }
+      ]
+    },
+    {
+      "module": "google.golang.org/api",
+      "version": "v0.287.1",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/google.golang.org/api@v0.287.1",
+      "spdxExpression": "BSD-3-Clause",
+      "goChecksum": "h1:LiyJx32VU3cwQfLchn/513qKhc25hq0pEANYJoWNnnI=",
+      "requiredFiles": [
+        {
+          "path": "texts/8177fd78e9100de51dd65948/LICENSE",
           "sha256": "110244b02140866ee37d17fa7449436a377ec3b85a481fbb208f4c87964382de"
         }
       ]
@@ -10929,23 +10789,6 @@
     },
     {
       "module": "google.golang.org/genproto/googleapis/api",
-      "version": "v0.0.0-20260523011958-0a33c5d7ca68",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/google.golang.org/genproto/googleapis/api@v0.0.0-20260523011958-0a33c5d7ca68",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:WVVw1Nl19li0fMX++FJ3ye1z9+S1N35QODDy5qpnaXw=",
-      "requiredFiles": [
-        {
-          "path": "texts/e6bba473ee46d10ca301b6ed/LICENSE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "module": "google.golang.org/genproto/googleapis/api",
       "version": "v0.0.0-20260526163538-3dc84a4a5aaa",
       "replacement": null,
       "consumingBinaries": [
@@ -10958,6 +10801,23 @@
       "requiredFiles": [
         {
           "path": "texts/b3958571ca11a4058a40999f/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "module": "google.golang.org/genproto/googleapis/api",
+      "version": "v0.0.0-20260630182238-925bb5da69e7",
+      "replacement": null,
+      "consumingBinaries": [
+        "trivy"
+      ],
+      "sourceUrl": "https://pkg.go.dev/google.golang.org/genproto/googleapis/api@v0.0.0-20260630182238-925bb5da69e7",
+      "spdxExpression": "Apache-2.0",
+      "goChecksum": "h1:jQ9p21COKWjP3VwuFrNRiiOTMh3mPpN45R7SLrH/HUU=",
+      "requiredFiles": [
+        {
+          "path": "texts/c6cda6bc9b681f8a58d896e5/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -10981,23 +10841,6 @@
     },
     {
       "module": "google.golang.org/genproto/googleapis/rpc",
-      "version": "v0.0.0-20260523011958-0a33c5d7ca68",
-      "replacement": null,
-      "consumingBinaries": [
-        "trivy"
-      ],
-      "sourceUrl": "https://pkg.go.dev/google.golang.org/genproto/googleapis/rpc@v0.0.0-20260523011958-0a33c5d7ca68",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:PvEgGJf9C/1u5CHkInMg7UFYYUoiaQmW2LbtH0pjB78=",
-      "requiredFiles": [
-        {
-          "path": "texts/3a480bcfafc881a4b1ea9d1c/LICENSE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "module": "google.golang.org/genproto/googleapis/rpc",
       "version": "v0.0.0-20260526163538-3dc84a4a5aaa",
       "replacement": null,
       "consumingBinaries": [
@@ -11015,23 +10858,19 @@
       ]
     },
     {
-      "module": "google.golang.org/grpc",
-      "version": "v1.81.1",
+      "module": "google.golang.org/genproto/googleapis/rpc",
+      "version": "v0.0.0-20260630182238-925bb5da69e7",
       "replacement": null,
       "consumingBinaries": [
-        "docker-cli"
+        "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/google.golang.org/grpc@v1.81.1",
+      "sourceUrl": "https://pkg.go.dev/google.golang.org/genproto/googleapis/rpc@v0.0.0-20260630182238-925bb5da69e7",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": null,
+      "goChecksum": "h1:eM/YSd5bBFagF51o1E745Ta7RwzpW0h+z+QDNZOgmQ8=",
       "requiredFiles": [
         {
-          "path": "texts/ebaf2612104bd207aa794dc0/LICENSE",
+          "path": "texts/110be68eca03210423ad4c7c/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        },
-        {
-          "path": "texts/ebaf2612104bd207aa794dc0/NOTICE.txt",
-          "sha256": "693ff28ec216d5112ac1bbfe64ef539005867d1c7bd427b57d579683293b947f"
         }
       ]
     },
@@ -11040,6 +10879,7 @@
       "version": "v1.82.1",
       "replacement": null,
       "consumingBinaries": [
+        "docker-cli",
         "docker-compose",
         "rclone",
         "trivy"
@@ -11064,7 +10904,6 @@
       "replacement": null,
       "consumingBinaries": [
         "docker-cli",
-        "docker-compose",
         "rclone"
       ],
       "sourceUrl": "https://pkg.go.dev/google.golang.org/protobuf@v1.36.11",
@@ -11086,6 +10925,7 @@
       "version": "v1.36.12-0.20260120151049-f2248ac996af",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/google.golang.org/protobuf@v1.36.12-0.20260120151049-f2248ac996af",
@@ -11138,34 +10978,18 @@
     },
     {
       "module": "gopkg.in/ini.v1",
-      "version": "v1.67.0",
+      "version": "v1.67.3",
       "replacement": null,
       "consumingBinaries": [
-        "docker-compose"
-      ],
-      "sourceUrl": "https://pkg.go.dev/gopkg.in/ini.v1@v1.67.0",
-      "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:Dgnx+6+nfE+IfzjUEISNeydPJh9AXNNsWbGP9KzCsOA=",
-      "requiredFiles": [
-        {
-          "path": "texts/382160fb5a62571364963564/LICENSE",
-          "sha256": "f6918bd93ffe07f4b2c61b8287c32cb3122e08aed0be50f1c7d0eddc87877a8f"
-        }
-      ]
-    },
-    {
-      "module": "gopkg.in/ini.v1",
-      "version": "v1.67.2",
-      "replacement": null,
-      "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/gopkg.in/ini.v1@v1.67.2",
+      "sourceUrl": "https://pkg.go.dev/gopkg.in/ini.v1@v1.67.3",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:JtOSMb9OuaCZKr7h5D/h6iii14sK0hLbplTc6frx4Ss=",
+      "goChecksum": "h1:iM9Lhz5MRSGhHVGGwCuzG9KO8PoirCXj/m/qTmOJJQw=",
       "requiredFiles": [
         {
-          "path": "texts/a59bb18c0d1de2b673f09d90/LICENSE",
+          "path": "texts/3c60865527d452bdc68cbaaf/LICENSE",
           "sha256": "f6918bd93ffe07f4b2c61b8287c32cb3122e08aed0be50f1c7d0eddc87877a8f"
         }
       ]
@@ -11288,136 +11112,136 @@
     },
     {
       "module": "helm.sh/helm/v4",
-      "version": "v4.2.0",
+      "version": "v4.2.3",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/helm.sh/helm/v4@v4.2.0",
+      "sourceUrl": "https://pkg.go.dev/helm.sh/helm/v4@v4.2.3",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:J+0TmTtPK2NuS6z9Z2WOcIX0nGGJylokEZLt0fi0X4U=",
+      "goChecksum": "h1:JEejtPE04+SvyRomOfgRXVxyJ/lude7eShio30oQr0Y=",
       "requiredFiles": [
         {
-          "path": "texts/865a227dcab54f7da203ef96/LICENSE",
+          "path": "texts/312ebbfa92d74512b8855547/LICENSE",
           "sha256": "881467e52efeb1807406134b0ec04b1c6f52dc9dc49382713ef9ac4e0cae42f8"
         }
       ]
     },
     {
       "module": "k8s.io/api",
-      "version": "v0.36.1",
+      "version": "v0.36.3",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/k8s.io/api@v0.36.1",
+      "sourceUrl": "https://pkg.go.dev/k8s.io/api@v0.36.3",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:XbL/EMj8K2aJpJtePmqUyQMsM0D4QI2pvl7YKJ20FTY=",
+      "goChecksum": "h1:NxB+05W2UGqXWFXcLO0RB5cnqnUPP5v5sVlaOH0Iz4w=",
       "requiredFiles": [
         {
-          "path": "texts/77932c4eea385897bbbeddc0/LICENSE",
+          "path": "texts/c7a724520ed64cc5ccb1d494/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "k8s.io/apiextensions-apiserver",
-      "version": "v0.36.0",
+      "version": "v0.36.1",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/k8s.io/apiextensions-apiserver@v0.36.0",
+      "sourceUrl": "https://pkg.go.dev/k8s.io/apiextensions-apiserver@v0.36.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:Wt7E8J+VBCbj4FjiBfDTK/neXDDjyJVJc7xfuOHImZ0=",
+      "goChecksum": "h1:6JfYmPUsuUIHuN+3QxutXYWj492RqF5fBSx67GYK5Ks=",
       "requiredFiles": [
         {
-          "path": "texts/1f2bcd60ee80bb17df64cf17/LICENSE",
+          "path": "texts/5b3d1088c506842dcb966c03/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "k8s.io/apimachinery",
-      "version": "v0.36.1",
+      "version": "v0.36.3",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/k8s.io/apimachinery@v0.36.1",
+      "sourceUrl": "https://pkg.go.dev/k8s.io/apimachinery@v0.36.3",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:G63Gjx2W+q0YD+72Vo8oY0nDnePVwnuzTmmy5ENrVSA=",
+      "goChecksum": "h1:PkzMRBRG8joFD8EhCuQAtNPvJlxb82FwplP26HIzvAM=",
       "requiredFiles": [
         {
-          "path": "texts/a533250754fd53a6b36d17ee/LICENSE",
+          "path": "texts/33fb9feea8a554597e9a6431/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "k8s.io/apiserver",
-      "version": "v0.36.0",
+      "version": "v0.36.1",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/k8s.io/apiserver@v0.36.0",
+      "sourceUrl": "https://pkg.go.dev/k8s.io/apiserver@v0.36.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:Jg5OFAENUACByUCg15CmhZAYrr5ZyJ+jodyA1mHl3YE=",
+      "goChecksum": "h1:iMS5V+rPUertv5P9RaqJgmHHTuh4quWpoxchvMUY+JY=",
       "requiredFiles": [
         {
-          "path": "texts/e3961b2ed7c1576c5aa3c62a/LICENSE",
+          "path": "texts/f07e303c0947096b89454ee1/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "k8s.io/cli-runtime",
-      "version": "v0.36.0",
+      "version": "v0.36.1",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/k8s.io/cli-runtime@v0.36.0",
+      "sourceUrl": "https://pkg.go.dev/k8s.io/cli-runtime@v0.36.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:HNxciQpQMMOKS0/GiUXcKDyA6J2FDILJj9NmP2BZrTg=",
+      "goChecksum": "h1:yuC/BGnnj1YYPh6D1P+pZnzinCs6DvMq86yAeNqoqzM=",
       "requiredFiles": [
         {
-          "path": "texts/700adf5b1f5b8eb3d24d45c5/LICENSE",
+          "path": "texts/1dd52bc48ef52effac37b5cf/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "k8s.io/client-go",
-      "version": "v0.36.0",
+      "version": "v0.36.1",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/k8s.io/client-go@v0.36.0",
+      "sourceUrl": "https://pkg.go.dev/k8s.io/client-go@v0.36.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:pOYi7C4RHChYjMiHpZSpSbIM6ZxVbRXBy7CuiIwqA3c=",
+      "goChecksum": "h1:FN/K8QIT2CEDt+2WB2HnWrUANZ50AP5GII43/SP2JR0=",
       "requiredFiles": [
         {
-          "path": "texts/469d68c26ba2550052782b11/LICENSE",
+          "path": "texts/e9e475100b445c4bde0dfb25/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
     },
     {
       "module": "k8s.io/component-base",
-      "version": "v0.36.0",
+      "version": "v0.36.1",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/k8s.io/component-base@v0.36.0",
+      "sourceUrl": "https://pkg.go.dev/k8s.io/component-base@v0.36.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:hFjEktssxiJhrK1zfybkH4kJOi8iZuF+mIDCqS5+jRo=",
+      "goChecksum": "h1:iG6GsELftXqTNG9HG6kiVjatSgAw1sf5pJ6R5a6N0kA=",
       "requiredFiles": [
         {
-          "path": "texts/7dc1e16e577811d354105bda/LICENSE",
+          "path": "texts/9219465eac1f7d62df2c76dc/LICENSE",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
         }
       ]
@@ -11427,6 +11251,7 @@
       "version": "v2.140.0",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/k8s.io/klog/v2@v2.140.0",
@@ -11458,17 +11283,17 @@
     },
     {
       "module": "k8s.io/kubectl",
-      "version": "v0.36.0",
+      "version": "v0.36.1",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/k8s.io/kubectl@v0.36.0",
+      "sourceUrl": "https://pkg.go.dev/k8s.io/kubectl@v0.36.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:hEGr8NvIm2Wjqs2Xy48Uzmvo6lpHdGKlLyMvau2gTms=",
+      "goChecksum": "h1:96HqS9twIdHM0MlJLTwbo14b9kUKPkOzZ4tlRDLv4qI=",
       "requiredFiles": [
         {
-          "path": "texts/1d322afba4a4683663e52c12/LICENSE",
+          "path": "texts/b8d704f91617ceabf3d13d11/LICENSE",
           "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
         }
       ]
@@ -11492,21 +11317,21 @@
     },
     {
       "module": "modernc.org/libc",
-      "version": "v1.72.3",
+      "version": "v1.74.4",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/modernc.org/libc@v1.72.3",
+      "sourceUrl": "https://pkg.go.dev/modernc.org/libc@v1.74.4",
       "spdxExpression": "NOASSERTION",
-      "goChecksum": "h1:ZnDF4tXn4NBXFutMMQC4vtbTFSXhhKzR73fv0beZEAU=",
+      "goChecksum": "h1:fX1Omw4o2/1C2iRkkIsrQTasJQldLhRmuPreXLoWs9k=",
       "requiredFiles": [
         {
-          "path": "texts/8aa238f1371d396be598fe95/LICENSE",
+          "path": "texts/a427bba6d301c4250ef95e7e/LICENSE",
           "sha256": "95ff867eb55a56935fa7492406cfa953fb7c13ca73f4c0a86ae05756b4605600"
         },
         {
-          "path": "texts/8aa238f1371d396be598fe95/LICENSE-3RD-PARTY.md",
+          "path": "texts/a427bba6d301c4250ef95e7e/LICENSE-3RD-PARTY.md",
           "sha256": "f597097efe3d97021f89170746bd3a0fb9a8b6fb26b82043ed68a4e0283bee6c"
         }
       ]
@@ -11559,17 +11384,17 @@
     },
     {
       "module": "modernc.org/sqlite",
-      "version": "v1.51.0",
+      "version": "v1.56.0",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/modernc.org/sqlite@v1.51.0",
+      "sourceUrl": "https://pkg.go.dev/modernc.org/sqlite@v1.56.0",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:aH/MMSoayAIhozZ7uJbVTT9QO/VhzBf0J9tymmmuC/U=",
+      "goChecksum": "h1:/D8e2RfFqoy/Zc6PuC76U28zFwmI/sYx1Kjm4yEn9e0=",
       "requiredFiles": [
         {
-          "path": "texts/c046435113499287572a24bf/LICENSE",
+          "path": "texts/950a517a9fffa92b4751ef59/LICENSE",
           "sha256": "c6fe05491a60ae13bcd223088d2705e36dede24e5587226231d2459ada5c4822"
         }
       ]
@@ -11631,17 +11456,17 @@
     },
     {
       "module": "sigs.k8s.io/controller-runtime",
-      "version": "v0.24.0",
+      "version": "v0.24.1",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/sigs.k8s.io/controller-runtime@v0.24.0",
+      "sourceUrl": "https://pkg.go.dev/sigs.k8s.io/controller-runtime@v0.24.1",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:Ck6N2LdS8Lovy1o25BB4r1xjvLEKUl1s2o9kU+KWDE4=",
+      "goChecksum": "h1:miPEwrmirImAvgME1L9qebGHrOnGJoVmVdtOU9fRfo4=",
       "requiredFiles": [
         {
-          "path": "texts/88c757ca4a8ff524b3a1e5de/LICENSE",
+          "path": "texts/868aa17e6d9a595128857388/LICENSE",
           "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
         }
       ]
@@ -11720,17 +11545,17 @@
     },
     {
       "module": "sigs.k8s.io/structured-merge-diff/v6",
-      "version": "v6.3.2",
+      "version": "v6.3.3",
       "replacement": null,
       "consumingBinaries": [
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/sigs.k8s.io/structured-merge-diff/v6@v6.3.2",
+      "sourceUrl": "https://pkg.go.dev/sigs.k8s.io/structured-merge-diff/v6@v6.3.3",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:kwVWMx5yS1CrnFWA/2QHyRVJ8jM6dBA80uLmm0wJkk8=",
+      "goChecksum": "h1:u08YRbVUi59ri4YD6cg0UqNM4Dimn0sIl+wldcx5PYw=",
       "requiredFiles": [
         {
-          "path": "texts/0e79dddd527a7525b5215e14/LICENSE",
+          "path": "texts/e3fffd888aad3ebca9aecd28/LICENSE",
           "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
         }
       ]
@@ -11740,6 +11565,7 @@
       "version": "v1.6.0",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "rclone",
         "trivy"
       ],

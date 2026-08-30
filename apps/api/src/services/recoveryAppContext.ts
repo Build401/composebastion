@@ -115,7 +115,7 @@ export async function resolveAppContext(
 
   if (appIdentity.kind === "git") {
     const repo = await getRepositoryRow(appIdentity.repositoryId);
-    if (!repo) throw new Error("Tracked repository not found for recovery app identity");
+    if (!repo) throw new Error("Saved Git source not found for this recovery app");
     const effectiveHostId = repo.default_host_id ?? hostId;
     const stack = await getStackByProject(effectiveHostId, repo.project_name);
     const containers = stack ? await listContainersForProject(effectiveHostId, stack.project_name) : [];

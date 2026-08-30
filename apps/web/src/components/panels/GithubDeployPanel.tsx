@@ -297,7 +297,7 @@ export function GithubDeployPanel({
         }}>
           <textarea
             aria-label="Deployment source"
-            placeholder={"Paste a Git URL, Compose URL, image reference, or Compose YAML…\nExample: http://10.0.21.40:3000/kobuslabs/linuxclitogui"}
+            placeholder={"Paste a Git URL, Compose URL, image reference, or Compose YAML…\nExample: https://git.example.com/acme/example-app.git"}
             value={source}
             onChange={(event) => {
               setSource(event.target.value);

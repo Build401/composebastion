@@ -56,7 +56,7 @@ test("wrong Trivy version and artifact binding fail closed", () => {
     "Dockerfile",
     report("Dockerfile", "PASS", { version: "0.73.0", artifactName: "other/Dockerfile" })
   );
-  assert.ok(result.failures.some((failure) => failure.includes("expected 0.72.0")));
+  assert.ok(result.failures.some((failure) => failure.includes("expected 0.74.0")));
   assert.ok(result.failures.some((failure) => failure.includes("exact requested")));
 });
 

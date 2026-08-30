@@ -50,6 +50,8 @@ jobs:
         run: npm run check:release-version
       - name: Public repository hygiene
         run: npm run check:public-hygiene
+      - name: Documentation and image integrity
+        run: npm run check:docs-assets
       - name: Go module attribution bundle
         run: npm run check:go-attribution
       - name: Go attribution release policy
@@ -70,8 +72,10 @@ jobs:
         env:
           COMPOSEBASTION_REQUIRE_CROSS_FILESYSTEM_TEST: "1"
         run: npm run test:image-upgrade
-      - name: Upgrade wrapper shell safety
-        run: shellcheck scripts/upgrade-image.sh
+      - name: Image and agent installer recovery tests
+        run: npm run test:image-install && npm run test:agent-install
+      - name: Installer and upgrade wrapper shell safety
+        run: shellcheck install.sh install-agent.sh scripts/upgrade-image.sh scripts/docs-screenshots.sh
       - name: Third-party notices
         run: npm run notices:check
       - name: Immutable workflow actions
@@ -149,6 +153,8 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Run qualification web smoke matrix
         run: npm run smoke:web:qualification
+      - name: Verify deterministic documentation screenshots
+        run: npm run screenshots:docs:check
 
   production-build:
     name: Production image smoke

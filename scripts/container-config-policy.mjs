@@ -1,6 +1,6 @@
 import path from "node:path";
 
-export const expectedTrivyVersion = "0.72.0";
+export const expectedTrivyVersion = "0.74.0";
 
 export const reviewedContainerConfigExceptions = new Map([
   [
