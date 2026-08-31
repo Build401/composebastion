@@ -655,6 +655,7 @@ function managerComposeControls({
     TRUST_PROXY: "false",
     ALLOW_PRIVATE_AGENT_URLS: allowPrivateAgentUrls ? "true" : "false",
     ALLOW_PRIVATE_WEBHOOK_URLS: allowPrivateWebhookUrls ? "true" : "false",
+    ALLOW_PRIVATE_OIDC_URLS: "false",
     BLOCK_PRIVATE_S3_ENDPOINTS: blockPrivateS3Endpoints ? "true" : "false",
     BACKUP_ENCRYPTION_KEYS: "",
     BACKUP_ENCRYPTION_ACTIVE_KEY_ID: "app_secret",
@@ -3676,6 +3677,14 @@ async function performFinalCleanup() {
   ]) {
     const location = scenarioBackupDir(scenario);
     if (await pathExists(location)) report.cleanup.backupArtifacts.push(location);
+  }
+  if (!report.cleanup.storageChecked) {
+    report.cleanup.storageChecked = report.cleanup.projectResourcesChecked
+      && report.cleanup.workloadResourcesChecked
+      && report.cleanup.volumes.length === 0
+      && report.cleanup.backupArtifacts.length === 0
+      && report.cleanup.runtimeRemoved
+      && report.cleanup.bindRemoved;
   }
   report.cleanup.runtimeInputsChecked = true;
   report.cleanup.errors = cleanupErrors;
