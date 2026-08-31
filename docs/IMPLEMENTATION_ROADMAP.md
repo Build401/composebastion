@@ -32,8 +32,8 @@ The existing `codex/simple-image-install` work becomes the 1.2.1 release candida
 | 5 | Complete on local `beta` | Outbound-agent checkpoint `9bc1ec5`: durable WSS relay, enrollment/rotation/revocation, agent journal, UI, Compose asset, OpenAPI, and PostgreSQL vertical proof. |
 | 6 | Complete on local `beta` | Identity checkpoint `d3174dc`: central grant evaluator, SQL-level host/tag filtering, encrypted generic OIDC with authorization code + PKCE/state/nonce validation, JIT mapping, break-glass local login, admin UI, OpenAPI, and real PostgreSQL/OIDC discovery proofs. |
 | 7 | Complete on local `beta` | Notification checkpoint `4e25b45`: durable product-event subscriptions and worker-claimed deliveries; signed webhooks, email, Slack, Discord, and Teams payloads; fixed retries and manual retry; redacted UI history; authenticated Prometheus metrics; real PostgreSQL outbox proof. |
-| 8 | Complete on `codex/v13-ingress` | Managed or registered Traefik v3 gateways; HTTP-01 certificates; exact-path-filtered read-only Docker discovery; structurally owned Compose labels; blocking host/network/service/port/route/label validation; DNS warnings; fenced deployment jobs; Safe Deploy probe linkage; UI, OpenAPI, Compose-parser proof, and real PostgreSQL vertical proof. |
-| 9 | Pending | Qualification begins only after Stages 6–8 integrate. |
+| 8 | Complete on local `beta` | Ingress checkpoint `9eb0217`: managed or registered Traefik v3 gateways; HTTP-01 certificates; exact-path-filtered read-only Docker discovery; structurally owned Compose labels; blocking host/network/service/port/route/label validation; DNS warnings; fenced deployment jobs; Safe Deploy probe linkage; UI, OpenAPI, Compose-parser proof, and real PostgreSQL vertical proof. |
+| 9 | In progress on `codex/v13-qualification` | Browser monolith split into feature suites; integrated control-plane smoke, beta metadata, screenshots, and a live 12-hour fault-soak runner are prepared. Exact-checkout qualification, the live demonstration/soak, image scans, acceptance upgrades, and removal of the legacy GitHub deploy executor remain release gates. |
 
 ## Execution model
 
@@ -159,6 +159,13 @@ Exit gate: all CI jobs green, four runtime image scans clean at High/Critical se
 - Run a 12-hour automated soak covering worker restarts, agent disconnects, duplicate webhooks, expired tokens, unhealthy containers, and notification failures.
 - Prepare `v1.3.0-beta.1`; publication remains an explicit approval step.
 
+The legacy `/api/github/repos/:id/deploy` compatibility route still queues the
+pre-1.3 GitHub-specific deployment jobs. It remains functional, but it has not
+yet earned the stronger claim that every compatibility route delegates to Safe
+Deploy. Beta qualification stays incomplete until that route is converted and
+its upgrade/rollback behavior is proven, or the route is explicitly removed by
+an approved breaking-change decision.
+
 ## Canonical interfaces
 
 New endpoint groups:
@@ -182,7 +189,9 @@ New endpoint groups:
 
 Primary public types: `Capability`, `AuthPrincipal`, `AccessGrant`, `ServiceAccount`, `ApiTokenSummary`, `DeploymentRun`, `DeploymentPolicy`, `DeploymentHealthGate`, `DeploymentSource`, `GitTrigger`, `FleetSummary`, `AgentEnrollment`, `OutboundAgentStatus`, `AgentProtocolEnvelope`, `ProductEvent`, `NotificationSubscription`, `IngressGateway`, and `IngressRoute`.
 
-Existing routes and browser sessions remain compatible and delegate to shared services.
+Browser sessions and existing route families remain available. Compatibility
+routes must delegate to shared services before Stage 9 can be marked complete;
+the legacy GitHub deploy route is the outstanding exception described above.
 
 ## Common test and merge gates
 

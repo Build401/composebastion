@@ -1,0 +1,37 @@
+{
+  "baseUrl": "https://composebastion-qualification.example.test",
+  "credentials": {
+    "username": "qualification-owner",
+    "passwordEnv": "COMPOSEBASTION_SOAK_PASSWORD"
+  },
+  "expiredTokenEnv": "COMPOSEBASTION_SOAK_EXPIRED_TOKEN",
+  "docker": {
+    "projectName": "composebastion-v13-soak",
+    "composeFiles": [
+      "docker-compose.image.yml",
+      "test-results/qualification/v13-soak.compose.yml"
+    ],
+    "workerService": "worker",
+    "agentService": "outbound-agent",
+    "unhealthyService": "unhealthy-workload"
+  },
+  "outboundAgent": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "hostId": "22222222-2222-4222-8222-222222222222"
+  },
+  "webhook": {
+    "provider": "github",
+    "sourceId": "33333333-3333-4333-8333-333333333333",
+    "secretEnv": "COMPOSEBASTION_SOAK_WEBHOOK_SECRET",
+    "repository": "example/composebastion-qualification",
+    "ref": "refs/heads/main",
+    "commitSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "notification": {
+    "failingChannelId": "44444444-4444-4444-8444-444444444444"
+  },
+  "timeouts": {
+    "recoverySeconds": 180,
+    "pollSeconds": 5
+  }
+}

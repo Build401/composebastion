@@ -33,7 +33,9 @@ devices, Proxmox Docker VMs/LXCs, Portainer stacks, and any native Docker host o
 
 Latest published stable release: `v1.2.1`.
 
-- Package and OpenAPI version: `1.2.1`.
+Current beta candidate: `v1.3.0-beta.1`.
+
+- Package and OpenAPI version: `1.3.0-beta.1`.
 - GitHub stable release images: `1.2.1` and `v1.2.1`.
 - GitHub beta images: `beta` for both app and agent.
 - Published platforms: `linux/amd64` and `linux/arm64` for both app and agent.
@@ -55,8 +57,8 @@ Latest published stable release: `v1.2.1`.
 
 | Deploy and operations | Security and observability |
 |-----------------------|----------------------------|
-| ![Guided source analysis, deployment review, and My Library](docs/assets/screenshots/deploy-library.png) | ![Host metrics across the demo fleet](docs/assets/screenshots/host-metrics.png) |
-| ![Built-in and custom app catalog templates](docs/assets/screenshots/catalog-templates.png) | ![Alert rules, silences, and notification history](docs/assets/screenshots/alerts-rules-history.png) |
+| ![Recovery-backed Safe Deploy planning](docs/assets/screenshots/safe-deploy.png) | ![Scoped service accounts and API tokens](docs/assets/screenshots/access-control.png) |
+| ![Managed Traefik ingress](docs/assets/screenshots/managed-ingress.png) | ![Outbound agents for NAT-friendly hosts](docs/assets/screenshots/outbound-agents.png) |
 
 | Recovery workflows | Admin controls |
 |--------------------|----------------|

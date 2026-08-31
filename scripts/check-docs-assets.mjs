@@ -7,6 +7,10 @@ const markdownFiles = tracked.filter((file) => file.endsWith(".md") && existsSyn
 const failures = [];
 const referencedScreenshots = new Set();
 const releaseVersion = JSON.parse(readFileSync("package.json", "utf8")).version;
+const releaseMetadata = JSON.parse(readFileSync("release-metadata.json", "utf8"));
+const installerVersion = releaseMetadata.channel === "stable"
+  ? releaseVersion
+  : releaseMetadata.stableVersion;
 
 for (const file of markdownFiles) {
   const contents = readFileSync(file, "utf8");
@@ -33,7 +37,7 @@ const screenshots = readdirSync("docs/assets/screenshots")
   .filter((file) => file.endsWith(".png"))
   .map((file) => `docs/assets/screenshots/${file}`)
   .sort();
-if (screenshots.length !== 27) failures.push(`expected 27 documentation screenshots, found ${screenshots.length}`);
+if (screenshots.length !== 31) failures.push(`expected 31 documentation screenshots, found ${screenshots.length}`);
 for (const screenshot of screenshots) {
   const dimensions = pngDimensions(screenshot);
   if (dimensions.width !== 1440 || dimensions.height !== 1040) failures.push(`${screenshot}: expected 1440x1040, got ${dimensions.width}x${dimensions.height}`);
@@ -92,8 +96,8 @@ if (!readFileSync("README.md", "utf8").includes("apps/web/public/brand/composeba
 }
 for (const file of ["README.md", "docs/installation.md", "docs/connect-hosts.md"]) {
   const contents = readFileSync(file, "utf8");
-  if (!contents.includes(`releases/download/v${releaseVersion}/`)) {
-    failures.push(`${file}: immutable installer URL does not match v${releaseVersion}`);
+  if (!contents.includes(`releases/download/v${installerVersion}/`)) {
+    failures.push(`${file}: immutable installer URL does not match published stable v${installerVersion}`);
   }
 }
 for (const [file, checksumCommand] of [

@@ -1,5 +1,33 @@
 # Changelog
 
+## [v1.3.0-beta.1] - 2026-08-31
+
+> Prepared beta candidate. Publication, tags, and moving image aliases still
+> require explicit release approval.
+
+### Added
+- Added recovery-backed Safe Deploy runs with immutable source, Compose,
+  environment, image-lock, recovery, health-gate, and rollback evidence.
+- Added service accounts, scoped API tokens, GitHub/GitLab/Gitea automation,
+  persisted fleet summaries, configurable worker concurrency, and a single
+  fleet dashboard projection.
+- Added NAT-friendly outbound agents, generic OIDC with scoped access grants,
+  durable multi-provider notifications, authenticated Prometheus metrics, and
+  managed or registered Traefik v3 ingress.
+- Added feature-specific browser suites, an integrated 1.3 control-plane smoke
+  workflow, and a resumable fault-soak runner covering worker restarts, agent
+  disconnects, duplicate webhooks, expired tokens, unhealthy workloads, and
+  notification failures.
+
+### Security and compatibility
+- Remote mutations remain fenced worker jobs, secrets remain encrypted or
+  one-time visible, bearer mutations require idempotency keys, and host/tag
+  scopes are enforced in service queries.
+- Managed Traefik discovery is isolated behind an exact-path-filtered,
+  read-only Docker socket proxy. User-owned Compose labels are preserved.
+- Migrations `039` through `045` are additive over the stable 1.2.1 database.
+  Browser sessions and existing route families remain available during beta.
+
 ## [v1.2.1] - 2026-08-21
 
 ### Added
