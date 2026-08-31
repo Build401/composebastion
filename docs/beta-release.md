@@ -58,20 +58,25 @@ npm run acceptance:local
 npm run acceptance:assert-report
 ```
 
-Container publication qualification still requires all app and agent indexes
-and both architecture manifests to scan clean at High/Critical severity.
+The exact committed candidate at `05fa367` has also produced four local OCI
+archives. App and agent images for `linux/amd64` and `linux/arm64` passed Trivy
+`0.74.0` with zero High and zero Critical findings, including the embedded Go
+tooling attribution checks. The archives were not loaded, tagged, pushed, or
+published. Published multi-platform indexes still require verification after an
+approved release publication.
 
 This branch is not yet release-qualified. In addition to the commands above,
-the live demonstration, twelve-hour soak, image scans, acceptance upgrades and
-rollback, and conversion of the legacy GitHub deploy executor to the shared
-Safe Deploy service are still required evidence.
+the live demonstration, twelve-hour soak, acceptance upgrades and rollback,
+and conversion of the legacy GitHub deploy executor to the shared Safe Deploy
+service are still required evidence.
 
 Current exact-checkout evidence covers workspace typecheck, migration lint,
 OpenAPI/version/documentation drift checks, acceptance-policy tests, zero npm
 audit findings, the full unit and coverage commands, 218 Playwright cases across
 desktop/mobile Chromium, Firefox, and WebKit, and 1,304 passing real
-PostgreSQL/Redis API tests. The database run also caught and fixed authorization
-ordering for restoration of a scoped soft-deleted host before this checkpoint.
+PostgreSQL/Redis API tests, plus clean High/Critical scans of all four exact OCI
+archives. The database run also caught and fixed authorization ordering for
+restoration of a scoped soft-deleted host before this checkpoint.
 
 ## Integrated demonstration
 
