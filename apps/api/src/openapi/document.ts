@@ -41,6 +41,9 @@ export const openApiRoutes: OpenApiPath[] = [
   { method: "get", path: "/api/v1/auth/me", summary: "Read the current signed-in user", tags: ["Auth"], auth: "session", responseSchema: schemaRef("UserResponse") },
   { method: "get", path: "/api/v1/auth/sessions", summary: "List active sessions for current user", tags: ["Auth"], auth: "session", responseSchema: schemaRef("SessionsResponse") },
   { method: "delete", path: "/api/v1/auth/sessions/{id}", summary: "Revoke one active session", tags: ["Auth"], auth: "session", responseSchema: schemaRef("OkResponse") },
+  { method: "get", path: "/api/v1/auth/oidc/status", summary: "Read public OIDC sign-in availability", tags: ["Auth"], auth: "public", responseSchema: schemaRef("OidcPublicStatus") },
+  { method: "get", path: "/api/v1/auth/oidc/start", summary: "Begin OIDC authorization-code login with PKCE", tags: ["Auth"], auth: "public", notes: ["Redirects to the discovered authorization endpoint with state, nonce, and an S256 PKCE challenge."] },
+  { method: "get", path: "/api/v1/auth/oidc/callback", summary: "Complete OIDC login and create a browser session", tags: ["Auth"], auth: "public", notes: ["Consumes state once, validates the signed ID token, maps groups to grants, and redirects to the UI."] },
   { method: "get", path: "/api/v1/hosts", summary: "List Docker hosts", tags: ["Hosts"], auth: "viewer", responseSchema: schemaRef("HostsResponse") },
   { method: "post", path: "/api/v1/hosts", summary: "Create a Docker host", tags: ["Hosts"], auth: "operator", responseSchema: schemaRef("HostJobResponse") },
   { method: "get", path: "/api/v1/hosts/{id}/resources", summary: "List host resource inventory", tags: ["Resources"], auth: "viewer", responseSchema: schemaRef("ResourcesResponse") },
@@ -159,6 +162,11 @@ export const openApiRoutes: OpenApiPath[] = [
   { method: "get", path: "/api/v1/api-tokens", summary: "List API token summaries", tags: ["Access"], auth: "admin", bearer: true, responseSchema: schemaRef("ApiTokensResponse") },
   { method: "post", path: "/api/v1/api-tokens", summary: "Create a one-time API token secret", tags: ["Access"], auth: "admin", bearer: true, requestSchema: schemaRef("ApiTokenCreateRequest"), responseSchema: schemaRef("ApiTokenCreatedResponse"), successStatus: 201, notes: ["The cbt_<token-id>.<random-secret> credential is returned once. Only its SHA-256 secret hash is persisted."] },
   { method: "delete", path: "/api/v1/api-tokens/{id}", summary: "Immediately revoke an API token", tags: ["Access"], auth: "admin", bearer: true, responseSchema: schemaRef("ApiTokenResponse") },
+  { method: "get", path: "/api/v1/access-grants", summary: "List user and service-account grants", tags: ["Access"], auth: "admin", bearer: true, responseSchema: schemaRef("AccessGrantsResponse") },
+  { method: "put", path: "/api/v1/access-grants/users/{userId}", summary: "Replace one user's scoped grants and revoke their sessions", tags: ["Access"], auth: "admin", bearer: true, requestSchema: schemaRef("UserAccessGrantsReplaceRequest"), responseSchema: schemaRef("AccessGrantsResponse"), notes: ["A grant cannot exceed the user's maximum role. Owners must retain exactly one global owner grant."] },
+  { method: "get", path: "/api/v1/identity/oidc", summary: "Read redacted OIDC provider configuration and group mappings", tags: ["Access"], auth: "admin", bearer: true, responseSchema: schemaRef("OidcProviderResponse") },
+  { method: "put", path: "/api/v1/identity/oidc", summary: "Configure the generic OIDC provider and replace group mappings", tags: ["Access"], auth: "admin", bearer: true, requestSchema: schemaRef("OidcProviderUpdateRequest"), responseSchema: schemaRef("OidcProviderResponse") },
+  { method: "post", path: "/api/v1/identity/oidc/test", summary: "Validate OIDC discovery and issuer metadata", tags: ["Access"], auth: "admin", bearer: true, responseSchema: schemaRef("OidcTestResponse") },
   { method: "get", path: "/api/v1/fleet/summary", summary: "Read the persisted fleet health projection", tags: ["Fleet"], auth: "viewer", bearer: true, responseSchema: schemaRef("FleetSummary"), notes: ["Supports tag and connectivity-status filters. Reads never fan out to remote hosts and include snapshot age/staleness."] },
   { method: "get", path: "/api/v1/agent-enrollments", summary: "List one-time outbound-agent enrollments", tags: ["Agents"], auth: "admin", bearer: true, responseSchema: schemaRef("AgentEnrollmentsResponse") },
   { method: "post", path: "/api/v1/agent-enrollments", summary: "Create a 15-minute single-use outbound-agent enrollment", tags: ["Agents"], auth: "admin", bearer: true, requestSchema: schemaRef("AgentEnrollmentCreateRequest"), responseSchema: schemaRef("AgentEnrollmentCreatedResponse"), successStatus: 201, notes: ["The cbe_<enrollment-id>.<random-secret> token is returned once; only its SHA-256 hash is persisted."] },
@@ -765,6 +773,54 @@ const componentSchemas = {
     scopeId: stringOrNullSchema,
     createdAt: dateTimeSchema
   }),
+  UserAccessGrantInput: object(["role"], {
+    role: enumSchema(["owner", "admin", "operator", "viewer"]),
+    scopeType: enumSchema(["global", "host", "host_tag"]),
+    scopeId: stringOrNullSchema
+  }),
+  UserAccessGrantsReplaceRequest: object(["grants"], {
+    grants: { ...arrayOf(schemaRef("UserAccessGrantInput")), minItems: 1, maxItems: 100 }
+  }),
+  AccessGrantsResponse: namedArrayResponse("grants", schemaRef("AccessGrant")),
+  OidcGroupMapping: object(["id", "groupValue", "role", "scopeType", "scopeId"], {
+    id: idSchema,
+    groupValue: { type: "string", minLength: 1, maxLength: 255 },
+    role: enumSchema(["admin", "operator", "viewer"]),
+    scopeType: enumSchema(["global", "host", "host_tag"]),
+    scopeId: stringOrNullSchema
+  }),
+  OidcGroupMappingInput: object(["groupValue", "role"], {
+    groupValue: { type: "string", minLength: 1, maxLength: 255 },
+    role: enumSchema(["admin", "operator", "viewer"]),
+    scopeType: enumSchema(["global", "host", "host_tag"]),
+    scopeId: stringOrNullSchema
+  }),
+  OidcProvider: object(["id", "issuerUrl", "clientId", "hasClientSecret", "audience", "groupClaim", "enabled", "allowJit", "mappings", "createdAt", "updatedAt"], {
+    id: idSchema,
+    issuerUrl: { type: "string", format: "uri", pattern: "^https://" },
+    clientId: { type: "string" },
+    hasClientSecret: { type: "boolean" },
+    audience: { type: "string" },
+    groupClaim: { type: "string" },
+    enabled: { type: "boolean" },
+    allowJit: { type: "boolean" },
+    mappings: arrayOf(schemaRef("OidcGroupMapping")),
+    createdAt: dateTimeSchema,
+    updatedAt: dateTimeSchema
+  }),
+  OidcProviderUpdateRequest: object(["issuerUrl", "clientId", "audience", "groupClaim", "enabled", "allowJit", "mappings"], {
+    issuerUrl: { type: "string", format: "uri", pattern: "^https://" },
+    clientId: { type: "string", minLength: 1, maxLength: 255 },
+    clientSecret: { type: "string", minLength: 1, maxLength: 4096, writeOnly: true, description: "Required initially; omit on updates to retain the encrypted value." },
+    audience: { type: "string", minLength: 1, maxLength: 255 },
+    groupClaim: { type: "string", minLength: 1, maxLength: 255 },
+    enabled: { type: "boolean" },
+    allowJit: { type: "boolean" },
+    mappings: { ...arrayOf(schemaRef("OidcGroupMappingInput")), maxItems: 100 }
+  }),
+  OidcProviderResponse: object(["provider"], { provider: { anyOf: [schemaRef("OidcProvider"), { type: "null" }] } }),
+  OidcPublicStatus: object(["enabled", "issuerUrl"], { enabled: { type: "boolean" }, issuerUrl: { anyOf: [{ type: "string", format: "uri" }, { type: "null" }] } }),
+  OidcTestResponse: object(["ok", "issuer"], { ok: { type: "boolean" }, issuer: { type: "string", format: "uri" } }),
   ServiceAccount: object(["id", "name", "description", "maximumRole", "active", "grants", "createdAt", "updatedAt"], {
     id: idSchema,
     name: { type: "string", minLength: 1, maxLength: 120 },

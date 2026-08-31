@@ -29,8 +29,9 @@ The existing `codex/simple-image-install` work becomes the 1.2.1 release candida
 | 0 | Complete locally; publication withheld | Release-candidate commit `5e9bc74`; release/tag publication still requires approval. |
 | 1 | Complete | Platform contract commit `6086712`. |
 | 2–4 | Complete on local `beta` | Safe Deploy, automation, token, and fleet checkpoint `01637c8`. |
-| 5 | Complete on `codex/v13-outbound-agent` | Durable WSS relay, enrollment/rotation/revocation, agent journal, UI, Compose asset, OpenAPI, and PostgreSQL vertical proof. |
-| 6–8 | In progress | Identity, notifications/metrics, and managed ingress are the next implementation wave. |
+| 5 | Complete on local `beta` | Outbound-agent checkpoint `9bc1ec5`: durable WSS relay, enrollment/rotation/revocation, agent journal, UI, Compose asset, OpenAPI, and PostgreSQL vertical proof. |
+| 6 | Complete on `codex/v13-identity` | Central grant evaluator, SQL-level host/tag filtering, encrypted generic OIDC with authorization code + PKCE/state/nonce validation, JIT mapping, break-glass local login, admin UI, OpenAPI, and real PostgreSQL/OIDC discovery proofs. |
+| 7–8 | In progress | Notifications/Prometheus and managed Traefik ingress are the next implementation wave. |
 | 9 | Pending | Qualification begins only after Stages 6–8 integrate. |
 
 ## Execution model

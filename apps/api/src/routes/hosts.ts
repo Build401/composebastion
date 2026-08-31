@@ -19,10 +19,11 @@ import { withTransaction } from "../db/pool.js";
 
 export async function registerHostRoutes(app: FastifyInstance) {
   const viewer = requireRole(["owner", "admin", "operator", "viewer"]);
+  const scopedViewer = requireRole(["owner", "admin", "operator", "viewer"], { allowAnyScoped: true });
   const operator = requireRole(["owner", "admin", "operator"]);
 
-  app.get("/api/hosts", { preHandler: viewer }, async () => ({
-    hosts: await listHosts()
+  app.get("/api/hosts", { preHandler: scopedViewer }, async (request) => ({
+    hosts: await listHosts(false, request.authPrincipal)
   }));
 
   app.post("/api/hosts", { preHandler: operator, config: { rateLimit: sensitiveMutationRateLimit } }, async (request, reply) => {

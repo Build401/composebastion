@@ -76,6 +76,10 @@ export const envSchema = z.object({
     .string()
     .default("false")
     .transform((value) => value === "true"),
+  ALLOW_PRIVATE_OIDC_URLS: z
+    .string()
+    .default("false")
+    .transform((value) => value === "true"),
   BLOCK_PRIVATE_S3_ENDPOINTS: z
     .string()
     .default("false")

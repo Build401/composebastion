@@ -1,4 +1,5 @@
 export const auditActions = [
+  "access_grant.update",
   "agent.credential.rotate",
   "agent.enrollment.create",
   "agent.revoke",
@@ -101,6 +102,11 @@ export const auditActions = [
   "host.update",
   "hostPath.backup",
   "hostPath.restore",
+  "identity.oidc.configure",
+  "identity.oidc.denied",
+  "identity.oidc.login",
+  "identity.oidc.mapping.update",
+  "identity.oidc.test",
   "image.cleanup",
   "image.prune",
   "image.pull",

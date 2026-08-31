@@ -47,6 +47,11 @@ export async function createUser(
       [uuid(), body.name ?? null, body.username?.toLowerCase() ?? null, body.email.toLowerCase(), passwordHash, body.role]
     );
     const user = mapAdmin(result.rows[0]);
+    await client.query(
+      `INSERT INTO access_grants (id, user_id, role, scope_type)
+       VALUES ($1, $2, $3, 'global')`,
+      [uuid(), user.id, user.role]
+    );
     await onChanged?.(client, user);
     return user;
   });
@@ -102,6 +107,37 @@ export async function updateUser(
         body.username === undefined ? row.username : body.username?.toLowerCase() ?? null
       ]
     );
+    if (nextRole === "owner" && row.role !== "owner") {
+      await client.query("DELETE FROM access_grants WHERE user_id = $1", [id]);
+      await client.query(
+        `INSERT INTO access_grants (id, user_id, role, scope_type, created_by)
+         VALUES ($1, $2, 'owner', 'global', $3)`,
+        [uuid(), id, actorId ?? null]
+      );
+    } else if (body.role !== undefined) {
+      await client.query(
+        `UPDATE access_grants
+         SET role = CASE
+           WHEN $2 = 'viewer' THEN 'viewer'
+           WHEN $2 = 'operator' AND role IN ('admin', 'owner') THEN 'operator'
+           WHEN $2 = 'admin' AND role = 'owner' THEN 'admin'
+           ELSE role
+         END
+         WHERE user_id = $1`,
+        [id, nextRole]
+      );
+      const grants = await client.query<{ count: string }>(
+        "SELECT count(*)::text AS count FROM access_grants WHERE user_id = $1",
+        [id]
+      );
+      if (Number(grants.rows[0]?.count ?? 0) === 0) {
+        await client.query(
+          `INSERT INTO access_grants (id, user_id, role, scope_type, created_by)
+           VALUES ($1, $2, $3, 'global', $4)`,
+          [uuid(), id, nextRole, actorId ?? null]
+        );
+      }
+    }
     if (body.password || (row.is_active === true && nextActive === false)) {
       await client.query("DELETE FROM sessions WHERE user_id = $1", [id]);
     }

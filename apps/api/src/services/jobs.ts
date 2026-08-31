@@ -1,7 +1,7 @@
 import { v4 as uuid } from "uuid";
 import path from "node:path";
 import type { PoolClient } from "pg";
-import type { DockerActionRequest, JobProgressStep, OperationJob } from "@composebastion/shared";
+import type { AuthPrincipal, DockerActionRequest, JobProgressStep, OperationJob } from "@composebastion/shared";
 import {
   canonicalizeDockerRegistryAuthority,
   dockerActionSchema,
@@ -13,6 +13,7 @@ import {
   sanitizeUrlDiagnosticText
 } from "@composebastion/shared";
 import { query, withTransaction } from "../db/pool.js";
+import { hostScopeSql } from "./authorization.js";
 import { createRedis } from "./redis.js";
 import { mapJob, sanitizeOperationJobForRead } from "./mappers.js";
 import {
@@ -752,17 +753,27 @@ export async function enqueueJob(
   return sanitizeOperationJobForRead(job);
 }
 
-export async function listJobs(queryInput: unknown) {
+export async function listJobs(queryInput: unknown, principal?: AuthPrincipal) {
   const queryParams = paginationQuerySchema.parse(queryInput);
+  const scope = principal ? hostScopeSql(principal, "hosts", 3) : { sql: "TRUE", params: [] };
+  const countScope = principal ? hostScopeSql(principal, "hosts", 1) : { sql: "TRUE", params: [] };
   const [rows, total] = await Promise.all([
     query(
-      `SELECT *
-       FROM operation_jobs
-       ORDER BY created_at DESC
+      `SELECT jobs.*
+       FROM operation_jobs AS jobs
+       LEFT JOIN docker_hosts AS hosts ON hosts.id = jobs.host_id
+       WHERE ${scope.sql}
+       ORDER BY jobs.created_at DESC
        LIMIT $1 OFFSET $2`,
-      [queryParams.limit, queryParams.offset]
+      [queryParams.limit, queryParams.offset, ...scope.params]
     ),
-    query<{ count: string }>("SELECT count(*)::text AS count FROM operation_jobs")
+    query<{ count: string }>(
+      `SELECT count(*)::text AS count
+       FROM operation_jobs AS jobs
+       LEFT JOIN docker_hosts AS hosts ON hosts.id = jobs.host_id
+       WHERE ${countScope.sql}`,
+      countScope.params
+    )
   ]);
   return paginatedResponse(
     rows.rows.map(mapJob),
@@ -771,8 +782,14 @@ export async function listJobs(queryInput: unknown) {
   );
 }
 
-export async function getJob(id: string) {
-  const result = await query("SELECT * FROM operation_jobs WHERE id = $1", [id]);
+export async function getJob(id: string, principal?: AuthPrincipal) {
+  const scope = principal ? hostScopeSql(principal, "hosts", 2) : { sql: "TRUE", params: [] };
+  const result = await query(
+    `SELECT jobs.* FROM operation_jobs AS jobs
+     LEFT JOIN docker_hosts AS hosts ON hosts.id = jobs.host_id
+     WHERE jobs.id = $1 AND ${scope.sql}`,
+    [id, ...scope.params]
+  );
   return result.rows[0] ? mapJob(result.rows[0]) : null;
 }
 

@@ -1,9 +1,10 @@
 import { v4 as uuid } from "uuid";
-import { fleetSummarySchema, type FleetSummary } from "@composebastion/shared";
+import { fleetSummarySchema, type AuthPrincipal, type FleetSummary } from "@composebastion/shared";
 import { env } from "../config/env.js";
 import { query } from "../db/pool.js";
 import { getFleetHostSnapshot } from "./hostMetrics.js";
 import { APP_VERSION } from "./version.js";
+import { hostScopeSql } from "./authorization.js";
 
 function major(value: string | null | undefined) {
   const match = /^(?:v)?(\d+)/.exec(value ?? "");
@@ -140,7 +141,8 @@ export async function refreshFleetSnapshots() {
   return { hosts: hosts.rows.length, refreshed, failed };
 }
 
-export async function getFleetSummary(filters: { tag?: string; status?: string } = {}): Promise<FleetSummary> {
+export async function getFleetSummary(filters: { tag?: string; status?: string } = {}, principal?: AuthPrincipal): Promise<FleetSummary> {
+  const scope = principal ? hostScopeSql(principal, "hosts", 3) : { sql: "TRUE", params: [] };
   const result = await query<any>(
     `SELECT hosts.id AS host_id, hosts.name, hosts.tags,
             snapshots.connectivity, snapshots.agent_status, snapshots.version_compatible,
@@ -156,8 +158,9 @@ export async function getFleetSummary(filters: { tag?: string; status?: string }
      WHERE hosts.deleted_at IS NULL
        AND ($1::text IS NULL OR $1 = ANY(hosts.tags))
        AND ($2::text IS NULL OR COALESCE(snapshots.connectivity, 'unknown') = $2)
+       AND ${scope.sql}
      ORDER BY hosts.name, hosts.id`,
-    [filters.tag ?? null, filters.status ?? null]
+    [filters.tag ?? null, filters.status ?? null, ...scope.params]
   );
   const generatedAt = new Date();
   const hosts = result.rows.map((row) => {

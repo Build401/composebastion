@@ -28,6 +28,7 @@ const registryBodySchema = z.object({
 
 export async function registerDeploymentRoutes(app: FastifyInstance) {
   const operator = requireRole(["owner", "admin", "operator"]);
+  const scopedOperator = requireRole(["owner", "admin", "operator"], { allowAnyScoped: true });
   const admin = requireRole(["owner", "admin"]);
 
   app.post("/api/deploy/analyses", {
@@ -90,9 +91,9 @@ export async function registerDeploymentRoutes(app: FastifyInstance) {
   });
 
   app.get("/api/deployment-sources", {
-    preHandler: operator,
+    preHandler: scopedOperator,
     config: { rateLimit: authenticatedReadRateLimit, allowBearerAuth: true }
-  }, async () => ({ sources: await listDeploymentSources() }));
+  }, async (request) => ({ sources: await listDeploymentSources(request.authPrincipal) }));
 
   app.post("/api/deployment-sources", {
     preHandler: operator,
@@ -118,7 +119,7 @@ export async function registerDeploymentRoutes(app: FastifyInstance) {
     config: { rateLimit: authenticatedReadRateLimit, allowBearerAuth: true }
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const source = await getDeploymentSource(id);
+    const source = await getDeploymentSource(id, request.authPrincipal);
     if (!source) {
       reply.code(404);
       return { error: "Deployment source not found" };

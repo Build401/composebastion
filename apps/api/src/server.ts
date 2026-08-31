@@ -33,6 +33,7 @@ import { registerFleetRoutes } from "./routes/fleet.js";
 import { registerGithubRoutes } from "./routes/github.js";
 import { registerGitAutomationRoutes } from "./routes/gitAutomation.js";
 import { registerHostRoutes } from "./routes/hosts.js";
+import { registerIdentityRoutes } from "./routes/identity.js";
 import { registerHostMetricRoutes } from "./routes/hostMetrics.js";
 import { registerHostTerminalRoutes } from "./routes/hostTerminal.js";
 import { registerJobRoutes } from "./routes/jobs.js";
@@ -41,6 +42,7 @@ import { registerRegistryRoutes } from "./routes/registries.js";
 import { registerRecoveryCenterRoutes } from "./routes/recoveryCenter.js";
 import { registerSelfUpdateRoutes } from "./routes/selfUpdate.js";
 import { registerServiceAccountRoutes } from "./routes/serviceAccounts.js";
+import { registerAccessGrantRoutes } from "./routes/accessGrants.js";
 import { registerUserRoutes } from "./routes/users.js";
 import { registerRequestId } from "./plugins/requestId.js";
 import { registerApiVersionAliasRoutes } from "./routes/apiVersion.js";
@@ -237,6 +239,7 @@ export async function buildServer() {
   };
 
   await registerAuthRoutes(app);
+  await registerIdentityRoutes(app);
   await registerAuditRoutes(app);
   await registerCapabilityRoutes(app);
   await registerHostRoutes(app);
@@ -264,6 +267,7 @@ export async function buildServer() {
   await registerRegistryRoutes(app);
   await registerSelfUpdateRoutes(app);
   await registerServiceAccountRoutes(app);
+  await registerAccessGrantRoutes(app);
   await registerUserRoutes(app);
   await registerJobRoutes(app);
   await registerApiVersionAliasRoutes(app);

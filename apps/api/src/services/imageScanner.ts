@@ -168,3 +168,14 @@ export async function listLatestScans(hostId?: string) {
     );
   return result.rows.map(mapScanResult);
 }
+
+export async function listLatestScansForHostIds(hostIds: string[]) {
+  const result = await query(
+    `SELECT DISTINCT ON (host_id, image_reference) *
+     FROM image_scan_results
+     WHERE host_id = ANY($1::uuid[])
+     ORDER BY host_id, image_reference, generated_at DESC`,
+    [hostIds]
+  );
+  return result.rows.map(mapScanResult);
+}

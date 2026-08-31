@@ -16,14 +16,15 @@ const listQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(500
 
 export async function registerDeploymentRunRoutes(app: FastifyInstance) {
   const viewer = requireRole(["owner", "admin", "operator", "viewer"]);
+  const scopedViewer = requireRole(["owner", "admin", "operator", "viewer"], { allowAnyScoped: true });
   const operator = requireRole(["owner", "admin", "operator"]);
 
   app.get("/api/deployment-runs", {
-    preHandler: viewer,
+    preHandler: scopedViewer,
     config: { rateLimit: authenticatedReadRateLimit, allowBearerAuth: true }
   }, async (request) => {
     const { limit } = listQuerySchema.parse(request.query);
-    return { runs: await listDeploymentRuns(limit) };
+    return { runs: await listDeploymentRuns(limit, request.authPrincipal) };
   });
 
   app.get("/api/deployment-runs/:id", {
@@ -31,7 +32,7 @@ export async function registerDeploymentRunRoutes(app: FastifyInstance) {
     config: { rateLimit: authenticatedReadRateLimit, allowBearerAuth: true }
   }, async (request, reply) => {
     const { id } = idParamsSchema.parse(request.params);
-    const detail = await getDeploymentRun(id);
+    const detail = await getDeploymentRun(id, request.authPrincipal);
     if (!detail) {
       reply.code(404);
       return { error: "Deployment run not found" };

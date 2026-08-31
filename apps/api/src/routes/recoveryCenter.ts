@@ -148,6 +148,7 @@ function recoveryAppAuditIdentity(appIdentity: RecoveryAppIdentity) {
 
 export async function registerRecoveryCenterRoutes(app: FastifyInstance) {
   const viewer = requireRole(["owner", "admin", "operator", "viewer"]);
+  const scopedViewer = requireRole(["owner", "admin", "operator", "viewer"], { allowAnyScoped: true });
   const operator = requireRole(["owner", "admin", "operator"]);
 
   app.get("/api/recovery/targets", { preHandler: viewer, config: { rateLimit: authenticatedReadRateLimit } }, async (request) => {
@@ -265,9 +266,9 @@ export async function registerRecoveryCenterRoutes(app: FastifyInstance) {
     };
   });
 
-  app.get("/api/recovery/readiness", { preHandler: viewer, config: { rateLimit: authenticatedReadRateLimit } }, async (request) => {
+  app.get("/api/recovery/readiness", { preHandler: scopedViewer, config: { rateLimit: authenticatedReadRateLimit } }, async (request) => {
     const query = recoveryReadinessListQuerySchema.parse(request.query ?? {});
-    const readiness = await listRecoveryReadiness(query.hostId);
+    const readiness = await listRecoveryReadiness(query.hostId, request.authPrincipal);
     return {
       readiness: request.user?.role === "viewer"
         ? readiness.map(redactRecoveryReadinessForViewer)

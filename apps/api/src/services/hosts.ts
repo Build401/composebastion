@@ -4,6 +4,8 @@ import type { DockerHost } from "@composebastion/shared";
 import { dockerHostCreateSchema, dockerHostUpdateSchema } from "@composebastion/shared";
 import { query, withTransaction } from "../db/pool.js";
 import { decryptSecret, encryptSecret } from "./crypto.js";
+import type { AuthPrincipal } from "@composebastion/shared";
+import { hostScopeSql } from "./authorization.js";
 import { mapHost } from "./mappers.js";
 import type { SshTarget } from "./ssh.js";
 import { env } from "../config/env.js";
@@ -234,10 +236,14 @@ export function normalizeHostCreateCredentials(parsed: ParsedHostCreate): Parsed
   };
 }
 
-export async function listHosts(includeDeleted = false) {
-  const result = includeDeleted
-    ? await query("SELECT * FROM docker_hosts ORDER BY name ASC")
-    : await query("SELECT * FROM docker_hosts WHERE deleted_at IS NULL ORDER BY name ASC");
+export async function listHosts(includeDeleted = false, principal?: AuthPrincipal) {
+  const scope = principal ? hostScopeSql(principal, "hosts", 1) : { sql: "TRUE", params: [] };
+  const result = await query(
+    `SELECT hosts.* FROM docker_hosts AS hosts
+     WHERE ${includeDeleted ? "TRUE" : "hosts.deleted_at IS NULL"} AND ${scope.sql}
+     ORDER BY hosts.name ASC`,
+    scope.params
+  );
   return result.rows.map(mapHost);
 }
 

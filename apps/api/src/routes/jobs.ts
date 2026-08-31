@@ -14,10 +14,11 @@ const nonIdempotentWorkerLossTypes = new Set([
 
 export async function registerJobRoutes(app: FastifyInstance) {
   const viewer = requireRole(["owner", "admin", "operator", "viewer"]);
+  const scopedViewer = requireRole(["owner", "admin", "operator", "viewer"], { allowAnyScoped: true });
   const operator = requireRole(["owner", "admin", "operator"]);
 
-  app.get("/api/jobs", { preHandler: viewer, config: { rateLimit: authenticatedReadRateLimit } }, async (request) => {
-    const page = await listJobs(request.query);
+  app.get("/api/jobs", { preHandler: scopedViewer, config: { rateLimit: authenticatedReadRateLimit } }, async (request) => {
+    const page = await listJobs(request.query, request.authPrincipal);
     const sanitized = page.items.map(sanitizeOperationJobForRead);
     const items = request.user?.role === "viewer"
       ? sanitized.map(redactJobSensitiveFields)
@@ -31,7 +32,7 @@ export async function registerJobRoutes(app: FastifyInstance) {
 
   app.get("/api/jobs/:id", { preHandler: viewer, config: { rateLimit: authenticatedReadRateLimit } }, async (request, reply) => {
     const id = idSchema.parse((request.params as { id: string }).id);
-    const job = await getJob(id);
+    const job = await getJob(id, request.authPrincipal);
     if (!job) {
       return sendApiError(reply, 404, "NOT_FOUND", "Job not found");
     }

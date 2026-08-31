@@ -8,7 +8,10 @@ const publicRoutes = [
   "auth.ts:app.get(\"/api/auth/setup-state\"",
   "auth.ts:app.post(\"/api/auth/setup\"",
   "auth.ts:app.post(\"/api/auth/login\"",
-  "auth.ts:app.post(\"/api/auth/logout\""
+  "auth.ts:app.post(\"/api/auth/logout\"",
+  "identity.ts:app.get(\"/api/auth/oidc/status\"",
+  "identity.ts:app.get(\"/api/auth/oidc/start\"",
+  "identity.ts:app.get(\"/api/auth/oidc/callback\""
 ] as const;
 const manuallyAuthenticatedRoutes = [
   "auth.ts:app.post(\"/api/auth/logout-all\"",

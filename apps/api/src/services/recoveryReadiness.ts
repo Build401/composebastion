@@ -744,8 +744,8 @@ async function inspectHostsForReadiness(apps: DockerApp[]) {
   return results;
 }
 
-export async function listRecoveryReadiness(hostId?: string): Promise<RecoveryReadiness[]> {
-  const apps = await listApps(hostId);
+export async function listRecoveryReadiness(hostId?: string, principal?: import("@composebastion/shared").AuthPrincipal): Promise<RecoveryReadiness[]> {
+  const apps = principal ? await listApps(hostId, principal) : await listApps(hostId);
   const hostInspections = await inspectHostsForReadiness(apps);
   const refreshedApps = Array.from(hostInspections.values()).flatMap((result) => result.apps);
   const results = await Promise.all(refreshedApps.map((app) => analyzeRecoveryReadiness({

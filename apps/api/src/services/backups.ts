@@ -10,6 +10,7 @@ import {
   sanitizeUrlDiagnosticText,
   type Backup,
   type BackupHealthSummary,
+  type AuthPrincipal,
   type DockerActionRequest,
   type OperationJob
 } from "@composebastion/shared";
@@ -17,6 +18,7 @@ import type { PoolClient } from "pg";
 import { v4 as uuid } from "uuid";
 import { env } from "../config/env.js";
 import { query, withTransaction } from "../db/pool.js";
+import { hostScopeSql } from "./authorization.js";
 import { shQuote, withDockerEnv } from "./commands.js";
 import { isDemoHost } from "./demo.js";
 import { getHostForWorker } from "./hosts.js";
@@ -812,8 +814,18 @@ export async function createVolumeCloneWithJob(input: {
   return result;
 }
 
-export async function getBackup(id: string) {
-  const result = await query("SELECT * FROM backups WHERE id = $1", [id]);
+export async function getBackup(id: string, principal?: AuthPrincipal) {
+  if (!principal) {
+    const result = await query("SELECT * FROM backups WHERE id = $1", [id]);
+    return result.rows[0] ? mapBackup(result.rows[0]) : null;
+  }
+  const scope = hostScopeSql(principal, "hosts", 2);
+  const result = await query(
+    `SELECT backups.* FROM backups
+     JOIN docker_hosts AS hosts ON hosts.id = backups.host_id
+     WHERE backups.id = $1 AND ${scope.sql}`,
+    [id, ...scope.params]
+  );
   return result.rows[0] ? mapBackup(result.rows[0]) : null;
 }
 
@@ -1032,31 +1044,40 @@ export async function enqueueBackupDrillJob(
   }, createdBy, onQueued);
 }
 
-export async function listBackups(input: unknown = {}) {
+export async function listBackups(input: unknown = {}, principal?: AuthPrincipal) {
   const queryInput = backupListQuerySchema.parse(input);
   const values: unknown[] = [];
   const clauses: string[] = [];
   if (queryInput.hostId) {
     values.push(queryInput.hostId);
-    clauses.push(`host_id = $${values.length}`);
+    clauses.push(`backups.host_id = $${values.length}`);
   }
   if (queryInput.kind) {
     values.push(queryInput.kind);
-    clauses.push(`kind = $${values.length}`);
+    clauses.push(`backups.kind = $${values.length}`);
   }
+  const scope = principal ? hostScopeSql(principal, "hosts", values.length + 1) : { sql: "TRUE", params: [] };
+  clauses.push(scope.sql);
+  values.push(...scope.params);
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   values.push(queryInput.limit, queryInput.offset);
   const limitIndex = values.length - 1;
   const offsetIndex = values.length;
   const [rows, total] = await Promise.all([
     query(
-      `SELECT * FROM backups
+      `SELECT backups.* FROM backups
+       JOIN docker_hosts AS hosts ON hosts.id = backups.host_id
        ${where}
-       ORDER BY created_at DESC
+       ORDER BY backups.created_at DESC
        LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
       values
     ),
-    query<{ count: string }>(`SELECT count(*)::text AS count FROM backups ${where}`, values.slice(0, values.length - 2))
+    query<{ count: string }>(
+      `SELECT count(*)::text AS count FROM backups
+       JOIN docker_hosts AS hosts ON hosts.id = backups.host_id
+       ${where}`,
+      values.slice(0, values.length - 2)
+    )
   ]);
   return paginatedResponse(rows.rows.map(mapBackup), Number(total.rows[0]?.count ?? 0), queryInput);
 }

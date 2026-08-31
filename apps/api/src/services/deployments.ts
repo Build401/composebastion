@@ -20,9 +20,11 @@ import {
   sanitizeUrlDiagnosticText,
   type DeploymentAnalysis,
   type DeploymentSource,
-  type DeploymentSourceType
+  type DeploymentSourceType,
+  type AuthPrincipal
 } from "@composebastion/shared";
 import { query, withTransaction } from "../db/pool.js";
+import { hostScopeSql } from "./authorization.js";
 import { shQuote } from "./commands.js";
 import { decryptSecret, encryptSecret } from "./crypto.js";
 import { executeDockerAction, runDocker } from "./docker.js";
@@ -3225,7 +3227,8 @@ export async function restoreGitDeploymentRevision(
   });
 }
 
-export async function listDeploymentSources() {
+export async function listDeploymentSources(principal?: AuthPrincipal) {
+  const scope = principal ? hostScopeSql(principal, "hosts", 1, "operator") : { sql: "TRUE", params: [] };
   const result = await query<any>(
     `SELECT sources.*,
             COALESCE(
@@ -3234,13 +3237,17 @@ export async function listDeploymentSources() {
             ) AS target_host_ids
      FROM deployment_sources AS sources
      LEFT JOIN compose_stacks AS stacks ON stacks.deployment_source_id = sources.id
+     LEFT JOIN docker_hosts AS hosts ON hosts.id = stacks.host_id
      GROUP BY sources.id
-     ORDER BY sources.last_deployed_at DESC NULLS LAST, sources.name ASC`
+     HAVING COALESCE(bool_and(${scope.sql}), false)
+     ORDER BY sources.last_deployed_at DESC NULLS LAST, sources.name ASC`,
+    scope.params
   );
   return result.rows.map(mapSource);
 }
 
-export async function getDeploymentSource(id: string) {
+export async function getDeploymentSource(id: string, principal?: AuthPrincipal) {
+  const scope = principal ? hostScopeSql(principal, "hosts", 2, "operator") : { sql: "TRUE", params: [] };
   const result = await query<any>(
     `SELECT sources.*,
             COALESCE(
@@ -3249,9 +3256,11 @@ export async function getDeploymentSource(id: string) {
             ) AS target_host_ids
      FROM deployment_sources AS sources
      LEFT JOIN compose_stacks AS stacks ON stacks.deployment_source_id = sources.id
+     LEFT JOIN docker_hosts AS hosts ON hosts.id = stacks.host_id
      WHERE sources.id = $1
-     GROUP BY sources.id`,
-    [id]
+     GROUP BY sources.id
+     HAVING COALESCE(bool_and(${scope.sql}), false)`,
+    [id, ...scope.params]
   );
   return result.rows[0] ? mapSource(result.rows[0]) : null;
 }

@@ -653,7 +653,7 @@ export function Dashboard({ user, theme, onToggleTheme, onLogout }: { user: Admi
                 {tab === "catalog" && <CatalogPanel hosts={hosts} refresh={refresh} runJob={runJob} />}
                 {tab === "deploy" && <GithubDeployPanel hosts={hosts} scopeHosts={scopedHosts} repositories={githubRepos} refresh={refresh} runJob={runJob} />}
                 {tab === "deployments" && <DeploymentsPanel stacks={stacks} runJob={runJob} />}
-                {tab === "access" && <AccessPanel />}
+                {tab === "access" && <AccessPanel hosts={hosts} />}
                 {tab === "agents" && <AgentsPanel canAdminister={authorization.canAdminister} />}
                 {tab === "updates" && <UpdatesPanel hosts={hosts} refresh={refresh} runJob={runJob} />}
                 {tab === "files" && selectedHost && (

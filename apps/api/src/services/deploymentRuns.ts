@@ -7,6 +7,7 @@ import {
   deploymentHealthGateSchema,
   deploymentPolicySchema,
   deploymentRunSchema,
+  type AuthPrincipal,
   type DeploymentHealthGate,
   type DeploymentRun,
   type DeploymentRunState
@@ -14,6 +15,7 @@ import {
 import { z } from "zod";
 import type { PoolClient } from "pg";
 import { query, withTransaction } from "../db/pool.js";
+import { hostScopeSql } from "./authorization.js";
 import { buildComposeImageLock } from "./composeImageLock.js";
 import { inspectServiceImagesFromCompose } from "./composeImages.js";
 import { executeDockerAction, runDocker } from "./docker.js";
@@ -491,19 +493,28 @@ export async function planDeploymentRunFromAnalysis(
   });
 }
 
-export async function listDeploymentRuns(limit = 100) {
+export async function listDeploymentRuns(limit = 100, principal?: AuthPrincipal) {
+  const scope = principal ? hostScopeSql(principal, "hosts", 2) : { sql: "TRUE", params: [] };
   const result = await query<any>(
-    `SELECT * FROM deployment_runs
-     ORDER BY created_at DESC
+    `SELECT runs.* FROM deployment_runs AS runs
+     JOIN docker_hosts AS hosts ON hosts.id = runs.host_id
+     WHERE ${scope.sql}
+     ORDER BY runs.created_at DESC
      LIMIT $1`,
-    [Math.max(1, Math.min(500, limit))]
+    [Math.max(1, Math.min(500, limit)), ...scope.params]
   );
   return result.rows.map(mapDeploymentRun);
 }
 
-export async function getDeploymentRun(id: string) {
+export async function getDeploymentRun(id: string, principal?: AuthPrincipal) {
+  const scope = principal ? hostScopeSql(principal, "hosts", 2) : { sql: "TRUE", params: [] };
   const [run, transitions] = await Promise.all([
-    query<any>("SELECT * FROM deployment_runs WHERE id = $1", [id]),
+    query<any>(
+      `SELECT runs.* FROM deployment_runs AS runs
+       JOIN docker_hosts AS hosts ON hosts.id = runs.host_id
+       WHERE runs.id = $1 AND ${scope.sql}`,
+      [id, ...scope.params]
+    ),
     query<any>(
       `SELECT id, from_state, to_state, evidence, error, created_at
        FROM deployment_run_transitions

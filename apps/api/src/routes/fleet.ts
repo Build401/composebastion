@@ -11,7 +11,7 @@ const filtersSchema = z.object({
 
 export async function registerFleetRoutes(app: FastifyInstance) {
   app.get("/api/fleet/summary", {
-    preHandler: requireRole(["owner", "admin", "operator", "viewer"]),
+    preHandler: requireRole(["owner", "admin", "operator", "viewer"], { allowAnyScoped: true }),
     config: { rateLimit: authenticatedReadRateLimit, allowBearerAuth: true }
-  }, async (request) => getFleetSummary(filtersSchema.parse(request.query)));
+  }, async (request) => getFleetSummary(filtersSchema.parse(request.query), request.authPrincipal));
 }

@@ -17,6 +17,9 @@ Stable JSON endpoints are documented under `/api/v1/*`. Existing `/api/*` endpoi
 | GET | `/api/v1/auth/me` | session | Read the current signed-in user |
 | GET | `/api/v1/auth/sessions` | session | List active sessions for current user |
 | DELETE | `/api/v1/auth/sessions/{id}` | session | Revoke one active session |
+| GET | `/api/v1/auth/oidc/status` | public | Read public OIDC sign-in availability |
+| GET | `/api/v1/auth/oidc/start` | public | Begin OIDC authorization-code login with PKCE |
+| GET | `/api/v1/auth/oidc/callback` | public | Complete OIDC login and create a browser session |
 | GET | `/api/v1/hosts` | viewer | List Docker hosts |
 | POST | `/api/v1/hosts` | operator | Create a Docker host |
 | GET | `/api/v1/hosts/{id}/resources` | viewer | List host resource inventory |
@@ -94,6 +97,11 @@ Stable JSON endpoints are documented under `/api/v1/*`. Existing `/api/*` endpoi
 | GET | `/api/v1/api-tokens` | admin or bearer | List API token summaries |
 | POST | `/api/v1/api-tokens` | admin or bearer | Create a one-time API token secret |
 | DELETE | `/api/v1/api-tokens/{id}` | admin or bearer | Immediately revoke an API token |
+| GET | `/api/v1/access-grants` | admin or bearer | List user and service-account grants |
+| PUT | `/api/v1/access-grants/users/{userId}` | admin or bearer | Replace one user's scoped grants and revoke their sessions |
+| GET | `/api/v1/identity/oidc` | admin or bearer | Read redacted OIDC provider configuration and group mappings |
+| PUT | `/api/v1/identity/oidc` | admin or bearer | Configure the generic OIDC provider and replace group mappings |
+| POST | `/api/v1/identity/oidc/test` | admin or bearer | Validate OIDC discovery and issuer metadata |
 | GET | `/api/v1/fleet/summary` | viewer or bearer | Read the persisted fleet health projection |
 | GET | `/api/v1/agent-enrollments` | admin or bearer | List one-time outbound-agent enrollments |
 | POST | `/api/v1/agent-enrollments` | admin or bearer | Create a 15-minute single-use outbound-agent enrollment |

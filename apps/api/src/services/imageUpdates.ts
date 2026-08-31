@@ -8,7 +8,7 @@ import {
 } from "@composebastion/shared";
 import { query } from "../db/pool.js";
 import { isDemoHostId } from "./demo.js";
-import { listLatestScans } from "./imageScanner.js";
+import { listLatestScans, listLatestScansForHostIds } from "./imageScanner.js";
 import { decryptSecret } from "./crypto.js";
 import {
   fetchRegistryManifestDigests,
@@ -147,6 +147,21 @@ export async function listImageUpdateChecks(hostId?: string) {
     ? await query(`SELECT * FROM image_update_checks WHERE host_id = $1 ORDER BY image_reference ASC`, [hostId])
     : await query(`SELECT * FROM image_update_checks ORDER BY host_id, image_reference ASC`);
   const scans = await listLatestScans(hostId);
+  const scanByImage = new Map(scans.map((scan) => [`${scan.hostId}:${scan.imageReference}`, scan]));
+  return result.rows.map((row) => {
+    const scan = scanByImage.get(`${row.host_id}:${row.image_reference}`);
+    return mapImageUpdateCheck(row, scan?.severityCounts);
+  });
+}
+
+export async function listImageUpdateChecksForHostIds(hostIds: string[]) {
+  const result = await query(
+    `SELECT * FROM image_update_checks
+     WHERE host_id = ANY($1::uuid[])
+     ORDER BY host_id, image_reference ASC`,
+    [hostIds]
+  );
+  const scans = await listLatestScansForHostIds(hostIds);
   const scanByImage = new Map(scans.map((scan) => [`${scan.hostId}:${scan.imageReference}`, scan]));
   return result.rows.map((row) => {
     const scan = scanByImage.get(`${row.host_id}:${row.image_reference}`);

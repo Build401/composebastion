@@ -6,6 +6,7 @@ export * from "./capabilities.js";
 export * from "./deploymentAutomation.js";
 export * from "./deploymentRuns.js";
 export * from "./fleet.js";
+export * from "./identity.js";
 export * from "./ingress.js";
 export * from "./notifications.js";
 export * from "./outboundAgents.js";

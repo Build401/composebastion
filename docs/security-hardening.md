@@ -28,6 +28,9 @@ Use this checklist before exposing ComposeBastion outside a trusted private netw
 - Keep `ALLOW_PRIVATE_WEBHOOK_URLS=false` in production unless alert webhooks
   intentionally target an internal service such as a private ntfy/Gotify relay.
   Webhook delivery pins the DNS result it validated for the outgoing request.
+- Keep `ALLOW_PRIVATE_OIDC_URLS=false` unless the trusted identity provider is
+  intentionally hosted on a private network. Discovery, token, and JWKS calls
+  use DNS-pinned HTTPS connections and reject private destinations by default.
 - Keep the focused route-rate-limit defaults enabled. They add stricter buckets
   around host mutations, host files, backups/downloads, config import/export,
   live streams, terminals, and other Docker-facing operations.

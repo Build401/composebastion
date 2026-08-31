@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { Copy, KeyRound, Plus, ShieldOff } from "lucide-react";
-import type { ApiTokenSummary, ServiceAccount } from "@composebastion/shared";
+import type { ApiTokenSummary, DockerHost, ServiceAccount } from "@composebastion/shared";
 import { api, deleteJson, patchJson, postJson } from "../../api.js";
 import { useAsyncAction } from "../../hooks/useAsyncAction.js";
 import { useConfirm } from "../ConfirmProvider.js";
 import { ButtonRow, DataTable, EmptyState, Panel, StatusPill } from "../ui/primitives.js";
+import { OidcPanel } from "./OidcPanel.js";
 
-export function AccessPanel() {
+export function AccessPanel({ hosts }: { hosts: DockerHost[] }) {
   const action = useAsyncAction();
   const { confirm } = useConfirm();
   const [accounts, setAccounts] = useState<ServiceAccount[]>([]);
   const [tokens, setTokens] = useState<ApiTokenSummary[]>([]);
   const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", description: "", maximumRole: "operator" as "admin" | "operator" | "viewer" });
+  const [form, setForm] = useState({ name: "", description: "", maximumRole: "operator" as "admin" | "operator" | "viewer", scopeType: "global" as "global" | "host" | "host_tag", scopeId: "" });
 
   const load = useCallback(async () => {
     const [accountResult, tokenResult] = await Promise.all([
@@ -32,9 +33,9 @@ export function AccessPanel() {
       await postJson("/api/service-accounts", {
         ...form,
         description: form.description || null,
-        grants: [{ role: form.maximumRole, scopeType: "global", scopeId: null }]
+        grants: [{ role: form.maximumRole, scopeType: form.scopeType, scopeId: form.scopeType === "global" ? null : form.scopeId }]
       });
-      setForm({ name: "", description: "", maximumRole: "operator" });
+      setForm({ name: "", description: "", maximumRole: "operator", scopeType: "global", scopeId: "" });
       await load();
     });
   }
@@ -90,6 +91,11 @@ export function AccessPanel() {
             <option value="operator">operator</option>
             <option value="viewer">viewer</option>
           </select>
+          <select aria-label="Service account scope" value={form.scopeType} onChange={(event) => setForm({ ...form, scopeType: event.target.value as typeof form.scopeType, scopeId: "" })}>
+            <option value="global">global</option><option value="host">host</option><option value="host_tag">host tag</option>
+          </select>
+          {form.scopeType === "host" && <select aria-label="Service account host" value={form.scopeId} onChange={(event) => setForm({ ...form, scopeId: event.target.value })} required><option value="">Select host</option>{hosts.map((host) => <option key={host.id} value={host.id}>{host.name}</option>)}</select>}
+          {form.scopeType === "host_tag" && <input aria-label="Service account host tag" placeholder="production" value={form.scopeId} onChange={(event) => setForm({ ...form, scopeId: event.target.value })} required />}
           <button className="primary" disabled={action.busy}><Plus size={17} />Create</button>
         </form>
         {action.error && <div className="notice error" role="alert">{action.error}</div>}
@@ -125,6 +131,7 @@ export function AccessPanel() {
           ]} />
         )}
       </Panel>
+      <OidcPanel hosts={hosts} />
     </div>
   );
 }

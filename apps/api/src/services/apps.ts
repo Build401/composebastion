@@ -1,5 +1,5 @@
 import { v4 as uuid } from "uuid";
-import type { AppGithubVersionSelect, AppGithubVersions, AppRenameInput, AppSourceLink, AppSourceLinkInput, ComposeStack, DockerActionRequest, DockerApp, DockerAppUpdate, GithubRepository, ImageUpdateCheck, ResourceSnapshot } from "@composebastion/shared";
+import type { AppGithubVersionSelect, AppGithubVersions, AppRenameInput, AppSourceLink, AppSourceLinkInput, AuthPrincipal, ComposeStack, DockerActionRequest, DockerApp, DockerAppUpdate, GithubRepository, ImageUpdateCheck, ResourceSnapshot } from "@composebastion/shared";
 import { sanitizeGitRepositoryUrl } from "@composebastion/shared";
 import type { PoolClient } from "pg";
 import { query, withTransaction } from "../db/pool.js";
@@ -15,7 +15,8 @@ import {
   mapGithubRepository,
   parseGithubUrl
 } from "./github.js";
-import { checkImageUpdatesForHost, listImageUpdateChecks } from "./imageUpdates.js";
+import { checkImageUpdatesForHost, listImageUpdateChecks, listImageUpdateChecksForHostIds } from "./imageUpdates.js";
+import { listAuthorizedHostIds } from "./authorization.js";
 import {
   enqueueJobInTransaction,
   lockComposeStackForMutation,
@@ -550,22 +551,27 @@ async function checkHostGitSourceLinkUpdates(hostId?: string) {
   }
 }
 
-export async function listApps(hostId?: string): Promise<DockerApp[]> {
+export async function listApps(hostId?: string, principal?: AuthPrincipal): Promise<DockerApp[]> {
+  const authorizedHostIds = principal ? await listAuthorizedHostIds(principal) : null;
+  if (hostId && authorizedHostIds && !authorizedHostIds.includes(hostId)) return [];
+  const scopedHostIds = authorizedHostIds ? (hostId ? [hostId] : authorizedHostIds) : hostId ? [hostId] : null;
   const [hostRows, resourceRows, stackRows, repoRows, sourceLinkRows, updates] = await Promise.all([
-    hostId
-      ? query<any>("SELECT id, name, hostname FROM docker_hosts WHERE id = $1", [hostId])
+    scopedHostIds
+      ? query<any>("SELECT id, name, hostname FROM docker_hosts WHERE id = ANY($1::uuid[])", [scopedHostIds])
       : query<any>("SELECT id, name, hostname FROM docker_hosts ORDER BY name ASC"),
-    hostId
-      ? query<any>("SELECT * FROM resource_snapshots WHERE host_id = $1 AND kind IN ('container', 'image') ORDER BY name ASC", [hostId])
+    scopedHostIds
+      ? query<any>("SELECT * FROM resource_snapshots WHERE host_id = ANY($1::uuid[]) AND kind IN ('container', 'image') ORDER BY name ASC", [scopedHostIds])
       : query<any>("SELECT * FROM resource_snapshots WHERE kind IN ('container', 'image') ORDER BY host_id, name ASC"),
-    hostId
-      ? query<any>("SELECT * FROM compose_stacks WHERE host_id = $1 ORDER BY name ASC", [hostId])
+    scopedHostIds
+      ? query<any>("SELECT * FROM compose_stacks WHERE host_id = ANY($1::uuid[]) ORDER BY name ASC", [scopedHostIds])
       : query<any>("SELECT * FROM compose_stacks ORDER BY host_id, name ASC"),
-    query<any>("SELECT * FROM github_repositories ORDER BY name ASC"),
-    hostId
-      ? query<any>("SELECT * FROM app_source_links WHERE host_id = $1 ORDER BY updated_at DESC", [hostId])
+    scopedHostIds
+      ? query<any>("SELECT * FROM github_repositories WHERE default_host_id = ANY($1::uuid[]) ORDER BY name ASC", [scopedHostIds])
+      : query<any>("SELECT * FROM github_repositories ORDER BY name ASC"),
+    scopedHostIds
+      ? query<any>("SELECT * FROM app_source_links WHERE host_id = ANY($1::uuid[]) ORDER BY updated_at DESC", [scopedHostIds])
       : query<any>("SELECT * FROM app_source_links ORDER BY host_id, updated_at DESC"),
-    listImageUpdateChecks(hostId)
+    scopedHostIds ? listImageUpdateChecksForHostIds(scopedHostIds) : listImageUpdateChecks(hostId)
   ]);
 
   const hostNames = new Map(hostRows.rows.map((host) => [host.id, host.name]));
