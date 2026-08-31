@@ -863,6 +863,7 @@ for (const invariant of [
   "composebastion.env.example",
   "composebastion-agent-install.sh",
   "agent-compose.image.yml",
+  "agent-compose.outbound.image.yml",
   "SHA256SUMS"
 ]) {
   if (!draftRun.includes(invariant)) fail(`${publishFile}:publish-release: atomic draft publication is missing ${invariant}`);

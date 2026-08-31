@@ -87,7 +87,7 @@ export function ContainerDetailDrawer({
   const [loadError, setLoadError] = useState<string | null>(null);
   const action = useAsyncAction();
   const data = container.data as Record<string, unknown>;
-  const canFollowLogs = host.connectionMode === "ssh" || host.connectionMode === "agent";
+  const canFollowLogs = ["ssh", "agent", "outbound_agent"].includes(host.connectionMode);
   const usageStats = findUsageRow(container, usageRows);
   const displayedStats = usageStats ?? stats;
   const filteredLogs = useMemo(() => {
@@ -116,7 +116,7 @@ export function ContainerDetailDrawer({
     setStats({});
     setInspect(null);
     const initialRequests = [refreshLogs(), refreshInspect()];
-    if (host.connectionMode !== "agent") initialRequests.push(refreshStats());
+    if (host.connectionMode === "ssh") initialRequests.push(refreshStats());
     void Promise.all(initialRequests).catch((caught) => setLoadError(caught instanceof Error ? caught.message : String(caught)));
   }, [host.connectionMode, refreshLogs, refreshStats, refreshInspect]);
 
@@ -157,7 +157,7 @@ export function ContainerDetailDrawer({
   }, [canFollowLogs, container.externalId, followLogs, host.id, tail]);
 
   useEffect(() => {
-    if (host.connectionMode === "agent") return undefined;
+    if (host.connectionMode !== "ssh") return undefined;
     void refreshStats().catch(() => undefined);
     const timer = window.setInterval(() => void refreshStats().catch(() => undefined), 10_000);
     return () => window.clearInterval(timer);

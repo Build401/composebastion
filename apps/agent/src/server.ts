@@ -26,6 +26,7 @@ import { isDockerStatsLifecycleTombstone, isDockerStatsRecord } from "@composeba
 import { parseAgentEnvironment, resolveAgentVersion } from "./config.js";
 import { isPermittedDockerCommand, parsePermittedDockerCommand, type ParsedDockerCommand } from "./security.js";
 import { AGENT_STACK_ROOT, validateAgentFilePath } from "./paths.js";
+import { startOutboundAgentClient } from "./outboundClient.js";
 
 const require = createRequire(import.meta.url);
 const packageJson = require("../package.json") as { version?: string };
@@ -891,6 +892,7 @@ export async function createAgentApp(source: NodeJS.ProcessEnv = process.env) {
 export async function main() {
   const { app, env } = await createAgentApp();
   await app.listen({ host: env.AGENT_HOST, port: env.AGENT_PORT });
+  await startOutboundAgentClient(env, AGENT_VERSION);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

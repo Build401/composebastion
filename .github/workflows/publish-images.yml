@@ -889,7 +889,7 @@ jobs:
           if [ "$(jq -r '.draft' <<<"${release_json}")" = false ]; then
             mkdir -p /tmp/existing-release-assets
             gh release download "${tag}" --dir /tmp/existing-release-assets
-            expected_assets=$'SHA256SUMS\nagent-compose.image.yml\ncomposebastion-agent-install.sh\ncomposebastion-install.sh\ncomposebastion.env.example\ndocker-compose.image.yml'
+            expected_assets=$'SHA256SUMS\nagent-compose.image.yml\nagent-compose.outbound.image.yml\ncomposebastion-agent-install.sh\ncomposebastion-install.sh\ncomposebastion.env.example\ndocker-compose.image.yml'
             test "$(find /tmp/existing-release-assets -maxdepth 1 -type f -printf '%f\n' | sort)" = "${expected_assets}"
             for asset in /tmp/release-assets/*; do cmp "${asset}" "/tmp/existing-release-assets/$(basename "${asset}")"; done
             exit 0
@@ -897,7 +897,7 @@ jobs:
           gh release upload "${tag}" /tmp/release-assets/* --clobber
           mkdir -p /tmp/downloaded-release-assets
           gh release download "${tag}" --dir /tmp/downloaded-release-assets
-          expected_assets=$'SHA256SUMS\nagent-compose.image.yml\ncomposebastion-agent-install.sh\ncomposebastion-install.sh\ncomposebastion.env.example\ndocker-compose.image.yml'
+          expected_assets=$'SHA256SUMS\nagent-compose.image.yml\nagent-compose.outbound.image.yml\ncomposebastion-agent-install.sh\ncomposebastion-install.sh\ncomposebastion.env.example\ndocker-compose.image.yml'
           test "$(find /tmp/downloaded-release-assets -maxdepth 1 -type f -printf '%f\n' | sort)" = "${expected_assets}"
           for asset in /tmp/release-assets/*; do cmp "${asset}" "/tmp/downloaded-release-assets/$(basename "${asset}")"; done
           (cd /tmp/downloaded-release-assets && sha256sum --check SHA256SUMS)
@@ -971,7 +971,7 @@ jobs:
           if [ "$(jq -r '.draft' <<<"${release_json}")" = false ]; then exit 0; fi
           mkdir -p /tmp/prepublish-release-assets
           gh release download "${tag}" --dir /tmp/prepublish-release-assets
-          expected_assets=$'SHA256SUMS\nagent-compose.image.yml\ncomposebastion-agent-install.sh\ncomposebastion-install.sh\ncomposebastion.env.example\ndocker-compose.image.yml'
+          expected_assets=$'SHA256SUMS\nagent-compose.image.yml\nagent-compose.outbound.image.yml\ncomposebastion-agent-install.sh\ncomposebastion-install.sh\ncomposebastion.env.example\ndocker-compose.image.yml'
           test "$(find /tmp/prepublish-release-assets -maxdepth 1 -type f -printf '%f\n' | sort)" = "${expected_assets}"
           for asset in /tmp/release-assets/*; do cmp "${asset}" "/tmp/prepublish-release-assets/$(basename "${asset}")"; done
           (cd /tmp/prepublish-release-assets && sha256sum --check SHA256SUMS)
@@ -986,7 +986,7 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           gh release verify "${tag}"
           mkdir -p /tmp/public-release-assets
-          for asset in composebastion-install.sh docker-compose.image.yml composebastion.env.example composebastion-agent-install.sh agent-compose.image.yml SHA256SUMS; do
+          for asset in composebastion-install.sh docker-compose.image.yml composebastion.env.example composebastion-agent-install.sh agent-compose.image.yml agent-compose.outbound.image.yml SHA256SUMS; do
             curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${asset}" --output "/tmp/public-release-assets/${asset}"
           done
           (cd /tmp/public-release-assets && sha256sum --check SHA256SUMS)

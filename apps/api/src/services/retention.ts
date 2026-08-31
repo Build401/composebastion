@@ -23,6 +23,7 @@ export const retentionPolicy: RetentionPolicy = Object.freeze({
 type RetentionResult = {
   metrics: number;
   completedJobs: number;
+  outboundAgentOperations: number;
   webhookDeliveries: number;
   fleetHistory: number;
   deploymentRuns: number;
@@ -50,6 +51,15 @@ export async function runRetentionCleanup(
       client,
       `DELETE FROM operation_jobs
        WHERE status IN ('completed', 'canceled')
+         AND completed_at IS NOT NULL
+         AND completed_at < now() - ($1::integer * interval '1 day')`,
+      policy.completedJobsDays
+    );
+
+    const outboundAgentOperations = await remove(
+      client,
+      `DELETE FROM outbound_agent_operations
+       WHERE status IN ('completed', 'cancelled', 'expired')
          AND completed_at IS NOT NULL
          AND completed_at < now() - ($1::integer * interval '1 day')`,
       policy.completedJobsDays
@@ -109,6 +119,7 @@ export async function runRetentionCleanup(
     return {
       metrics,
       completedJobs,
+      outboundAgentOperations,
       webhookDeliveries,
       fleetHistory,
       deploymentRuns,

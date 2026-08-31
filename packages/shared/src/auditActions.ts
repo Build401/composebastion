@@ -1,4 +1,7 @@
 export const auditActions = [
+  "agent.credential.rotate",
+  "agent.enrollment.create",
+  "agent.revoke",
   "alert.channel.create",
   "alert.channel.delete",
   "alert.channel.list_read",

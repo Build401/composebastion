@@ -67,6 +67,11 @@ requireText(
   "the root exception is valid only while the default agent mounts the Docker socket"
 );
 requireText(
+  "agent-compose.outbound.image.example.yml",
+  /\/var\/run\/docker\.sock:\/var\/run\/docker\.sock/,
+  "the outbound agent must retain the reviewed Docker-socket trust boundary"
+);
+requireText(
   "infra/dev/sshhost.Dockerfile",
   /^# Development-only "remote Docker host"/,
   "the root SSH image must remain explicitly development-only"

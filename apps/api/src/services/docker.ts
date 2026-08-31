@@ -350,7 +350,7 @@ export async function runDocker(hostId: string, command: string, timeoutMs?: num
   if (isDemoHost(host.public)) {
     throw new Error("Demo hosts use simulated Docker operations instead of SSH commands.");
   }
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     return runAgentDockerCommand(host.agent, command, timeoutMs);
   }
@@ -371,7 +371,7 @@ async function runComposeInWorkingDir(
   executionGuard?: string
 ) {
   const command = `cd ${shQuote(workingDir)} && ${composeCommand}`;
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (input !== undefined) {
       throw new Error("An in-memory Compose environment override requires an SSH host.");
     }
@@ -523,7 +523,7 @@ export async function checkDockerHost(hostId: string, executionFence?: JobExecut
       }
       return { dockerVersion: "29.4.0-demo", composeVersion: "5.1.1-demo", demo: true };
     }
-    if (host.connectionMode === "agent") {
+    if (host.connectionMode !== "ssh") {
       if (!host.agent) throw new Error("Agent host is missing agent connection details");
       const result = await checkAgent(host.agent);
       await executionCheckpoint(executionFence);
@@ -966,7 +966,7 @@ export async function getContainerUsage(hostId: string) {
     return normalizeDockerStatsRows(await getDemoContainerUsage(hostId));
   }
   if (host.public.lastStatus === "offline") return [];
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     try {
       return normalizeDockerStatsRows(await getAgentContainerUsage(host.agent), "Agent returned malformed container usage data");
@@ -993,7 +993,7 @@ export async function streamContainerUsage(hostId: string, onStats: (stats: Reco
   if (isDemoHost(host.public)) {
     return streamDemoContainerUsage(hostId, forwardStats);
   }
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     return streamAgentContainerUsage(
       host.agent,
@@ -1218,7 +1218,7 @@ export async function streamContainerLogs(hostId: string, containerId: string, t
     for (const line of lines) onLine(line);
     return () => undefined;
   }
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     return streamAgentContainerLogs(host.agent, containerId, tail, onLine, onError);
   }
@@ -1275,7 +1275,7 @@ async function loginRegistryCredentials(
     executionFence,
     "registry.login",
     async () => {
-      if (host.connectionMode === "agent") {
+      if (host.connectionMode !== "ssh") {
         // Compatible agents parse this exact legacy pipe into execFile stdin;
         // the password never becomes a Docker process argument.
         return runDocker(

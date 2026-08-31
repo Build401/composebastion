@@ -363,7 +363,7 @@ async function collectHostStats(
 
   if (isDemoHost(host.public)) return { stats: demoStats(hostId, containers) };
 
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) {
       return {
         stats: fallbackStats(hostId, specsEntry.specs, containers),

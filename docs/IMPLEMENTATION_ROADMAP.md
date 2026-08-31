@@ -22,6 +22,17 @@ The existing `codex/simple-image-install` work becomes the 1.2.1 release candida
 
 “Done” means merged, migrated, documented in OpenAPI, covered by automated tests, and usable through the UI—not merely generated code on a feature branch.
 
+## Implementation status
+
+| Stage | Status | Evidence |
+|---|---|---|
+| 0 | Complete locally; publication withheld | Release-candidate commit `5e9bc74`; release/tag publication still requires approval. |
+| 1 | Complete | Platform contract commit `6086712`. |
+| 2–4 | Complete on local `beta` | Safe Deploy, automation, token, and fleet checkpoint `01637c8`. |
+| 5 | Complete on `codex/v13-outbound-agent` | Durable WSS relay, enrollment/rotation/revocation, agent journal, UI, Compose asset, OpenAPI, and PostgreSQL vertical proof. |
+| 6–8 | In progress | Identity, notifications/metrics, and managed ingress are the next implementation wave. |
+| 9 | Pending | Qualification begins only after Stages 6–8 integrate. |
+
 ## Execution model
 
 - Finish and qualify 1.2.1 before branching 1.3 work from the resulting `main`.

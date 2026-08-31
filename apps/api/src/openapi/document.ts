@@ -160,6 +160,13 @@ export const openApiRoutes: OpenApiPath[] = [
   { method: "post", path: "/api/v1/api-tokens", summary: "Create a one-time API token secret", tags: ["Access"], auth: "admin", bearer: true, requestSchema: schemaRef("ApiTokenCreateRequest"), responseSchema: schemaRef("ApiTokenCreatedResponse"), successStatus: 201, notes: ["The cbt_<token-id>.<random-secret> credential is returned once. Only its SHA-256 secret hash is persisted."] },
   { method: "delete", path: "/api/v1/api-tokens/{id}", summary: "Immediately revoke an API token", tags: ["Access"], auth: "admin", bearer: true, responseSchema: schemaRef("ApiTokenResponse") },
   { method: "get", path: "/api/v1/fleet/summary", summary: "Read the persisted fleet health projection", tags: ["Fleet"], auth: "viewer", bearer: true, responseSchema: schemaRef("FleetSummary"), notes: ["Supports tag and connectivity-status filters. Reads never fan out to remote hosts and include snapshot age/staleness."] },
+  { method: "get", path: "/api/v1/agent-enrollments", summary: "List one-time outbound-agent enrollments", tags: ["Agents"], auth: "admin", bearer: true, responseSchema: schemaRef("AgentEnrollmentsResponse") },
+  { method: "post", path: "/api/v1/agent-enrollments", summary: "Create a 15-minute single-use outbound-agent enrollment", tags: ["Agents"], auth: "admin", bearer: true, requestSchema: schemaRef("AgentEnrollmentCreateRequest"), responseSchema: schemaRef("AgentEnrollmentCreatedResponse"), successStatus: 201, notes: ["The cbe_<enrollment-id>.<random-secret> token is returned once; only its SHA-256 hash is persisted."] },
+  { method: "post", path: "/api/v1/agent-enrollments/consume", summary: "Consume an outbound-agent enrollment and issue its application credential", tags: ["Agents"], auth: "public", requestSchema: schemaRef("AgentEnrollmentConsumeRequest"), responseSchema: schemaRef("AgentEnrollmentConsumedResponse"), successStatus: 201, notes: ["Production enrollment requires HTTPS. Tokens expire after 15 minutes and are consumed once."] },
+  { method: "get", path: "/api/v1/agents", summary: "List outbound agents and connection state", tags: ["Agents"], auth: "viewer", bearer: true, responseSchema: schemaRef("OutboundAgentsResponse") },
+  { method: "post", path: "/api/v1/agents/{id}/rotate-credential", summary: "Queue outbound-agent credential rotation with a ten-minute overlap", tags: ["Agents"], auth: "admin", bearer: true, responseSchema: schemaRef("AgentCredentialRotationResponse"), notes: ["Bearer requests must include Idempotency-Key because this operation enqueues agent work."] },
+  { method: "post", path: "/api/v1/agents/{id}/revoke", summary: "Immediately revoke an outbound agent", tags: ["Agents"], auth: "admin", bearer: true, responseSchema: schemaRef("OutboundAgentRevocationResponse") },
+  { method: "get", path: "/api/v1/agents/connect", summary: "Versioned outbound-agent WebSocket transport", tags: ["Agents"], auth: "public", successStatus: 101, websocket: true, notes: ["Production connections require WSS.", "The first envelope must be hello with the long-lived cba_<agent-id>.<random-secret> credential.", "Envelope types are hello, heartbeat, command, chunk, result, cancel, and resume."] },
   { method: "post", path: "/api/v1/hosts/{hostId}/registry-trust/check", summary: "Check Docker daemon trust for an HTTP registry", tags: ["Deploy", "Hosts"], auth: "operator", requestSchema: schemaRef("RegistryTrustRequest"), responseSchema: schemaRef("RegistryTrustResponse"), notes: ["Accepts a validated DNS name, IPv4 address, or bracketed IPv6 address with an optional port; an optional http(s) origin may end in `/`."] },
   { method: "post", path: "/api/v1/hosts/{hostId}/registry-trust/apply", summary: "Safely configure Docker daemon trust for an HTTP registry", tags: ["Deploy", "Hosts"], auth: "admin", requestSchema: schemaRef("RegistryTrustRequest"), responseSchema: schemaRef("JobResponse"), successStatus: 202, notes: ["Returns 202 Accepted after the registry-trust job is durably queued.", "Accepts a validated DNS name, IPv4 address, or bracketed IPv6 address with an optional port. Credentials, paths, query parameters, fragments, and non-HTTP(S) schemes are rejected."] },
   { method: "get", path: "/api/v1/image-updates", summary: "List image update intelligence", tags: ["Images"], auth: "viewer", responseSchema: schemaRef("ImageUpdatesResponse") },
@@ -885,13 +892,81 @@ const componentSchemas = {
     current: { type: "boolean" }
   }),
   SessionsResponse: namedArrayResponse("sessions", schemaRef("Session")),
+  AgentEnrollment: object(["id", "hostId", "expiresAt", "consumedAt", "revokedAt", "createdAt"], {
+    id: idSchema,
+    hostId: idSchema,
+    hostName: { type: "string" },
+    expiresAt: dateTimeSchema,
+    consumedAt: stringOrNullSchema,
+    revokedAt: stringOrNullSchema,
+    createdAt: dateTimeSchema
+  }),
+  AgentEnrollmentCreateRequest: {
+    oneOf: [
+      object(["hostId"], { hostId: idSchema }),
+      object(["name"], { name: { type: "string", minLength: 1, maxLength: 80 }, tags: arrayOf({ type: "string", maxLength: 32 }) })
+    ]
+  },
+  AgentEnrollmentConsumeRequest: object(["token", "agentVersion"], {
+    token: { type: "string", pattern: "^cbe_[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.[A-Za-z0-9_-]{32,128}$" },
+    agentVersion: { type: "string", minLength: 1, maxLength: 120 }
+  }),
+  AgentEnrollmentCreatedResponse: object(["enrollment", "token", "managerUrl"], {
+    enrollment: schemaRef("AgentEnrollment"),
+    token: { type: "string", pattern: "^cbe_[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.[A-Za-z0-9_-]{32,128}$", writeOnly: true },
+    managerUrl: { type: "string", format: "uri" }
+  }),
+  AgentEnrollmentConsumedResponse: object(["agentId", "hostId", "credential"], {
+    agentId: idSchema,
+    hostId: idSchema,
+    credential: { type: "string", pattern: "^cba_[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.[A-Za-z0-9_-]{32,128}$", writeOnly: true }
+  }),
+  AgentEnrollmentsResponse: namedArrayResponse("enrollments", schemaRef("AgentEnrollment")),
+  OutboundAgent: object(["id", "hostId", "hostName", "status", "protocolVersion", "agentVersion", "lastHeartbeatAt", "connectedAt", "revokedAt", "createdAt", "updatedAt"], {
+    id: idSchema,
+    hostId: idSchema,
+    hostName: { type: "string" },
+    status: enumSchema(["connected", "reconnecting", "offline", "incompatible", "revoked"]),
+    protocolVersion: { type: "integer", minimum: 1 },
+    agentVersion: stringOrNullSchema,
+    lastHeartbeatAt: stringOrNullSchema,
+    connectedAt: stringOrNullSchema,
+    revokedAt: stringOrNullSchema,
+    createdAt: dateTimeSchema,
+    updatedAt: dateTimeSchema
+  }),
+  OutboundAgentsResponse: namedArrayResponse("agents", schemaRef("OutboundAgent")),
+  AgentCredentialRotationResponse: object(["agentId", "hostId", "overlapEndsAt"], {
+    agentId: idSchema,
+    hostId: idSchema,
+    overlapEndsAt: dateTimeSchema
+  }),
+  OutboundAgentRevocationResponse: object(["agent"], {
+    agent: object(["id", "hostId", "status"], {
+      id: idSchema,
+      hostId: idSchema,
+      status: { const: "revoked" }
+    })
+  }),
+  AgentProtocolEnvelope: object(["protocolVersion", "type", "messageId", "commandId", "remoteOperationId", "deadline", "commandType", "payloadDigest", "payload", "sentAt"], {
+    protocolVersion: { const: 1 },
+    type: enumSchema(["hello", "heartbeat", "command", "chunk", "result", "cancel", "resume"]),
+    messageId: idSchema,
+    commandId: idOrNullSchema,
+    remoteOperationId: stringOrNullSchema,
+    deadline: stringOrNullSchema,
+    commandType: stringOrNullSchema,
+    payloadDigest: stringOrNullSchema,
+    payload: recordSchema,
+    sentAt: dateTimeSchema
+  }),
   DockerHost: object(["id", "name", "hostname", "port", "username", "connectionMode", "sshAuthType", "agentUrl", "dockerSocketPath", "tags", "lastStatus", "lastSeenAt", "lastError", "dockerVersion", "composeVersion", "agentVersion", "createdAt", "updatedAt"], {
     id: idSchema,
     name: { type: "string" },
     hostname: { type: "string" },
     port: { type: "number" },
     username: { type: "string" },
-    connectionMode: enumSchema(["ssh", "agent"]),
+    connectionMode: enumSchema(["ssh", "agent", "outbound_agent"]),
     sshAuthType: enumSchema(["key", "password"]),
     agentUrl: stringOrNullSchema,
     dockerSocketPath: { type: "string" },

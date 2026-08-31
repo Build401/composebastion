@@ -23,18 +23,21 @@ describe("retention cleanup", () => {
     })).resolves.toEqual({
       metrics: 1,
       completedJobs: 1,
+      outboundAgentOperations: 1,
       webhookDeliveries: 1,
       fleetHistory: 1,
       deploymentRuns: 1,
       notificationDeliveries: 1,
       auditEvents: 1
     });
-    expect(query.mock.calls.map((call) => call[1]?.[0])).toEqual([30, 31, 32, 7, 180, 32, 365]);
+    expect(query.mock.calls.map((call) => call[1]?.[0])).toEqual([30, 31, 31, 32, 7, 180, 32, 365]);
     const jobSql = String(query.mock.calls[1]?.[0]);
-    const webhookSql = String(query.mock.calls[2]?.[0]);
-    const fleetSql = String(query.mock.calls[3]?.[0]);
-    const deploymentSql = String(query.mock.calls[4]?.[0]);
+    const outboundAgentSql = String(query.mock.calls[2]?.[0]);
+    const webhookSql = String(query.mock.calls[3]?.[0]);
+    const fleetSql = String(query.mock.calls[4]?.[0]);
+    const deploymentSql = String(query.mock.calls[5]?.[0]);
     expect(jobSql).not.toContain("'failed'");
+    expect(outboundAgentSql).not.toContain("'failed'");
     expect(webhookSql).not.toContain("'failed'");
     expect(fleetSql).toContain("DISTINCT ON (latest.host_id)");
     expect(deploymentSql).toContain("state IN ('succeeded', 'cancelled')");

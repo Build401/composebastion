@@ -13,7 +13,8 @@ const assets = [
   ["docker-compose.image.yml", "docker-compose.image.yml"],
   [".env.example", "composebastion.env.example"],
   ["install-agent.sh", "composebastion-agent-install.sh"],
-  ["agent-compose.image.example.yml", "agent-compose.image.yml"]
+  ["agent-compose.image.example.yml", "agent-compose.image.yml"],
+  ["agent-compose.outbound.image.example.yml", "agent-compose.outbound.image.yml"]
 ];
 
 await mkdir(destination, { recursive: true, mode: 0o700 });

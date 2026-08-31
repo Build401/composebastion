@@ -330,6 +330,37 @@ function verifyAgent(label, file, expectedImage = null) {
   fail(label, failures);
 }
 
+function verifyOutboundAgent(label, file, expectedImage = null) {
+  const config = render([file]);
+  verifyNoSentinelEnvironmentLeakage(label, config);
+  const agent = config.services?.["composebastion-agent"];
+  const failures = [];
+  for (const key of [
+    "AGENT_TOKEN",
+    "OUTBOUND_MANAGER_URL",
+    "OUTBOUND_ENROLLMENT_TOKEN",
+    "OUTBOUND_RECONNECT_MAX_MS",
+    "AGENT_READ_RATE_LIMIT",
+    "AGENT_RUN_RATE_LIMIT",
+    "AGENT_FILE_RATE_LIMIT",
+    "AGENT_STREAM_RATE_LIMIT"
+  ]) {
+    if (String(agent?.environment?.[key] ?? "") !== composeSentinels[key]) {
+      failures.push(`${key} is not routed exclusively to the outbound agent`);
+    }
+  }
+  if (agent?.environment?.AGENT_HOST !== "127.0.0.1") failures.push("outbound agent API must bind only inside its container");
+  if ((agent?.ports ?? []).length > 0) failures.push("outbound agent must not publish an inbound host port");
+  if (!agent?.healthcheck?.test) failures.push("outbound agent authenticated healthcheck is missing");
+  const socket = (agent?.volumes ?? []).find((volume) => volume.target === "/var/run/docker.sock");
+  if (agent?.environment?.OUTBOUND_AGENT_STATE_DIR !== "/data/composebastion-agent") failures.push("outbound agent state path must use the persistent in-container location");
+  const state = (agent?.volumes ?? []).find((volume) => volume.target === "/data/composebastion-agent");
+  if (!socket) failures.push("outbound agent Docker socket mount is missing");
+  if (state?.type !== "volume") failures.push("outbound agent credential journal is not persisted in a named volume");
+  if (expectedImage && agent?.image !== expectedImage) failures.push(`agent.image: expected ${expectedImage}, got ${agent?.image ?? "missing"}`);
+  fail(label, failures);
+}
+
 function verifyDocumentedVariables() {
   const declared = new Set(
     readFileSync(".env.example", "utf8")
@@ -360,9 +391,11 @@ verifySecureCookieDefault("published-image secure-cookie default", ["docker-comp
 verifySecureCookieDefault("source-production secure-cookie default", ["docker-compose.yml", "docker-compose.prod.example.yml"]);
 verifyAgent("source-agent", "agent-compose.example.yml");
 verifyAgent("published-agent", "agent-compose.image.example.yml", agentImage);
+verifyOutboundAgent("published-outbound-agent", "agent-compose.outbound.image.example.yml", agentImage);
 verifyManagerHardening("published-image hardening", ["docker-compose.image.yml", "docker-compose.hardened.yml"]);
 verifyManagerHardening("source-production hardening", ["docker-compose.yml", "docker-compose.prod.example.yml", "docker-compose.hardened.yml"]);
 verifyAgentHardening("source-agent hardening", "agent-compose.example.yml");
 verifyAgentHardening("published-agent hardening", "agent-compose.image.example.yml");
+verifyAgentHardening("published-outbound-agent hardening", "agent-compose.outbound.image.example.yml");
 
 console.log("Compose environment contracts passed for manager and agent production installs.");

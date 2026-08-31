@@ -75,7 +75,7 @@ export function HostSettingsPanel({ host, onChanged }: { host: DockerHost; onCha
 
   return (
     <Panel title="Host Settings">
-      {host.connectionMode === "agent" && (
+      {host.connectionMode !== "ssh" && (
         <div className={`notice ${agentCompatibility.status === "compatible" ? "" : "warning"}`}>
           Agent compatibility: {agentCompatibility.label}
         </div>
@@ -87,7 +87,8 @@ export function HostSettingsPanel({ host, onChanged }: { host: DockerHost; onCha
           <input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required />
           <select value={form.connectionMode} onChange={(event) => setForm({ ...form, connectionMode: event.target.value as DockerHost["connectionMode"] })}>
             <option value="ssh">SSH executor</option>
-            <option value="agent">Host agent</option>
+            <option value="agent">Inbound host agent</option>
+            <option value="outbound_agent">Outbound host agent</option>
           </select>
         </div>
         <div className="two">
@@ -146,7 +147,7 @@ export function HostSettingsPanel({ host, onChanged }: { host: DockerHost; onCha
               </>
             )}
           </>
-        ) : (
+        ) : form.connectionMode === "agent" ? (
           <div className="two">
             <input placeholder="Agent URL" value={form.agentUrl} onChange={(event) => setForm({ ...form, agentUrl: event.target.value })} required />
             <input
@@ -157,6 +158,8 @@ export function HostSettingsPanel({ host, onChanged }: { host: DockerHost; onCha
               required={host.connectionMode !== "agent"}
             />
           </div>
+        ) : (
+          <div className="notice">The outbound credential is managed from Agents. This host does not store SSH or inbound-agent credentials.</div>
         )}
         {action.error && <div className="notice error" role="alert">{action.error}</div>}
         <ButtonRow>

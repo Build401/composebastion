@@ -21,7 +21,7 @@ export async function writeHostStackFiles(
   const composePath = options.composePath ?? path.posix.join(remoteDir, "compose.yml");
   const envPath = options.envPath ?? path.posix.join(remoteDir, ".env");
 
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     await writeAgentRemoteFile(host.agent, composePath, composeYaml);
     await writeAgentRemoteFile(host.agent, envPath, env);
@@ -37,7 +37,7 @@ export async function writeHostStackFiles(
 
 export async function readHostTextFileFromWorker(hostId: string, remotePath: string) {
   const host = await getHostForWorker(hostId);
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     return readAgentRemoteFile(host.agent, remotePath);
   }

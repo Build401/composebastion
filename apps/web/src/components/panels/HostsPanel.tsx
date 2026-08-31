@@ -124,12 +124,12 @@ export function HostsPanel({
             <button key="host" className="linkButton" onClick={() => onSelectHost(host.id)}>
               {host.name}{host.id === selectedHostId ? " (selected)" : ""}
             </button>,
-            <code key="address">{host.username}@{host.hostname}:{host.port}</code>,
+            <code key="address">{host.connectionMode === "outbound_agent" ? "Outbound WSS" : `${host.username}@${host.hostname}:${host.port}`}</code>,
             <StatusPill key="status" status={host.lastStatus} />,
             containerCounts[host.id] ?? 0,
             <div key="docker" className="alertRuleState">
               <span>{host.dockerVersion ? `Docker ${host.dockerVersion}${host.composeVersion ? ` / Compose ${host.composeVersion}` : ""}` : "Pending"}</span>
-              {host.connectionMode === "agent" && (
+              {host.connectionMode !== "ssh" && (
                 <small>{describeAgentCompatibility(host.agentVersion).label}</small>
               )}
             </div>,

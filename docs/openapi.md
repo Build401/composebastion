@@ -95,6 +95,13 @@ Stable JSON endpoints are documented under `/api/v1/*`. Existing `/api/*` endpoi
 | POST | `/api/v1/api-tokens` | admin or bearer | Create a one-time API token secret |
 | DELETE | `/api/v1/api-tokens/{id}` | admin or bearer | Immediately revoke an API token |
 | GET | `/api/v1/fleet/summary` | viewer or bearer | Read the persisted fleet health projection |
+| GET | `/api/v1/agent-enrollments` | admin or bearer | List one-time outbound-agent enrollments |
+| POST | `/api/v1/agent-enrollments` | admin or bearer | Create a 15-minute single-use outbound-agent enrollment |
+| POST | `/api/v1/agent-enrollments/consume` | public | Consume an outbound-agent enrollment and issue its application credential |
+| GET | `/api/v1/agents` | viewer or bearer | List outbound agents and connection state |
+| POST | `/api/v1/agents/{id}/rotate-credential` | admin or bearer | Queue outbound-agent credential rotation with a ten-minute overlap |
+| POST | `/api/v1/agents/{id}/revoke` | admin or bearer | Immediately revoke an outbound agent |
+| GET | `/api/v1/agents/connect` | public | Versioned outbound-agent WebSocket transport |
 | POST | `/api/v1/hosts/{hostId}/registry-trust/check` | operator | Check Docker daemon trust for an HTTP registry |
 | POST | `/api/v1/hosts/{hostId}/registry-trust/apply` | admin | Safely configure Docker daemon trust for an HTTP registry |
 | GET | `/api/v1/image-updates` | viewer | List image update intelligence |
@@ -155,4 +162,12 @@ Auth: operator.
 Transport: attachment download stream.
 - Returns an attachment stream on success.
 - Validation, authorization, missing-file, and unsupported-remote failures use the standard JSON error envelope with `requestId`.
+
+### GET /api/v1/agents/connect
+
+Auth: public.
+Transport: WebSocket upgrade.
+- Production connections require WSS.
+- The first envelope must be hello with the long-lived cba_<agent-id>.<random-secret> credential.
+- Envelope types are hello, heartbeat, command, chunk, result, cancel, and resume.
 

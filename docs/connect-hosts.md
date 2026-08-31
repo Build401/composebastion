@@ -1,6 +1,7 @@
 # Connect Docker Hosts
 
-ComposeBastion can manage hosts through SSH or through the optional host agent.
+ComposeBastion can manage hosts through SSH, an inbound host agent, or a
+NAT-friendly outbound host agent.
 Use SSH when you already have trusted admin access to the host. Use the agent
 when you want Docker-only operations exposed to the manager.
 
@@ -30,9 +31,49 @@ Recommended SSH host settings:
 - Tags: environment or ownership labels such as `prod`, `lab`, `media`, or
   `edge`.
 
-## Agent Mode
+## Outbound Agent Mode
 
-The ComposeBastion agent is a small Docker-only command proxy for hosts where you
+Outbound mode is the recommended agent transport for remote, edge, home-lab,
+and NAT-restricted hosts. The host opens an encrypted WebSocket connection to
+the manager; no inbound port is published on the Docker host.
+
+1. Open **Agents** in ComposeBastion and create an enrollment. The displayed
+   `cbe_...` token is valid for 15 minutes and can be consumed only once.
+2. Download the release's `agent-compose.outbound.image.yml` onto the Docker
+   host and create a mode-`0600` `.env` containing the displayed manager URL
+   and token plus a separate local token:
+
+```bash
+umask 077
+mkdir -p ~/composebastion-outbound-agent && cd ~/composebastion-outbound-agent
+curl -fsSLo agent-compose.outbound.yml \
+  https://github.com/composebastion-admin/composebastion/releases/download/v1.3.0-beta.1/agent-compose.outbound.image.yml
+cat > .env <<'EOF'
+COMPOSEBASTION_AGENT_VERSION=1.3.0-beta.1
+OUTBOUND_MANAGER_URL=https://composebastion.example.com
+OUTBOUND_ENROLLMENT_TOKEN=replace-with-the-one-time-cbe-token
+AGENT_TOKEN=replace-with-a-separate-random-value-of-at-least-24-characters
+EOF
+chmod 600 .env agent-compose.outbound.yml
+docker compose --env-file .env -f agent-compose.outbound.yml up -d
+```
+
+Use the exact beta or release tag published alongside the manager; the values
+above name the planned beta and are not a publication claim. Production
+enrollment refuses plain HTTP. The long-lived `cba_...` application credential
+is written into the named Docker volume with mode-`0600` state and is never
+printed by the agent. After successful enrollment, remove
+`OUTBOUND_ENROLLMENT_TOKEN` from `.env`; reconnects use the persisted
+credential. Keep the named volume when recreating the container.
+
+The Agents screen shows `connected`, `reconnecting`, `offline`, `incompatible`,
+and `revoked` states. Credential rotation has a ten-minute overlap. Revocation
+is immediate. Commands remain durably queued at the manager while the agent is
+briefly offline and expire with an actionable error at their operation deadline.
+
+## Inbound Agent Mode
+
+The same ComposeBastion agent can run as a small inbound Docker-only command proxy for hosts where you
 prefer not to give the manager direct SSH access. App and agent images are
 published together for each V1 release; keep them on the same release. The
 current manager and agent release is `1.2.1`.

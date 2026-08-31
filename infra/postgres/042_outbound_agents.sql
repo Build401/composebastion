@@ -55,20 +55,24 @@ CREATE TABLE IF NOT EXISTS outbound_agent_operations (
   agent_id uuid NOT NULL REFERENCES outbound_agents(id) ON DELETE CASCADE,
   operation_job_id uuid REFERENCES operation_jobs(id) ON DELETE SET NULL,
   command_id uuid NOT NULL,
-  remote_operation_id uuid,
+  remote_operation_id text,
   command_type text NOT NULL,
   payload_digest text NOT NULL,
+  payload_encrypted text NOT NULL,
   deadline timestamptz NOT NULL,
   status text NOT NULL DEFAULT 'queued'
     CHECK (status IN ('queued', 'sent', 'running', 'cancelling', 'completed', 'failed', 'cancelled', 'expired')),
   resume_cursor text,
-  result jsonb,
+  result_encrypted text,
   error text,
   started_at timestamptz,
   completed_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT outbound_agent_operations_payload_digest_format CHECK (payload_digest ~ '^[0-9a-f]{64}$'),
+  CONSTRAINT outbound_agent_operations_remote_operation_id_length CHECK (
+    remote_operation_id IS NULL OR length(remote_operation_id) BETWEEN 1 AND 128
+  ),
   CONSTRAINT outbound_agent_operations_deadline_future CHECK (deadline > created_at),
   UNIQUE (agent_id, command_id)
 );
@@ -81,7 +85,7 @@ CREATE TABLE IF NOT EXISTS outbound_agent_operation_chunks (
   operation_id uuid NOT NULL REFERENCES outbound_agent_operations(id) ON DELETE CASCADE,
   sequence bigint NOT NULL CHECK (sequence >= 0),
   stream text NOT NULL CHECK (stream IN ('stdout', 'stderr', 'data')),
-  payload text NOT NULL,
+  payload_encrypted text NOT NULL,
   payload_digest text NOT NULL CHECK (payload_digest ~ '^[0-9a-f]{64}$'),
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (operation_id, sequence)

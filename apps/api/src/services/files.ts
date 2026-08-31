@@ -58,7 +58,7 @@ export async function statHostPath(hostId: string, filePath: string) {
   const host = await getHostForWorker(hostId);
   if (isDemoHost(host.public)) return statDemoPath(hostId, filePath);
   const normalized = normalizeRemotePath(filePath);
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     return statAgentRemoteFile(host.agent, normalized);
   }
@@ -83,7 +83,7 @@ export async function writeHostTextFile(hostId: string, filePath: string, conten
   const host = await getHostForWorker(hostId);
   if (isDemoHost(host.public)) return writeDemoTextFile(hostId, filePath, content);
   const normalized = normalizeRemotePath(filePath);
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     await writeAgentRemoteFile(host.agent, normalized, content);
     return { path: normalized };

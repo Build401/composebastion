@@ -83,6 +83,7 @@ import { safeErrorMessage, workerJobLogFields } from "./services/operationLogs.j
 import { createNonOverlappingTask } from "./services/nonOverlappingTask.js";
 import { APP_VERSION } from "./services/version.js";
 import { runRetentionCleanup } from "./services/retention.js";
+import { reconcileOutboundAgentStatuses } from "./services/outboundAgents.js";
 import { executeSafeDeploymentRun } from "./services/deploymentRuns.js";
 import {
   clearWorkerReadinessMarker,
@@ -561,6 +562,7 @@ async function main() {
   schedule("host-checks", env.HOST_CHECK_INTERVAL_MS, enqueueHostChecks);
   schedule("inventory-syncs", env.INVENTORY_SYNC_INTERVAL_MS, enqueueInventorySyncs);
   schedule("fleet-snapshots", 30_000, refreshFleetSnapshots);
+  schedule("outbound-agent-status", 15_000, reconcileOutboundAgentStatuses);
   schedule("alert-checks", 30_000, runAlertChecks);
   schedule("backup-schedules", 60_000, runDueBackupSchedules);
   schedule("recovery-schedules", 60_000, runDueRecoverySchedules);

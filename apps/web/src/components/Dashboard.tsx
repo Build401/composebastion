@@ -69,6 +69,7 @@ const recoverySectionTabs: Record<RecoverySection, keyof typeof recoveryTabDefau
 
 const AdminPanel = lazy(async () => ({ default: (await import("./panels/AdminPanel.js")).AdminPanel }));
 const AccessPanel = lazy(async () => ({ default: (await import("./panels/AccessPanel.js")).AccessPanel }));
+const AgentsPanel = lazy(async () => ({ default: (await import("./panels/AgentsPanel.js")).AgentsPanel }));
 const CatalogPanel = lazy(async () => ({ default: (await import("./panels/CatalogPanel.js")).CatalogPanel }));
 const ContainersPanel = lazy(async () => ({ default: (await import("./panels/ContainersPanel.js")).ContainersPanel }));
 const GithubDeployPanel = lazy(async () => ({ default: (await import("./panels/GithubDeployPanel.js")).GithubDeployPanel }));
@@ -653,6 +654,7 @@ export function Dashboard({ user, theme, onToggleTheme, onLogout }: { user: Admi
                 {tab === "deploy" && <GithubDeployPanel hosts={hosts} scopeHosts={scopedHosts} repositories={githubRepos} refresh={refresh} runJob={runJob} />}
                 {tab === "deployments" && <DeploymentsPanel stacks={stacks} runJob={runJob} />}
                 {tab === "access" && <AccessPanel />}
+                {tab === "agents" && <AgentsPanel canAdminister={authorization.canAdminister} />}
                 {tab === "updates" && <UpdatesPanel hosts={hosts} refresh={refresh} runJob={runJob} />}
                 {tab === "files" && selectedHost && (
                   <HostFilesPanel

@@ -68,7 +68,9 @@ const documentedStableMarkers = [
   ["docker-compose.image.yml", `This v${stableVersion} release definition falls back to its exact stable image tag.`],
   ["docker-compose.image.yml", `COMPOSEBASTION_VERSION:-${stableVersion}`],
   ["agent-compose.image.example.yml", `This v${stableVersion} release definition falls back to its exact stable agent tag.`],
-  ["agent-compose.image.example.yml", `COMPOSEBASTION_AGENT_VERSION:-${stableVersion}`]
+  ["agent-compose.image.example.yml", `COMPOSEBASTION_AGENT_VERSION:-${stableVersion}`],
+  ["agent-compose.outbound.image.example.yml", `This v${stableVersion} release definition falls back to its exact stable agent tag.`],
+  ["agent-compose.outbound.image.example.yml", `COMPOSEBASTION_AGENT_VERSION:-${stableVersion}`]
 ];
 for (const [file, marker] of [...documentedCandidateMarkers, ...documentedStableMarkers]) {
   if (!readFileSync(file, "utf8").includes(marker)) {
@@ -99,6 +101,9 @@ if (managerFallbackCount !== 4) failures.push(`docker-compose.image.yml: expecte
 const agentCompose = readFileSync("agent-compose.image.example.yml", "utf8");
 const agentFallbackCount = agentCompose.split(`COMPOSEBASTION_AGENT_VERSION:-${stableVersion}`).length - 1;
 if (agentFallbackCount !== 1) failures.push(`agent-compose.image.example.yml: expected one agent-image fallback at ${stableVersion}, found ${agentFallbackCount}`);
+const outboundAgentCompose = readFileSync("agent-compose.outbound.image.example.yml", "utf8");
+const outboundAgentFallbackCount = outboundAgentCompose.split(`COMPOSEBASTION_AGENT_VERSION:-${stableVersion}`).length - 1;
+if (outboundAgentFallbackCount !== 1) failures.push(`agent-compose.outbound.image.example.yml: expected one agent-image fallback at ${stableVersion}, found ${outboundAgentFallbackCount}`);
 
 const acceptanceRunner = readFileSync("scripts/acceptance/run.mjs", "utf8");
 if (!/const candidateVersion = JSON\.parse\(await readFile\(path\.join\(root, "package\.json"\), "utf8"\)\)\.version;/.test(acceptanceRunner)) {

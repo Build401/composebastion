@@ -427,7 +427,7 @@ async function runRestoreHostDockerCommand(
   command: string,
   timeoutMs = 60_000
 ) {
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) {
       throw new Error(
         "Agent host is missing agent connection details"
@@ -614,7 +614,7 @@ async function cleanupOwnedDockerResource(
     `${removeAction} ${shQuote(resourceName)}`;
   const expectedOwnership = restoreOwnershipValue(ownership);
 
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     const inspected = await runRestoreHostDockerCommand(
       host,
       inspectCommand

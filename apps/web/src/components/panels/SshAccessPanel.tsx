@@ -32,7 +32,7 @@ export function SshAccessPanel({
   const { canOperate, canUseTerminal } = useAuthorization();
   const [showAddForm, setShowAddForm] = useState(false);
   const sshHosts = hosts.filter((host) => host.connectionMode === "ssh");
-  const agentHosts = hosts.filter((host) => host.connectionMode === "agent");
+  const agentHosts = hosts.filter((host) => host.connectionMode !== "ssh");
   const onlineSshHosts = sshHosts.filter((host) => host.lastStatus === "online").length;
   const terminalReadyHosts = sshHosts.filter((host) => canOpenHostTerminal(user, host)).length;
 

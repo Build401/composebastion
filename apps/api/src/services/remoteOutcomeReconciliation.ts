@@ -265,7 +265,7 @@ async function inspectRemoteOperationProofOnHost(
   const host = await getHostForWorker(hostId);
   let status: RemoteMutationRuntimeStatus;
   if (proof.transport === "agent") {
-    if (host.connectionMode !== "agent" || !host.agent) {
+    if (host.connectionMode === "ssh" || !host.agent) {
       return {
         operationId: proof.operationId,
         state: "missing" as const
@@ -395,7 +395,7 @@ async function runDockerInspection(
 ) {
   await heartbeat?.();
   const host = await getHostForWorker(hostId);
-  const result = host.connectionMode === "agent"
+  const result = host.connectionMode !== "ssh"
     ? host.agent
       ? await runAgentDockerCommand(host.agent, command, 60_000)
       : (() => { throw new Error("Agent host is missing agent connection details"); })()

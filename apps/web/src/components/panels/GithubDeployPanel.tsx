@@ -357,7 +357,7 @@ export function GithubDeployPanel({
           <small>Host deploy keys are tried first. Credentials are encrypted, materialized only in a temporary mode-0600 file used by a protected askpass helper, and never written to the Git remote.</small>
         </details>
 
-        {selectedHost?.connectionMode === "agent" && (
+        {selectedHost?.connectionMode !== "ssh" && (
           <div className="notice warning">This is an agent host. Compose and image inputs work; Git analysis currently requires an SSH-connected host.</div>
         )}
         {action.error && <div className="notice error" role="alert">{action.error}</div>}

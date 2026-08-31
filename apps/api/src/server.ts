@@ -36,6 +36,7 @@ import { registerHostRoutes } from "./routes/hosts.js";
 import { registerHostMetricRoutes } from "./routes/hostMetrics.js";
 import { registerHostTerminalRoutes } from "./routes/hostTerminal.js";
 import { registerJobRoutes } from "./routes/jobs.js";
+import { registerOutboundAgentRoutes } from "./routes/outboundAgents.js";
 import { registerRegistryRoutes } from "./routes/registries.js";
 import { registerRecoveryCenterRoutes } from "./routes/recoveryCenter.js";
 import { registerSelfUpdateRoutes } from "./routes/selfUpdate.js";
@@ -123,6 +124,7 @@ export async function buildServer() {
     if (!request.raw.url?.startsWith("/api/")) return;
     const bearer = request.headers.authorization?.startsWith("Bearer ") === true;
     if (/^\/api\/v1\/webhooks\/deployments\/[0-9a-f-]+(?:\?|$)/i.test(request.raw.url)) return;
+    if (/^\/api\/(?:v1\/)?agent-enrollments\/consume(?:\?|$)/i.test(request.raw.url)) return;
     if (bearer && /^\/api\/(?:v1\/)?auth(?:\/|\?|$)/.test(request.raw.url)) {
       return sendApiError(reply, 403, "FORBIDDEN", "API tokens cannot call browser session endpoints");
     }
@@ -239,6 +241,7 @@ export async function buildServer() {
   await registerCapabilityRoutes(app);
   await registerHostRoutes(app);
   await registerHostTerminalRoutes(app);
+  await registerOutboundAgentRoutes(app);
   await registerAppRoutes(app);
   await registerContainerRoutes(app);
   await registerDemoRoutes(app);

@@ -23,7 +23,7 @@ function containerRunning(data: any) {
 }
 
 async function projectFleetHost(hostId: string, metrics: Record<string, unknown> | null, metricError: string | null) {
-  const [hostResult, resources, stacks, updates, profiles, alerts, deployment] = await Promise.all([
+  const [hostResult, resources, stacks, updates, profiles, alerts, deployment, outboundAgent] = await Promise.all([
     query<any>("SELECT * FROM docker_hosts WHERE id = $1 AND deleted_at IS NULL", [hostId]),
     query<any>("SELECT kind, data FROM resource_snapshots WHERE host_id = $1", [hostId]),
     query<any>("SELECT id, status FROM compose_stacks WHERE host_id = $1", [hostId]),
@@ -38,7 +38,8 @@ async function projectFleetHost(hostId: string, metrics: Record<string, unknown>
       [hostId]
     ),
     query<{ count: string }>("SELECT count(*)::text AS count FROM alert_events WHERE host_id = $1 AND state = 'firing'", [hostId]),
-    query<{ state: string }>("SELECT state FROM deployment_runs WHERE host_id = $1 ORDER BY created_at DESC LIMIT 1", [hostId])
+    query<{ state: string }>("SELECT state FROM deployment_runs WHERE host_id = $1 ORDER BY created_at DESC LIMIT 1", [hostId]),
+    query<{ status: string }>("SELECT status FROM outbound_agents WHERE host_id = $1", [hostId])
   ]);
   const host = hostResult.rows[0];
   if (!host) return null;
@@ -71,9 +72,11 @@ async function projectFleetHost(hostId: string, metrics: Record<string, unknown>
     networkTxBytesPerSecond: Number(metricStats?.network?.txBytesPerSec ?? 0)
   };
   const recoveryReady = stacks.rows.length === 0 || Number(profiles.rows[0]?.count ?? 0) >= stacks.rows.length;
-  const agentStatus = host.connection_mode === "agent" || host.connection_mode === "outbound_agent"
-    ? connectivity === "online" ? "connected" : "offline"
-    : null;
+  const agentStatus = host.connection_mode === "outbound_agent"
+    ? outboundAgent.rows[0]?.status ?? "offline"
+    : host.connection_mode === "agent"
+      ? connectivity === "online" ? "connected" : "offline"
+      : null;
   await query(
     `INSERT INTO fleet_host_snapshots
       (id, host_id, connectivity, version_compatible, resource_summary,

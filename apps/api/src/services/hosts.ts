@@ -199,6 +199,16 @@ type ParsedHostCreate = ReturnType<typeof dockerHostCreateSchema.parse>;
  * configuration import so inactive secrets never remain at rest.
  */
 export function normalizeHostCreateCredentials(parsed: ParsedHostCreate): ParsedHostCreate {
+  if (parsed.connectionMode === "outbound_agent") {
+    return {
+      ...parsed,
+      sshPrivateKey: undefined,
+      sshKeyPassphrase: undefined,
+      sshPassword: undefined,
+      agentUrl: undefined,
+      agentToken: undefined
+    };
+  }
   if (parsed.connectionMode === "agent") {
     return {
       ...parsed,
@@ -290,12 +300,14 @@ export async function getHostForWorker(id: string) {
     // Legacy rows may predate strict agent URL validation. Use the same
     // credential/query-stripped value exposed by the mapper so a worker never
     // transmits embedded URL secrets.
-    agent: publicHost.agentUrl
-      ? {
+    agent: row.connection_mode === "outbound_agent"
+      ? { url: `outbound://${row.id}`, token: "" }
+      : publicHost.agentUrl
+        ? {
           url: publicHost.agentUrl,
           token: row.agent_token_encrypted ? decryptSecret(row.agent_token_encrypted) : ""
         }
-      : null
+        : null
   };
 }
 
@@ -441,6 +453,12 @@ export async function updateHost(
       sshKeyEncrypted = null;
       sshKeyPassphraseEncrypted = null;
       sshPasswordEncrypted = null;
+    } else if (updates.connectionMode === "outbound_agent") {
+      sshKeyEncrypted = null;
+      sshKeyPassphraseEncrypted = null;
+      sshPasswordEncrypted = null;
+      updates.agentUrl = null;
+      agentTokenEncrypted = null;
     } else {
       updates.agentUrl = null;
       agentTokenEncrypted = null;
@@ -459,6 +477,9 @@ export async function updateHost(
       if (!agentTokenEncrypted) {
         throw invalidHostConfiguration("Agent token is required for agent hosts");
       }
+    } else if (updates.connectionMode === "outbound_agent") {
+      // The long-lived outbound credential is owned by outbound_agents and is
+      // provisioned only through the one-time enrollment flow.
     } else if (updates.sshAuthType === "key") {
       if (!sshKeyEncrypted) {
         throw invalidHostConfiguration("SSH private key is required for key authentication");
