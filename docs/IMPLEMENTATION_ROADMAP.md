@@ -30,8 +30,9 @@ The existing `codex/simple-image-install` work becomes the 1.2.1 release candida
 | 1 | Complete | Platform contract commit `6086712`. |
 | 2–4 | Complete on local `beta` | Safe Deploy, automation, token, and fleet checkpoint `01637c8`. |
 | 5 | Complete on local `beta` | Outbound-agent checkpoint `9bc1ec5`: durable WSS relay, enrollment/rotation/revocation, agent journal, UI, Compose asset, OpenAPI, and PostgreSQL vertical proof. |
-| 6 | Complete on `codex/v13-identity` | Central grant evaluator, SQL-level host/tag filtering, encrypted generic OIDC with authorization code + PKCE/state/nonce validation, JIT mapping, break-glass local login, admin UI, OpenAPI, and real PostgreSQL/OIDC discovery proofs. |
-| 7–8 | In progress | Notifications/Prometheus and managed Traefik ingress are the next implementation wave. |
+| 6 | Complete on local `beta` | Identity checkpoint `d3174dc`: central grant evaluator, SQL-level host/tag filtering, encrypted generic OIDC with authorization code + PKCE/state/nonce validation, JIT mapping, break-glass local login, admin UI, OpenAPI, and real PostgreSQL/OIDC discovery proofs. |
+| 7 | Complete on `codex/v13-notifications` | Durable product-event subscriptions and worker-claimed deliveries; signed webhooks, email, Slack, Discord, and Teams payloads; fixed retries and manual retry; redacted UI history; authenticated Prometheus metrics; real PostgreSQL outbox proof. |
+| 8 | In progress | Managed Traefik v3 ingress is the next implementation slice. |
 | 9 | Pending | Qualification begins only after Stages 6–8 integrate. |
 
 ## Execution model

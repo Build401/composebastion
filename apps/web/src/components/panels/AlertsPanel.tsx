@@ -8,6 +8,7 @@ import { HostSelect } from "../dashboard/HostSelect.js";
 import { useConfirm } from "../ConfirmProvider.js";
 import { useAuthorization } from "../AuthorizationContext.js";
 import { useAsyncAction } from "../../hooks/useAsyncAction.js";
+import { NotificationSubscriptionsPanel } from "./NotificationSubscriptionsPanel.js";
 
 const hostMetricConditionLabels: Record<HostMetricAlertCondition, string> = {
   "host.cpu": "Host CPU",
@@ -63,7 +64,8 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
   const [events, setEvents] = useState<AlertEvent[]>([]);
   const [channelTestEvents, setChannelTestEvents] = useState<AlertChannelTestEvent[]>([]);
   const [channelTestError, setChannelTestError] = useState<string | null>(null);
-  const [channelForm, setChannelForm] = useState({ name: "", type: "email", emailTo: "", webhookUrl: "" });
+  const [channelForm, setChannelForm] = useState({ name: "", type: "email", emailTo: "", webhookUrl: "", signingSecret: "" });
+  const [createdSigningSecret, setCreatedSigningSecret] = useState<string | null>(null);
   const [silenceForm, setSilenceForm] = useState({
     name: "",
     scope: "host" as "host" | "rule",
@@ -201,8 +203,13 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
             webhookUrl: channelForm.webhookUrl,
             enabled: true
           };
-      await postJson("/api/alerts/channels", payload);
-      setChannelForm({ name: "", type: channelForm.type, emailTo: "", webhookUrl: "" });
+      const result = await postJson<{ channel: NotificationChannel & { signingSecret?: string } }>("/api/notification-channels", {
+        ...payload,
+        type: channelForm.type,
+        ...(channelForm.type === "webhook" && channelForm.signingSecret.trim() ? { signingSecret: channelForm.signingSecret.trim() } : {})
+      });
+      setCreatedSigningSecret(result.channel.signingSecret ?? null);
+      setChannelForm({ name: "", type: channelForm.type, emailTo: "", webhookUrl: "", signingSecret: "" });
       await load();
     });
   }
@@ -220,13 +227,17 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
               <input aria-label="Channel name" placeholder="Name" value={channelForm.name} onChange={(event) => setChannelForm({ ...channelForm, name: event.target.value })} required />
               <select aria-label="Channel type" value={channelForm.type} onChange={(event) => setChannelForm({ ...channelForm, type: event.target.value })}>
                 <option value="email">Email</option>
-                <option value="webhook">Webhook</option>
+                <option value="webhook">Signed webhook</option>
+                <option value="slack">Slack</option>
+                <option value="discord">Discord</option>
+                <option value="teams_workflow">Microsoft Teams Workflow</option>
               </select>
               {channelForm.type === "email" ? (
                 <input aria-label="Email recipient" type="email" placeholder="Email recipient" value={channelForm.emailTo} onChange={(event) => setChannelForm({ ...channelForm, emailTo: event.target.value })} required />
               ) : (
                 <input aria-label="Webhook URL" type="url" placeholder="Webhook URL" value={channelForm.webhookUrl} onChange={(event) => setChannelForm({ ...channelForm, webhookUrl: event.target.value })} required />
               )}
+              {channelForm.type === "webhook" && <input aria-label="Webhook signing secret" type="password" placeholder="Optional signing secret (generated if blank)" value={channelForm.signingSecret} onChange={(event) => setChannelForm({ ...channelForm, signingSecret: event.target.value })} />}
               <button className="primary" disabled={action.busy}><Bell size={18} />Save Channel</button>
             </form>
             <form className="stack" onSubmit={(event) => {
@@ -327,6 +338,7 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
           ]} />
         </>
       )}
+      {createdSigningSecret && <div className="notice warning" role="status">Copy this webhook signing secret now; it will not be shown again: <code>{createdSigningSecret}</code></div>}
       {action.error && <div className="notice error" role="alert">{action.error}</div>}
       {channelTestError && <div className="notice error">{channelTestError}</div>}
       <div className="panelSectionTitle">Channel Test History</div>
@@ -378,6 +390,7 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
         </div>,
         event.silenced ? <span key="delivery" className="pill muted">silenced</span> : event.notified ? <span key="delivery" className="pill ok">notified</span> : ""
       ]} />
+      {canManage && <NotificationSubscriptionsPanel channels={channels} hosts={hosts} />}
     </Panel>
   );
 }

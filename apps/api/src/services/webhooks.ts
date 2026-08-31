@@ -8,6 +8,7 @@ type WebhookOptions = {
   allowPrivateNetwork?: boolean;
   timeoutMs?: number;
   resolve?: LookupAll;
+  headers?: Record<string, string>;
 };
 
 export function shouldAllowPrivateWebhookUrls(nodeEnv: string, allowPrivateWebhookUrls: boolean) {
@@ -71,7 +72,8 @@ export async function postJsonWebhook(urlStr: string, payload: unknown, options:
         lookup,
         headers: {
           "Content-Type": "application/json",
-          "Content-Length": Buffer.byteLength(body)
+          "Content-Length": Buffer.byteLength(body),
+          ...options.headers
         }
       },
       (response) => {

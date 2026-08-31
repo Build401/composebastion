@@ -1198,16 +1198,20 @@ export const userUpdateSchema = z.object({
 
 export const notificationChannelCreateSchema = z.object({
   name: z.string().min(1).max(80),
-  type: z.enum(["email", "webhook"]),
+  type: z.enum(["email", "webhook", "slack", "discord", "teams_workflow"]),
   emailTo: z.string().email().optional(),
   webhookUrl: z.string().url().optional(),
+  signingSecret: z.string().min(16).max(512).optional(),
   enabled: z.boolean().default(true)
 }).superRefine((value, ctx) => {
   if (value.type === "email" && !value.emailTo) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Email recipient is required", path: ["emailTo"] });
   }
-  if (value.type === "webhook" && !value.webhookUrl) {
+  if (value.type !== "email" && !value.webhookUrl) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Webhook URL is required", path: ["webhookUrl"] });
+  }
+  if (value.type !== "webhook" && value.signingSecret) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Signing secrets are supported only for generic webhooks", path: ["signingSecret"] });
   }
 });
 
@@ -1330,10 +1334,13 @@ export const registrySchema = z.object({
 export const notificationChannelSchema = z.object({
   id: idSchema,
   name: z.string(),
-  type: z.enum(["email", "webhook"]),
+  type: z.enum(["email", "webhook", "slack", "discord", "teams_workflow"]),
   emailTo: z.string().nullable(),
   webhookUrl: z.string().nullable(),
   enabled: z.boolean(),
+  signingSecretConfigured: z.boolean().default(false),
+  lastTestedAt: z.string().nullable().optional(),
+  lastTestStatus: z.string().nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string()
 });

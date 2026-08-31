@@ -37,6 +37,8 @@ import { registerIdentityRoutes } from "./routes/identity.js";
 import { registerHostMetricRoutes } from "./routes/hostMetrics.js";
 import { registerHostTerminalRoutes } from "./routes/hostTerminal.js";
 import { registerJobRoutes } from "./routes/jobs.js";
+import { registerNotificationRoutes } from "./routes/notifications.js";
+import { registerPrometheusMetricRoutes } from "./routes/prometheusMetrics.js";
 import { registerOutboundAgentRoutes } from "./routes/outboundAgents.js";
 import { registerRegistryRoutes } from "./routes/registries.js";
 import { registerRecoveryCenterRoutes } from "./routes/recoveryCenter.js";
@@ -53,6 +55,7 @@ import { sendApiError } from "./services/apiError.js";
 import { apiLogFields } from "./services/operationLogs.js";
 import { healthCheckRateLimit } from "./services/rateLimits.js";
 import { runtimeVersionMetadata } from "./services/version.js";
+import { recordApiRequest } from "./services/prometheusMetrics.js";
 
 export async function buildServer() {
   const app = Fastify({ logger: true, bodyLimit: 10 * 1024 * 1024, trustProxy: env.TRUST_PROXY, requestIdHeader: "x-request-id", genReqId: (req) => {
@@ -67,7 +70,9 @@ export async function buildServer() {
   });
   app.addHook("onResponse", async (request, reply) => {
     if (!request.raw.url?.startsWith("/api/")) return;
-    app.log.info(apiLogFields(request, reply, requestStartTimes.get(request) ?? Date.now()), "api.request");
+    const started = requestStartTimes.get(request) ?? Date.now();
+    recordApiRequest(reply.statusCode, Date.now() - started);
+    app.log.info(apiLogFields(request, reply, started), "api.request");
   });
 
   app.setErrorHandler((error, request, reply) => {
@@ -257,6 +262,8 @@ export async function buildServer() {
   await registerBackupScheduleRoutes(app);
   await registerRecoveryCenterRoutes(app);
   await registerAlertRoutes(app);
+  await registerNotificationRoutes(app);
+  await registerPrometheusMetricRoutes(app);
   await registerConfigRoutes(app);
   await registerFavoriteRoutes(app);
   await registerFileRoutes(app);

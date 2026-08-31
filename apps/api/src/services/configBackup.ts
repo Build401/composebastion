@@ -824,6 +824,7 @@ export async function exportConfigBackup(passphrase: string) {
       type: row.type,
       emailTo: row.email_to,
       webhookUrl: row.webhook_url,
+      signingSecret: decryptNullable(row.signing_secret_encrypted),
       enabled: row.enabled,
       config: row.config ?? {}
     })),
@@ -1096,8 +1097,8 @@ export async function importConfigBackup(
 
     for (const channel of payload.notificationChannels ?? []) {
       await client.query(
-        `INSERT INTO notification_channels (id, name, type, email_to, webhook_url, enabled, config)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        `INSERT INTO notification_channels (id, name, type, email_to, webhook_url, enabled, config, signing_secret_encrypted)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (id)
          DO UPDATE SET name = EXCLUDED.name,
                        type = EXCLUDED.type,
@@ -1105,8 +1106,9 @@ export async function importConfigBackup(
                        webhook_url = EXCLUDED.webhook_url,
                        enabled = EXCLUDED.enabled,
                        config = EXCLUDED.config,
+                       signing_secret_encrypted = EXCLUDED.signing_secret_encrypted,
                        updated_at = now()`,
-        [channel.id, channel.name, channel.type, channel.emailTo ?? null, channel.webhookUrl ?? null, channel.enabled ?? true, channel.config ?? {}]
+        [channel.id, channel.name, channel.type, channel.emailTo ?? null, channel.webhookUrl ?? null, channel.enabled ?? true, channel.config ?? {}, encryptNullable(channel.signingSecret)]
       );
       counts.notificationChannels += 1;
     }

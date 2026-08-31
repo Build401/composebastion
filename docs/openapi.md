@@ -127,6 +127,17 @@ Stable JSON endpoints are documented under `/api/v1/*`. Existing `/api/*` endpoi
 | POST | `/api/v1/alerts/silences` | operator | Create alert silence |
 | DELETE | `/api/v1/alerts/silences/{id}` | operator | Delete alert silence |
 | GET | `/api/v1/alerts/history` | viewer | List alert history events |
+| GET | `/api/v1/notification-channels` | operator or bearer | List durable notification channels |
+| POST | `/api/v1/notification-channels` | operator or bearer | Create an email, signed webhook, Slack, Discord, or Teams Workflow channel |
+| DELETE | `/api/v1/notification-channels/{id}` | operator or bearer | Retire a notification channel while retaining delivery evidence |
+| POST | `/api/v1/notification-channels/{id}/test` | operator or bearer | Send a provider-specific test delivery |
+| GET | `/api/v1/notification-subscriptions` | viewer or bearer | List product-event notification subscriptions |
+| POST | `/api/v1/notification-subscriptions` | operator or bearer | Create an event, severity, host, or tag-filtered subscription |
+| PUT | `/api/v1/notification-subscriptions/{id}` | operator or bearer | Replace a notification subscription |
+| DELETE | `/api/v1/notification-subscriptions/{id}` | operator or bearer | Delete a notification subscription |
+| GET | `/api/v1/notification-deliveries` | viewer or bearer | List redacted durable notification delivery history |
+| POST | `/api/v1/notification-deliveries/{id}/retry` | operator or bearer | Manually retry a failed notification delivery |
+| GET | `/api/v1/metrics` | admin or bearer | Export authenticated Prometheus manager metrics |
 | GET | `/api/v1/audit` | admin | List audit events |
 | GET | `/api/v1/self-update` | admin | Read ComposeBastion self-update status |
 | PUT | `/api/v1/self-update/config` | admin | Save ComposeBastion self-update settings |
@@ -178,4 +189,10 @@ Transport: WebSocket upgrade.
 - Production connections require WSS.
 - The first envelope must be hello with the long-lived cba_<agent-id>.<random-secret> credential.
 - Envelope types are hello, heartbeat, command, chunk, result, cancel, and resume.
+
+### GET /api/v1/metrics
+
+Auth: admin.
+Transport: Server-Sent Events (`text/event-stream`).
+- Returns Prometheus text exposition for API, workers, deployments, recovery, fleet, notifications, and outbound agents.
 

@@ -87,3 +87,70 @@ export async function markProductEventPublished(id: string, client?: PoolClient)
   );
   return result.rows[0] ? mapProductEvent(result.rows[0]) : null;
 }
+
+export async function bridgeOperationalProductEvents(limit = 200) {
+  const safeLimit = Math.max(1, Math.min(1000, limit));
+  const jobs = await query(
+    `INSERT INTO product_events (
+       id, event_type, severity, aggregate_type, aggregate_id, host_id,
+       actor_type, payload, deduplication_key, occurred_at
+     )
+     SELECT gen_random_uuid(),
+       CASE
+         WHEN source.type LIKE 'recovery.%' OR source.type LIKE 'backup.%'
+           OR source.type LIKE 'volume.backup' OR source.type LIKE 'hostPath.backup'
+           THEN 'recovery.operation.' || source.status
+         WHEN source.type LIKE 'host.%' THEN 'host.operation.' || source.status
+         WHEN source.type LIKE 'image.%' OR source.type LIKE 'container.update'
+           THEN 'update.operation.' || source.status
+         ELSE 'operation.' || source.status
+       END,
+       CASE WHEN source.status = 'failed' THEN 'error' ELSE 'info' END,
+       'operation_job', source.id::text, source.host_id, 'system',
+       jsonb_build_object('operationType', source.type, 'status', source.status, 'error', source.error),
+       'operation-job:' || source.id::text || ':' || source.status,
+       COALESCE(source.completed_at, source.updated_at)
+     FROM (
+       SELECT * FROM operation_jobs
+       WHERE status IN ('completed', 'failed', 'cancelled')
+       ORDER BY COALESCE(completed_at, updated_at), id
+       LIMIT $1
+     ) AS source
+     ON CONFLICT (deduplication_key) WHERE deduplication_key IS NOT NULL DO NOTHING`,
+    [safeLimit]
+  );
+  const alerts = await query(
+    `INSERT INTO product_events (
+       id, event_type, severity, aggregate_type, aggregate_id, host_id,
+       actor_type, payload, deduplication_key, occurred_at
+     )
+     SELECT gen_random_uuid(), 'alert.' || CASE WHEN source.state = 'ok' THEN 'recovered' ELSE 'triggered' END,
+       CASE WHEN source.state = 'error' THEN 'error' WHEN source.state = 'ok' THEN 'info' ELSE 'warning' END,
+       'alert_event', source.id::text, source.host_id, 'system',
+       jsonb_build_object('state', source.state, 'message', source.message, 'silenced', source.silenced),
+       'alert-event:' || source.id::text, source.created_at
+     FROM (
+       SELECT * FROM alert_events ORDER BY created_at, id LIMIT $1
+     ) AS source
+     ON CONFLICT (deduplication_key) WHERE deduplication_key IS NOT NULL DO NOTHING`,
+    [safeLimit]
+  );
+  const security = await query(
+    `INSERT INTO product_events (
+       id, event_type, severity, aggregate_type, aggregate_id, host_id,
+       actor_type, payload, deduplication_key, occurred_at
+     )
+     SELECT gen_random_uuid(), 'security.authentication.denied', 'warning',
+       'audit_event', source.id::text, source.host_id, 'system',
+       jsonb_build_object('action', source.action),
+       'security-audit:' || source.id::text, source.created_at
+     FROM (
+       SELECT * FROM audit_events
+       WHERE action IN ('auth.lockout', 'auth.login_failed', 'identity.oidc.denied')
+       ORDER BY created_at, id LIMIT $1
+     ) AS source
+     ON CONFLICT (deduplication_key) WHERE deduplication_key IS NOT NULL DO NOTHING`,
+    [safeLimit]
+  );
+  return (jobs.rowCount ?? 0) + (alerts.rowCount ?? 0) + (security.rowCount ?? 0);
+}

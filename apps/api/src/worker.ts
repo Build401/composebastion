@@ -84,6 +84,7 @@ import { createNonOverlappingTask } from "./services/nonOverlappingTask.js";
 import { APP_VERSION } from "./services/version.js";
 import { runRetentionCleanup } from "./services/retention.js";
 import { reconcileOutboundAgentStatuses } from "./services/outboundAgents.js";
+import { runNotificationDeliveries } from "./services/notifications.js";
 import { executeSafeDeploymentRun } from "./services/deploymentRuns.js";
 import {
   clearWorkerReadinessMarker,
@@ -564,6 +565,7 @@ async function main() {
   schedule("fleet-snapshots", 30_000, refreshFleetSnapshots);
   schedule("outbound-agent-status", 15_000, reconcileOutboundAgentStatuses);
   schedule("alert-checks", 30_000, runAlertChecks);
+  schedule("notification-deliveries", 15_000, () => runNotificationDeliveries(50));
   schedule("backup-schedules", 60_000, runDueBackupSchedules);
   schedule("recovery-schedules", 60_000, runDueRecoverySchedules);
   schedule("git-source-polling", 60_000, pollDueDeploymentSources);
