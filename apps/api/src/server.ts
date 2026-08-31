@@ -34,6 +34,7 @@ import { registerGithubRoutes } from "./routes/github.js";
 import { registerGitAutomationRoutes } from "./routes/gitAutomation.js";
 import { registerHostRoutes } from "./routes/hosts.js";
 import { registerIdentityRoutes } from "./routes/identity.js";
+import { registerIngressRoutes } from "./routes/ingress.js";
 import { registerHostMetricRoutes } from "./routes/hostMetrics.js";
 import { registerHostTerminalRoutes } from "./routes/hostTerminal.js";
 import { registerJobRoutes } from "./routes/jobs.js";
@@ -245,6 +246,7 @@ export async function buildServer() {
 
   await registerAuthRoutes(app);
   await registerIdentityRoutes(app);
+  await registerIngressRoutes(app);
   await registerAuditRoutes(app);
   await registerCapabilityRoutes(app);
   await registerHostRoutes(app);

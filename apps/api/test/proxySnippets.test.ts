@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parse as parseYaml } from "yaml";
 import { buildProxySnippets, mergeTraefikLabelsIntoCompose } from "../src/services/proxySnippets.js";
 
 describe("buildProxySnippets", () => {
@@ -21,9 +22,10 @@ describe("buildProxySnippets", () => {
     image: nginx:latest
 `;
     const merged = mergeTraefikLabelsIntoCompose(yaml, "app", ["traefik.enable=true", "traefik.http.routers.app.rule=Host(`demo.local`)"]);
-    expect(merged).toContain("labels:");
-    expect(merged).toContain('traefik.enable=true');
-    expect(merged).toContain("Host(`demo.local`)");
+    const parsed = parseYaml(merged) as any;
+    expect(parsed.services.app.labels["traefik.enable"]).toBe("true");
+    expect(parsed.services.app.labels["traefik.http.routers.app.rule"]).toBe("Host(`demo.local`)");
+    expect(parsed.services.app.networks).toHaveProperty("composebastion-ingress");
   });
 
   it("escapes labels before writing YAML double-quoted strings", () => {
@@ -32,6 +34,7 @@ describe("buildProxySnippets", () => {
     image: nginx:latest
 `;
     const merged = mergeTraefikLabelsIntoCompose(yaml, "app", ["traefik.http.middlewares.demo.headers.customrequestheaders.X-Test=quoted \"and\" slash \\"]);
-    expect(merged).toContain('quoted \\"and\\" slash \\\\"');
+    const parsed = parseYaml(merged) as any;
+    expect(parsed.services.app.labels["traefik.http.middlewares.demo.headers.customrequestheaders.X-Test"]).toBe('quoted "and" slash \\');
   });
 });

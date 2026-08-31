@@ -377,6 +377,14 @@ async function requestHostIds(request: FastifyRequest): Promise<string[]> {
     );
     return scoped(source.rows.map((row) => row.host_id));
   }
+  if (route.includes("/ingress/gateways/:id") && typeof params.id === "string") {
+    const gateway = await query<{ host_id: string }>("SELECT host_id FROM ingress_gateways WHERE id = $1", [params.id]);
+    return scoped(gateway.rows[0]?.host_id ? [gateway.rows[0].host_id] : []);
+  }
+  if (route.includes("/ingress/routes/:id") && typeof params.id === "string") {
+    const ingressRoute = await query<{ host_id: string }>("SELECT host_id FROM ingress_routes WHERE id = $1", [params.id]);
+    return scoped(ingressRoute.rows[0]?.host_id ? [ingressRoute.rows[0].host_id] : []);
+  }
   if (route.includes("/jobs/:id") && typeof params.id === "string") {
     const job = await query<{ host_id: string }>("SELECT host_id FROM operation_jobs WHERE id = $1", [params.id]);
     return scoped(job.rows[0]?.host_id ? [job.rows[0].host_id] : []);

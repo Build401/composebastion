@@ -42,6 +42,7 @@ describe("Safe Deploy planning", () => {
     emitProductEvent.mockResolvedValue(undefined);
     query.mockImplementation(async (sql: string) => {
       if (sql.includes("FROM compose_stacks AS stacks")) return { rows: [stack] };
+      if (sql.includes("FROM ingress_routes")) return { rows: [{ health_probe_url: "https://web.example.test/health" }] };
       if (sql.includes("FROM image_update_checks")) {
         return { rows: [{ image_reference: "nginx:latest", current_digest: "a".repeat(64) }] };
       }
@@ -97,6 +98,7 @@ describe("Safe Deploy planning", () => {
     expect(run.resolvedImages).toEqual({ web: `nginx@sha256:${"b".repeat(64)}` });
     expect(run.plan.previousImageOverrides).toEqual({ web: `nginx@sha256:${"a".repeat(64)}` });
     expect(run.policy).toMatchObject({ approvalMode: "manual", recoveryMode: "required" });
+    expect(run.healthGate).toMatchObject({ probeUrl: "https://web.example.test/health", validateTls: true });
     expect(String(clientQuery.mock.calls.find((call) => String(call[0]).includes("INSERT INTO deployment_runs"))?.[1]?.[10]))
       .toContain(`image: nginx@sha256:${"b".repeat(64)}`);
   });
@@ -108,6 +110,7 @@ describe("Safe Deploy planning", () => {
     };
     query.mockImplementation(async (sql: string) => {
       if (sql.includes("FROM compose_stacks AS stacks")) return { rows: [stateful] };
+      if (sql.includes("FROM ingress_routes")) return { rows: [] };
       if (sql.includes("FROM image_update_checks")) {
         return { rows: [{ image_reference: "postgres:16", current_digest: "a".repeat(64) }] };
       }

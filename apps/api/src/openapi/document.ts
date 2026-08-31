@@ -203,6 +203,11 @@ export const openApiRoutes: OpenApiPath[] = [
   { method: "get", path: "/api/v1/notification-deliveries", summary: "List redacted durable notification delivery history", tags: ["Notifications"], auth: "viewer", bearer: true, responseSchema: schemaRef("NotificationDeliveriesResponse") },
   { method: "post", path: "/api/v1/notification-deliveries/{id}/retry", summary: "Manually retry a failed notification delivery", tags: ["Notifications"], auth: "operator", bearer: true, responseSchema: schemaRef("OkResponse") },
   { method: "get", path: "/api/v1/metrics", summary: "Export authenticated Prometheus manager metrics", tags: ["Metrics"], auth: "admin", bearer: true, streaming: true, notes: ["Returns Prometheus text exposition for API, workers, deployments, recovery, fleet, notifications, and outbound agents."] },
+  { method: "get", path: "/api/v1/ingress/gateways", summary: "List authorized Traefik v3 gateways", tags: ["Ingress"], auth: "viewer", bearer: true, responseSchema: schemaRef("IngressGatewaysResponse") },
+  { method: "post", path: "/api/v1/ingress/gateways", summary: "Register Traefik or enqueue a managed Traefik v3 installation", tags: ["Ingress"], auth: "operator", bearer: true, requestSchema: schemaRef("IngressGatewayCreateRequest"), responseSchema: schemaRef("IngressGatewayMutationResponse"), successStatus: 201, conflict: true, conflictDescription: "The gateway name, managed project, or required host port conflicts", notes: ["Managed gateways use Let's Encrypt HTTP-01 and a restricted Docker socket proxy behind an exact-path API filter.", "Bearer requests must include Idempotency-Key when the managed installation enqueues work."] },
+  { method: "get", path: "/api/v1/ingress/routes", summary: "List authorized managed ingress routes and validation evidence", tags: ["Ingress"], auth: "viewer", bearer: true, responseSchema: schemaRef("IngressRoutesResponse") },
+  { method: "post", path: "/api/v1/ingress/routes", summary: "Validate, label, and enqueue a Traefik route deployment", tags: ["Ingress"], auth: "operator", bearer: true, requestSchema: schemaRef("IngressRouteCreateRequest"), responseSchema: schemaRef("IngressRouteMutationResponse"), successStatus: 201, conflict: true, conflictDescription: "Host, route, service, port, network, or user-owned label validation failed", notes: ["DNS mismatch is retained as a warning. ComposeBastion refuses to overwrite labels it does not own.", "The generated HTTP(S) URL becomes Safe Deploy's default optional health probe."] },
+  { method: "delete", path: "/api/v1/ingress/routes/{id}", summary: "Remove ComposeBastion-owned route labels and enqueue redeployment", tags: ["Ingress"], auth: "operator", bearer: true, responseSchema: schemaRef("IngressRouteMutationResponse"), notes: ["User labels are preserved. Bearer requests must include Idempotency-Key because this operation enqueues work."] },
   { method: "get", path: "/api/v1/audit", summary: "List audit events", tags: ["Audit"], auth: "admin", responseSchema: schemaRef("AuditEventsResponse") },
   { method: "get", path: "/api/v1/self-update", summary: "Read ComposeBastion self-update status", tags: ["System"], auth: "admin", responseSchema: schemaRef("SelfUpdateStatusResponse") },
   { method: "put", path: "/api/v1/self-update/config", summary: "Save ComposeBastion self-update settings", tags: ["System"], auth: "admin", responseSchema: schemaRef("SelfUpdateConfigResponse") },
@@ -1918,6 +1923,71 @@ const componentSchemas = {
     updatedAt: dateTimeSchema
   }),
   NotificationDeliveriesResponse: namedArrayResponse("deliveries", schemaRef("NotificationDelivery")),
+  IngressGatewayCreateRequest: object(["hostId", "name", "managementMode"], {
+    hostId: idSchema,
+    name: { type: "string", minLength: 1, maxLength: 120 },
+    managementMode: enumSchema(["existing", "managed"]),
+    networkName: { type: "string", default: "composebastion-ingress" },
+    httpPort: { type: "integer", minimum: 1, maximum: 65535, default: 80 },
+    httpsPort: { type: "integer", minimum: 1, maximum: 65535, default: 443 },
+    acmeEmail: { type: "string", format: "email", description: "Required when managementMode is managed." }
+  }),
+  IngressGateway: object(["id", "hostId", "name", "provider", "managementMode", "status", "composeStackId", "config", "createdAt", "updatedAt"], {
+    id: idSchema,
+    hostId: idSchema,
+    name: { type: "string" },
+    provider: { type: "string", const: "traefik_v3" },
+    managementMode: enumSchema(["existing", "managed"]),
+    status: enumSchema(["pending", "ready", "warning", "failed", "disabled"]),
+    composeStackId: idOrNullSchema,
+    config: recordSchema,
+    createdAt: dateTimeSchema,
+    updatedAt: dateTimeSchema
+  }),
+  IngressGatewaysResponse: namedArrayResponse("gateways", schemaRef("IngressGateway")),
+  IngressGatewayMutationResponse: object(["gateway", "job"], {
+    gateway: schemaRef("IngressGateway"),
+    job: { anyOf: [schemaRef("OperationJob"), { type: "null" }] }
+  }),
+  IngressValidationEvidence: object(["checkedAt", "blockers", "warnings", "checks"], {
+    checkedAt: dateTimeSchema,
+    blockers: arrayOf({ type: "string" }),
+    warnings: arrayOf({ type: "string" }),
+    checks: recordSchema
+  }),
+  IngressRouteCreateRequest: object(["gatewayId", "stackId", "serviceName", "domain", "targetPort"], {
+    gatewayId: idSchema,
+    stackId: idSchema,
+    serviceName: { type: "string", minLength: 1, maxLength: 120 },
+    domain: { type: "string", pattern: "^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$" },
+    path: { type: "string", pattern: "^/", default: "/" },
+    targetPort: { type: "integer", minimum: 1, maximum: 65535 },
+    tlsEnabled: { type: "boolean", default: true },
+    certificateResolver: { type: ["string", "null"], default: "letsencrypt" }
+  }),
+  IngressRoute: object(["id", "gatewayId", "hostId", "stackId", "serviceName", "domain", "path", "targetPort", "tlsEnabled", "certificateResolver", "healthProbeUrl", "managedLabelKeys", "status", "validationEvidence", "createdAt", "updatedAt"], {
+    id: idSchema,
+    gatewayId: idSchema,
+    hostId: idSchema,
+    stackId: idSchema,
+    serviceName: { type: "string" },
+    domain: { type: "string" },
+    path: { type: "string" },
+    targetPort: { type: "integer" },
+    tlsEnabled: { type: "boolean" },
+    certificateResolver: stringOrNullSchema,
+    healthProbeUrl: { anyOf: [{ type: "string", format: "uri" }, { type: "null" }] },
+    managedLabelKeys: arrayOf({ type: "string" }),
+    status: enumSchema(["pending", "active", "warning", "failed", "disabled"]),
+    validationEvidence: schemaRef("IngressValidationEvidence"),
+    createdAt: dateTimeSchema,
+    updatedAt: dateTimeSchema
+  }),
+  IngressRoutesResponse: namedArrayResponse("routes", schemaRef("IngressRoute")),
+  IngressRouteMutationResponse: object(["route", "job"], {
+    route: schemaRef("IngressRoute"),
+    job: { anyOf: [schemaRef("OperationJob"), { type: "null" }] }
+  }),
   AlertChannelTestEvent: object(["id", "channelId", "status", "error", "testedBy", "testedAt"], {
     id: idSchema,
     channelId: idSchema,

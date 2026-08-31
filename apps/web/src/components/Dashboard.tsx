@@ -80,6 +80,7 @@ const HostMetricsPanel = lazy(async () => ({ default: (await import("./panels/Ho
 const HostsPanel = lazy(async () => ({ default: (await import("./panels/HostsPanel.js")).HostsPanel }));
 const HostTerminalDrawer = lazy(async () => ({ default: (await import("./hosts/HostTerminalDrawer.js")).HostTerminalDrawer }));
 const ImagesPanel = lazy(async () => ({ default: (await import("./panels/ImagesPanel.js")).ImagesPanel }));
+const IngressPanel = lazy(async () => ({ default: (await import("./panels/IngressPanel.js")).IngressPanel }));
 const LearnPanel = lazy(async () => ({ default: (await import("./panels/LearnPanel.js")).LearnPanel }));
 const NetworksPanel = lazy(async () => ({ default: (await import("./panels/NetworksPanel.js")).NetworksPanel }));
 const OverviewPanel = lazy(async () => ({ default: (await import("./panels/OverviewPanel.js")).OverviewPanel }));
@@ -653,6 +654,7 @@ export function Dashboard({ user, theme, onToggleTheme, onLogout }: { user: Admi
                 {tab === "catalog" && <CatalogPanel hosts={hosts} refresh={refresh} runJob={runJob} />}
                 {tab === "deploy" && <GithubDeployPanel hosts={hosts} scopeHosts={scopedHosts} repositories={githubRepos} refresh={refresh} runJob={runJob} />}
                 {tab === "deployments" && <DeploymentsPanel stacks={stacks} runJob={runJob} />}
+                {tab === "ingress" && <IngressPanel hosts={hosts} stacks={stacks} canOperate={authorization.canOperate} />}
                 {tab === "access" && <AccessPanel hosts={hosts} />}
                 {tab === "agents" && <AgentsPanel canAdminister={authorization.canAdminister} />}
                 {tab === "updates" && <UpdatesPanel hosts={hosts} refresh={refresh} runJob={runJob} />}

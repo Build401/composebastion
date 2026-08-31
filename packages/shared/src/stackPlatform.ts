@@ -14,7 +14,8 @@ export const stackVersionSourceSchema = z.enum([
   "host_files",
   "rollback",
   "deploy",
-  "proxy_labels"
+  "proxy_labels",
+  "ingress"
 ]);
 
 export const composeStackProxySchema = z.object({

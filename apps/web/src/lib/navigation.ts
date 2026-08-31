@@ -37,6 +37,7 @@ export type Tab =
   | "catalog"
   | "deploy"
   | "deployments"
+  | "ingress"
   | "agents"
   | "files"
   | "compose"
@@ -75,6 +76,7 @@ export const tabs: Array<{ id: Tab; label: string; icon: typeof Box }> = [
   { id: "catalog", label: "Catalog", icon: Grid3x3 },
   { id: "deploy", label: "Deploy", icon: GitBranch },
   { id: "deployments", label: "Deployments", icon: ShieldCheck },
+  { id: "ingress", label: "Ingress", icon: Network },
   { id: "agents", label: "Agents", icon: RadioTower },
   { id: "files", label: "Files", icon: FileText },
   { id: "updates", label: "Updates", icon: RefreshCw },
@@ -110,6 +112,7 @@ export const hostlessTabs = new Set<Tab>([
   "learn",
   "updates",
   "deployments",
+  "ingress",
   "agents",
   "migrate",
   "recovery",
@@ -122,7 +125,7 @@ export const hostlessTabs = new Set<Tab>([
 
 export const navigationGroups: Array<{ title: string; items: Tab[] }> = [
   { title: "Docker", items: ["overview", "services", "containers", "images", "networks", "volumes", "hosts", "ssh", "host-metrics"] },
-  { title: "Deploy", items: ["deployments", "deploy", "catalog", "files"] },
+  { title: "Deploy", items: ["deployments", "deploy", "ingress", "catalog", "files"] },
   { title: "Recovery", items: ["recovery", "recovery-move", "recovery-schedules", "recovery-runs", "recovery-backups"] },
   { title: "System", items: ["agents", "access", "admin"] },
   { title: "Guide", items: ["learn"] }

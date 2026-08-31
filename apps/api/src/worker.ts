@@ -86,6 +86,7 @@ import { runRetentionCleanup } from "./services/retention.js";
 import { reconcileOutboundAgentStatuses } from "./services/outboundAgents.js";
 import { runNotificationDeliveries } from "./services/notifications.js";
 import { executeSafeDeploymentRun } from "./services/deploymentRuns.js";
+import { reconcileIngressDeployment } from "./services/ingress.js";
 import {
   clearWorkerReadinessMarker,
   publishWorkerReadinessMarker
@@ -302,6 +303,11 @@ async function processJobLane() {
           await updateJobProgress(job.id, buildJobProgress(action.type, "completed"), lease);
           const completed = await completeJob(job.id, result, lease);
           if (completed) {
+            if (action.type === "compose.deploy") {
+              await reconcileIngressDeployment(action.payload.stackId, true).catch((error) => {
+                console.error("worker.ingress.finalize", { jobId: job.id, error: safeErrorMessage(error) });
+              });
+            }
             console.info("worker.job", workerJobLogFields(job, "completed", jobStartedAtMs));
           } else {
             leaseLost = true;
@@ -330,6 +336,11 @@ async function processJobLane() {
         });
         const failed = await failJob(job.id, error, lease);
         if (failed) {
+          if (actionForFailure?.type === "compose.deploy" && typeof actionForFailure.payload.stackId === "string") {
+            await reconcileIngressDeployment(actionForFailure.payload.stackId, false, failureMessage).catch((finalizeError) => {
+              console.error("worker.ingress.finalize", { jobId: job.id, error: safeErrorMessage(finalizeError) });
+            });
+          }
           console.error("worker.job", workerJobLogFields(job, "failed", jobStartedAtMs, error));
         } else {
           leaseLost = true;

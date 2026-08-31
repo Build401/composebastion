@@ -16,6 +16,7 @@ import { z } from "zod";
 import type { PoolClient } from "pg";
 import { query, withTransaction } from "../db/pool.js";
 import { hostScopeSql } from "./authorization.js";
+import { activeIngressHealthProbe } from "./ingress.js";
 import { buildComposeImageLock } from "./composeImageLock.js";
 import { inspectServiceImagesFromCompose } from "./composeImages.js";
 import { executeDockerAction, runDocker } from "./docker.js";
@@ -249,7 +250,11 @@ export async function planDeploymentRun(
   }
 
   const policy = deploymentPolicySchema.parse(parsed.policy ?? {});
-  const healthGate = deploymentHealthGateSchema.parse(parsed.healthGate ?? {});
+  const routeProbeUrl = parsed.healthGate?.probeUrl ? null : await activeIngressHealthProbe(parsed.stackId);
+  const healthGate = deploymentHealthGateSchema.parse({
+    ...(routeProbeUrl ? { probeUrl: routeProbeUrl, validateTls: true } : {}),
+    ...(parsed.healthGate ?? {})
+  });
   const imagePlan = await resolveImagePlan(stack.host_id, stack.compose_yaml, stack.env ?? "");
   const imageLockYaml = buildComposeImageLock(imagePlan.imageOverrides);
   const stateful = stackHasPersistentData(stack.compose_yaml);
@@ -407,7 +412,8 @@ export async function planDeploymentRunFromAnalysis(
   const imageLockYaml = buildComposeImageLock(imageOverrides);
   const stateful = stackHasPersistentData(analysis.compose_yaml) || stackHasPersistentData(stack.compose_yaml);
   const policy = deploymentPolicySchema.parse({ approvalMode: "manual" });
-  const healthGate = deploymentHealthGateSchema.parse({});
+  const routeProbeUrl = await activeIngressHealthProbe(stack.id);
+  const healthGate = deploymentHealthGateSchema.parse(routeProbeUrl ? { probeUrl: routeProbeUrl, validateTls: true } : {});
   const runId = uuid();
 
   return withTransaction(async (client) => {

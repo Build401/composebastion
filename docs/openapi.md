@@ -138,6 +138,11 @@ Stable JSON endpoints are documented under `/api/v1/*`. Existing `/api/*` endpoi
 | GET | `/api/v1/notification-deliveries` | viewer or bearer | List redacted durable notification delivery history |
 | POST | `/api/v1/notification-deliveries/{id}/retry` | operator or bearer | Manually retry a failed notification delivery |
 | GET | `/api/v1/metrics` | admin or bearer | Export authenticated Prometheus manager metrics |
+| GET | `/api/v1/ingress/gateways` | viewer or bearer | List authorized Traefik v3 gateways |
+| POST | `/api/v1/ingress/gateways` | operator or bearer | Register Traefik or enqueue a managed Traefik v3 installation |
+| GET | `/api/v1/ingress/routes` | viewer or bearer | List authorized managed ingress routes and validation evidence |
+| POST | `/api/v1/ingress/routes` | operator or bearer | Validate, label, and enqueue a Traefik route deployment |
+| DELETE | `/api/v1/ingress/routes/{id}` | operator or bearer | Remove ComposeBastion-owned route labels and enqueue redeployment |
 | GET | `/api/v1/audit` | admin | List audit events |
 | GET | `/api/v1/self-update` | admin | Read ComposeBastion self-update status |
 | PUT | `/api/v1/self-update/config` | admin | Save ComposeBastion self-update settings |
