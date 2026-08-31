@@ -54,6 +54,12 @@ export const envSchema = z.object({
   SMTP_FROM: z.string().email().default("composebastion@example.com"),
   HOST_CHECK_INTERVAL_MS: z.coerce.number().int().min(10_000).default(60_000),
   INVENTORY_SYNC_INTERVAL_MS: z.coerce.number().int().min(60_000).default(300_000),
+  METRICS_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  JOB_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  WEBHOOK_DELIVERY_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  FLEET_HISTORY_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(7),
+  DEPLOYMENT_RUN_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(180),
+  AUDIT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(365),
   SECURE_COOKIES: z
     .string()
     .default("false")

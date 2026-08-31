@@ -82,7 +82,7 @@ function redactAuditSecretFields(value: unknown): unknown {
   );
 }
 
-function sanitizeAuditDetails(value: unknown): Record<string, unknown> {
+export function sanitizeAuditDetails(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   return redactAuditSecretFields(
     sanitizeGitRepositoryUrlFields(value)

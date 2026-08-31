@@ -1,6 +1,16 @@
 import { z } from "zod";
 import { parseReleaseVersion } from "./versions.js";
 export * from "./versions.js";
+export * from "./access.js";
+export * from "./capabilities.js";
+export * from "./deploymentAutomation.js";
+export * from "./deploymentRuns.js";
+export * from "./fleet.js";
+export * from "./ingress.js";
+export * from "./notifications.js";
+export * from "./outboundAgents.js";
+export * from "./platformPrimitives.js";
+export * from "./productEvents.js";
 import { normalizeSavedRegistryOrigin } from "./registry.js";
 export * from "./registry.js";
 import {

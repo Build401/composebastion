@@ -112,6 +112,24 @@ describe("HTTP security configuration", () => {
     expect(parseEnv(base).ALLOW_PRIVATE_WEBHOOK_URLS).toBe(false);
     expect(parseEnv({ ...base, ALLOW_PRIVATE_WEBHOOK_URLS: "true" }).ALLOW_PRIVATE_WEBHOOK_URLS).toBe(true);
   });
+
+  it("uses conservative configurable retention defaults", () => {
+    const parsed = parseEnv({ APP_SECRET: uniqueAppSecret });
+    expect(parsed.METRICS_RETENTION_DAYS).toBe(30);
+    expect(parsed.JOB_RETENTION_DAYS).toBe(30);
+    expect(parsed.WEBHOOK_DELIVERY_RETENTION_DAYS).toBe(30);
+    expect(parsed.FLEET_HISTORY_RETENTION_DAYS).toBe(7);
+    expect(parsed.DEPLOYMENT_RUN_RETENTION_DAYS).toBe(180);
+    expect(parsed.AUDIT_RETENTION_DAYS).toBe(365);
+    expect(parseEnv({
+      APP_SECRET: uniqueAppSecret,
+      FLEET_HISTORY_RETENTION_DAYS: "14",
+      AUDIT_RETENTION_DAYS: "730"
+    })).toMatchObject({
+      FLEET_HISTORY_RETENTION_DAYS: 14,
+      AUDIT_RETENTION_DAYS: 730
+    });
+  });
 });
 
 describe("isPrivateIp", () => {

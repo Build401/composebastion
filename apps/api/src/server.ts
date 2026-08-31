@@ -19,6 +19,7 @@ import { registerBackupScheduleRoutes } from "./routes/backupSchedules.js";
 import { registerAlertRoutes } from "./routes/alerts.js";
 import { registerAppRoutes } from "./routes/apps.js";
 import { registerCatalogRoutes } from "./routes/catalog.js";
+import { registerCapabilityRoutes } from "./routes/capabilities.js";
 import { registerComposeRoutes } from "./routes/compose.js";
 import { registerImageIntelligenceRoutes } from "./routes/imageIntelligence.js";
 import { registerConfigRoutes } from "./routes/config.js";
@@ -222,6 +223,7 @@ export async function buildServer() {
 
   await registerAuthRoutes(app);
   await registerAuditRoutes(app);
+  await registerCapabilityRoutes(app);
   await registerHostRoutes(app);
   await registerHostTerminalRoutes(app);
   await registerAppRoutes(app);

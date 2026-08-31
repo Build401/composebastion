@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 import { afterEach, describe, expect, it } from "vitest";
 import { env } from "../../src/config/env.js";
@@ -41,5 +41,66 @@ describe.skipIf(!integrationEnabled)("migration bootstrap concurrency", () => {
       .sort();
     expect(applied.rows.map((row) => row.version)).toEqual(expectedVersions);
     await expect(runnerPools[1]!.query("SELECT 1 FROM worker_instances LIMIT 1")).resolves.toBeDefined();
+  });
+
+  it("upgrades a populated 1.2.1 schema through every reserved 1.3 migration", async () => {
+    schema = `migration_upgrade_${randomUUID().replaceAll("-", "")}`;
+    await pool.query(`CREATE SCHEMA ${schema}`);
+    const upgradePool = new Pool({ connectionString: env.DATABASE_URL, options: `-c search_path=${schema}`, max: 1 });
+    runnerPools = [upgradePool];
+    const client = await upgradePool.connect();
+    try {
+      await client.query(`CREATE TABLE schema_migrations (
+        version text PRIMARY KEY,
+        applied_at timestamptz NOT NULL DEFAULT now()
+      )`);
+      const legacyFiles = (await readdir(new URL("../../../../infra/postgres/", import.meta.url)))
+        .filter((file) => file.endsWith(".sql") && Number(file.slice(0, 3)) <= 38)
+        .sort();
+      for (const file of legacyFiles) {
+        await client.query("BEGIN");
+        try {
+          await client.query(await readFile(new URL(`../../../../infra/postgres/${file}`, import.meta.url), "utf8"));
+          await client.query("INSERT INTO schema_migrations (version) VALUES ($1)", [file]);
+          await client.query("COMMIT");
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      }
+      await client.query(
+        `INSERT INTO admin_users (id, email, password_hash, name, role, is_active)
+         VALUES ('00000000-0000-4000-8000-000000000001', 'owner@example.test', 'test-hash', 'Owner', 'owner', true)`
+      );
+      await client.query(
+        `INSERT INTO docker_hosts (id, name, hostname, username, connection_mode, tags)
+         VALUES ('00000000-0000-4000-8000-000000000002', 'Production-like host', 'docker.example.test', 'operator', 'ssh', ARRAY['production'])`
+      );
+    } finally {
+      client.release();
+    }
+
+    await runMigrations(upgradePool);
+
+    const tables = await upgradePool.query<{ tablename: string }>(
+      `SELECT tablename FROM pg_tables
+       WHERE schemaname = $1 AND tablename = ANY($2::text[])
+       ORDER BY tablename`,
+      [schema, [
+        "deployment_runs",
+        "service_accounts",
+        "git_webhook_deliveries",
+        "outbound_agents",
+        "fleet_host_snapshots",
+        "notification_deliveries",
+        "ingress_routes"
+      ]]
+    );
+    expect(tables.rows).toHaveLength(7);
+    const grants = await upgradePool.query<{ role: string; scope_type: string }>(
+      "SELECT role, scope_type FROM access_grants WHERE user_id = $1",
+      ["00000000-0000-4000-8000-000000000001"]
+    );
+    expect(grants.rows).toEqual([{ role: "owner", scope_type: "global" }]);
   });
 });

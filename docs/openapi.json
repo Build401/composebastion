@@ -158,6 +158,69 @@
           }
         }
       },
+      "Capability": {
+        "type": "object",
+        "required": [
+          "key",
+          "enabled",
+          "maturity",
+          "usageCount",
+          "usageTrackedLocally"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "safe_deploy",
+              "git_automation",
+              "outbound_agent",
+              "fleet",
+              "oidc",
+              "notifications",
+              "managed_ingress"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "maturity": {
+            "type": "string",
+            "enum": [
+              "beta",
+              "stable"
+            ]
+          },
+          "usageCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "usageTrackedLocally": {
+            "type": "boolean",
+            "const": true
+          }
+        }
+      },
+      "CapabilitiesResponse": {
+        "type": "object",
+        "required": [
+          "capabilities",
+          "telemetryEnabled"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Capability"
+            }
+          },
+          "telemetryEnabled": {
+            "type": "boolean",
+            "const": false
+          }
+        }
+      },
       "SetupStateResponse": {
         "type": "object",
         "required": [
@@ -8921,6 +8984,81 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedisHealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/capabilities": {
+      "get": {
+        "summary": "List locally enabled platform capabilities and local usage counts",
+        "tags": [
+          "Platform"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilitiesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }

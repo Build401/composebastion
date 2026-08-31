@@ -127,6 +127,7 @@ vi.mock("../src/services/remoteOperationProofCleanup.js", () => ({
   cleanupTerminalRemoteOperationProofs:
     workerMocks.cleanupTerminalRemoteOperationProofs
 }));
+vi.mock("../src/services/retention.js", () => ({ runRetentionCleanup: asyncNoop() }));
 vi.mock("../src/services/selfUpdate.js", () => ({
   confirmSelfUpdateHandoff: asyncNoop(),
   reconcileSelfUpdateHandoffs: workerMocks.reconcileSelfUpdateHandoffs,

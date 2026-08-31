@@ -76,6 +76,7 @@ import { runStackUpdatePolicies } from "./services/stackUpdatePolicies.js";
 import { safeErrorMessage, workerJobLogFields } from "./services/operationLogs.js";
 import { createNonOverlappingTask } from "./services/nonOverlappingTask.js";
 import { APP_VERSION } from "./services/version.js";
+import { runRetentionCleanup } from "./services/retention.js";
 import {
   clearWorkerReadinessMarker,
   publishWorkerReadinessMarker
@@ -548,8 +549,10 @@ async function main() {
   schedule("deployment-analysis-cleanup", 30 * 60_000, cleanupExpiredDeploymentAnalyses);
   schedule("temporary-residue-cleanup", 15 * 60_000, cleanupWorkerTemporaryResidue);
   schedule("worker-cleanup", 60 * 60_000, cleanupWorkerInstances);
+  schedule("retention-cleanup", 24 * 60 * 60_000, runRetentionCleanup);
   await runScheduled("session-cleanup-initial", deleteExpiredSessions);
   await runScheduled("deployment-analysis-cleanup-initial", cleanupExpiredDeploymentAnalyses);
+  await runScheduled("retention-cleanup-initial", runRetentionCleanup);
   await runScheduled("job-poll", processAvailableJobs);
 
   console.info(`ComposeBastion worker started for ${env.DATABASE_URL.replace(/:\/\/.*@/, "://***@")}`);

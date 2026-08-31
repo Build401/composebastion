@@ -9,6 +9,7 @@ Stable JSON endpoints are documented under `/api/v1/*`. Existing `/api/*` endpoi
 | GET | `/api/v1/health` | public | Basic API health check |
 | GET | `/api/v1/health/ready` | public | Composite readiness check |
 | GET | `/api/v1/health/redis` | public | Redis diagnostic health check |
+| GET | `/api/v1/capabilities` | viewer | List locally enabled platform capabilities and local usage counts |
 | GET | `/api/v1/auth/setup-state` | public | Read setup state |
 | POST | `/api/v1/auth/setup` | public | Create the first owner account |
 | POST | `/api/v1/auth/login` | public | Create a session cookie |

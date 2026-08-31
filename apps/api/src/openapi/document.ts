@@ -32,6 +32,7 @@ export const openApiRoutes: OpenApiPath[] = [
   { method: "get", path: "/api/v1/health", summary: "Basic API health check", tags: ["Health"], auth: "public", responseSchema: schemaRef("HealthResponse") },
   { method: "get", path: "/api/v1/health/ready", summary: "Composite readiness check", tags: ["Health"], auth: "public", responseSchema: schemaRef("ReadinessResponse"), additionalResponses: { "503": { description: "Database or worker readiness check failed", schema: schemaRef("ReadinessResponse") } } },
   { method: "get", path: "/api/v1/health/redis", summary: "Redis diagnostic health check", tags: ["Health"], auth: "public", responseSchema: schemaRef("RedisHealthResponse"), additionalResponses: { "503": { description: "Redis is not configured or unavailable", schema: schemaRef("RedisHealthResponse") } } },
+  { method: "get", path: "/api/v1/capabilities", summary: "List locally enabled platform capabilities and local usage counts", tags: ["Platform"], auth: "viewer", responseSchema: schemaRef("CapabilitiesResponse"), notes: ["All 1.3 beta capabilities are enabled. Usage counts remain inside the installation and telemetry is disabled."] },
   { method: "get", path: "/api/v1/auth/setup-state", summary: "Read setup state", tags: ["Auth"], auth: "public", responseSchema: schemaRef("SetupStateResponse") },
   { method: "post", path: "/api/v1/auth/setup", summary: "Create the first owner account", tags: ["Auth"], auth: "public", responseSchema: schemaRef("UserResponse"), conflict: true, conflictDescription: "CONFLICT: initial setup is already complete" },
   { method: "post", path: "/api/v1/auth/login", summary: "Create a session cookie", tags: ["Auth"], auth: "public", responseSchema: schemaRef("UserResponse") },
@@ -710,6 +711,17 @@ const componentSchemas = {
     ok: { type: "boolean" },
     configured: { type: "boolean" },
     error: stringOrNullSchema
+  }),
+  Capability: object(["key", "enabled", "maturity", "usageCount", "usageTrackedLocally"], {
+    key: enumSchema(["safe_deploy", "git_automation", "outbound_agent", "fleet", "oidc", "notifications", "managed_ingress"]),
+    enabled: { type: "boolean" },
+    maturity: enumSchema(["beta", "stable"]),
+    usageCount: { type: "integer", minimum: 0 },
+    usageTrackedLocally: { type: "boolean", const: true }
+  }),
+  CapabilitiesResponse: object(["capabilities", "telemetryEnabled"], {
+    capabilities: arrayOf(schemaRef("Capability")),
+    telemetryEnabled: { type: "boolean", const: false }
   }),
   SetupStateResponse: object(["needsSetup"], { needsSetup: { type: "boolean" } }),
   AdminUser: object(["id", "email", "role", "isActive", "createdAt"], {
