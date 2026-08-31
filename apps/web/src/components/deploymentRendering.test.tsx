@@ -34,8 +34,6 @@ function render(host: DockerHost) {
     <ConfirmProvider>
       <GithubDeployPanel
         hosts={[host]}
-        scopeHosts={[host]}
-        repositories={[]}
         refresh={refresh}
         runJob={runJob}
       />

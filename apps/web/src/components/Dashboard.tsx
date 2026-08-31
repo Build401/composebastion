@@ -8,7 +8,6 @@ import type {
   DockerApp,
   DockerHost,
   FavoriteImage,
-  GithubRepository,
   OperationJob,
   RecoveryReadiness,
   ResourceSnapshot
@@ -104,7 +103,6 @@ export function Dashboard({ user, theme, onToggleTheme, onLogout }: { user: Admi
   const [backups, setBackups] = useState<Backup[]>([]);
   const [jobs, setJobs] = useState<OperationJob[]>([]);
   const [favoriteImages, setFavoriteImages] = useState<FavoriteImage[]>([]);
-  const [githubRepos, setGithubRepos] = useState<GithubRepository[]>([]);
   const [apps, setApps] = useState<DockerApp[]>([]);
   const [readiness, setReadiness] = useState<RecoveryReadiness[]>([]);
   const hostIds = useMemo(() => hosts.map((host) => host.id), [hosts]);
@@ -151,14 +149,11 @@ export function Dashboard({ user, theme, onToggleTheme, onLogout }: { user: Admi
     try {
       // Each section degrades independently: one failing endpoint (or one
       // unreachable host) must not blank the rest of the dashboard.
-      const [hostResult, backupResult, jobResult, favoriteResult, githubResult, appResult, readinessResult] = await Promise.allSettled([
+      const [hostResult, backupResult, jobResult, favoriteResult, appResult, readinessResult] = await Promise.allSettled([
         api<{ hosts: DockerHost[] }>("/api/hosts"),
         api<{ backups?: Backup[] }>("/api/backups"),
         api<{ jobs?: OperationJob[] }>("/api/jobs?limit=80"),
         api<{ images?: FavoriteImage[] }>("/api/favorite-images"),
-        authorization.canOperate
-          ? api<{ repositories?: GithubRepository[] }>("/api/github/repos")
-          : Promise.resolve({ repositories: [] }),
         api<{ apps?: DockerApp[] }>("/api/apps"),
         api<{ readiness?: RecoveryReadiness[] }>("/api/recovery/readiness")
       ]);
@@ -173,7 +168,6 @@ export function Dashboard({ user, theme, onToggleTheme, onLogout }: { user: Admi
       if (backupResult.status === "fulfilled") setBackups(arrayOrEmpty(backupResult.value.backups));
       if (jobResult.status === "fulfilled") setJobs(arrayOrEmpty(jobResult.value.jobs));
       if (favoriteResult.status === "fulfilled") setFavoriteImages(arrayOrEmpty(favoriteResult.value.images));
-      if (githubResult.status === "fulfilled") setGithubRepos(arrayOrEmpty(githubResult.value.repositories));
       if (appResult.status === "fulfilled") setApps(arrayOrEmpty(appResult.value.apps));
       if (readinessResult.status === "fulfilled") setReadiness(arrayOrEmpty(readinessResult.value.readiness));
       const hostId = hostList.some((host) => host.id === selectedHostId) ? selectedHostId : hostList[0]?.id ?? null;
@@ -652,7 +646,7 @@ export function Dashboard({ user, theme, onToggleTheme, onLogout }: { user: Admi
                 {tab === "networks" && selectedHost && <NetworksPanel host={selectedHost} hosts={hosts} networks={resourcesByKind.network} onAction={hostAction} />}
                 {tab === "volumes" && selectedHost && <VolumesPanel host={selectedHost} hosts={hosts} volumes={resourcesByKind.volume} onAction={hostAction} runJob={runJob} />}
                 {tab === "catalog" && <CatalogPanel hosts={hosts} refresh={refresh} runJob={runJob} />}
-                {tab === "deploy" && <GithubDeployPanel hosts={hosts} scopeHosts={scopedHosts} repositories={githubRepos} refresh={refresh} runJob={runJob} />}
+                {tab === "deploy" && <GithubDeployPanel hosts={hosts} refresh={refresh} runJob={runJob} />}
                 {tab === "deployments" && <DeploymentsPanel stacks={stacks} runJob={runJob} />}
                 {tab === "ingress" && <IngressPanel hosts={hosts} stacks={stacks} canOperate={authorization.canOperate} />}
                 {tab === "access" && <AccessPanel hosts={hosts} />}

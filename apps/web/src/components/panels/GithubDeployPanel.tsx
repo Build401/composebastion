@@ -18,7 +18,6 @@ import type {
   DeploymentSource,
   DeploymentSourceType,
   DockerHost,
-  GithubRepository,
   OperationJob
 } from "@composebastion/shared";
 import { api, deleteJson, postJson, putJson } from "../../api.js";
@@ -68,14 +67,10 @@ function parseEnvironmentDefaults(value: string) {
 
 export function GithubDeployPanel({
   hosts,
-  repositories: _repositories,
-  scopeHosts: _scopeHosts,
   refresh,
   runJob
 }: {
   hosts: DockerHost[];
-  scopeHosts: DockerHost[];
-  repositories: GithubRepository[];
   refresh: () => Promise<void>;
   runJob: <T extends Jobish>(request: () => Promise<T>) => Promise<T>;
 }) {
