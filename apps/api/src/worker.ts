@@ -27,6 +27,12 @@ import {
   executeDeployment
 } from "./services/deployments.js";
 import { listHostIds } from "./services/hosts.js";
+import { refreshFleetSnapshots } from "./services/fleet.js";
+import {
+  finalizeGitPollingAnalysis,
+  finalizeGitWebhookAnalysis,
+  pollDueDeploymentSources
+} from "./services/gitAutomation.js";
 import {
   buildJobProgress,
   assertJobLeaseActive,
@@ -110,11 +116,8 @@ function primaryProgressStep(type: string) {
   return "run";
 }
 
-async function processAvailableJobs() {
-  if (processing || !acceptingJobs) return;
-  processing = true;
-  try {
-    while (acceptingJobs) {
+async function processJobLane() {
+  while (acceptingJobs) {
       const job = await claimNextJob(workerId);
       if (!job) break;
       const lease: JobLease = { workerId: job.workerId, attemptCount: job.attemptCount };
@@ -166,6 +169,9 @@ async function processAvailableJobs() {
             executionFence,
             { jobId: job.id, attemptCount: job.attemptCount }
           );
+          const automation = await finalizeGitWebhookAnalysis(action.payload.analysisId)
+            ?? await finalizeGitPollingAnalysis(action.payload.analysisId);
+          if (automation) result = { ...result, automation };
         } else if (action.type === "deploy.execute") {
           result = await executeDeployment(
             action.payload.analysisId,
@@ -334,7 +340,16 @@ async function processAvailableJobs() {
           console.warn("Worker discarded terminal state after losing its fenced lease", { jobId: job.id });
         }
       }
-    }
+  }
+}
+
+async function processAvailableJobs() {
+  if (processing || !acceptingJobs) return;
+  processing = true;
+  try {
+    await Promise.all(
+      Array.from({ length: env.WORKER_CONCURRENCY }, () => processJobLane())
+    );
   } finally {
     processing = false;
   }
@@ -545,9 +560,11 @@ async function main() {
   });
   schedule("host-checks", env.HOST_CHECK_INTERVAL_MS, enqueueHostChecks);
   schedule("inventory-syncs", env.INVENTORY_SYNC_INTERVAL_MS, enqueueInventorySyncs);
+  schedule("fleet-snapshots", 30_000, refreshFleetSnapshots);
   schedule("alert-checks", 30_000, runAlertChecks);
   schedule("backup-schedules", 60_000, runDueBackupSchedules);
   schedule("recovery-schedules", 60_000, runDueRecoverySchedules);
+  schedule("git-source-polling", 60_000, pollDueDeploymentSources);
   schedule("stack-update-policies", 30 * 60_000, runStackUpdatePolicies);
   schedule("session-cleanup", 60 * 60_000, deleteExpiredSessions);
   schedule("deployment-analysis-cleanup", 30 * 60_000, cleanupExpiredDeploymentAnalyses);
@@ -557,6 +574,7 @@ async function main() {
   await runScheduled("session-cleanup-initial", deleteExpiredSessions);
   await runScheduled("deployment-analysis-cleanup-initial", cleanupExpiredDeploymentAnalyses);
   await runScheduled("retention-cleanup-initial", runRetentionCleanup);
+  await runScheduled("fleet-snapshots-initial", refreshFleetSnapshots);
   await runScheduled("job-poll", processAvailableJobs);
 
   console.info(`ComposeBastion worker started for ${env.DATABASE_URL.replace(/:\/\/.*@/, "://***@")}`);

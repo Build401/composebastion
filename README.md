@@ -267,6 +267,7 @@ project discussion, questions, and updates.
 - [Opt-in container hardening](docs/container-hardening.md)
 - [API contract notes](docs/api-contracts.md)
 - [OpenAPI summary](docs/openapi.md)
+- [API and Git automation examples](docs/api-automation.md)
 
 ## Production Checklist
 

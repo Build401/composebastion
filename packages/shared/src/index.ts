@@ -713,7 +713,11 @@ export const dockerActionSchema = z.discriminatedUnion("type", [
     workingDir: hostPathSchema,
     composePath: composePathSchema,
     gitPullBeforeDeploy: z.boolean().optional(),
-    branch: z.string().min(1).max(255).optional()
+    branch: z.string().min(1).max(255).optional(),
+    imageOverrides: z.record(
+      z.string().trim().min(1).max(255),
+      z.string().trim().min(1).max(512)
+    ).optional()
   }),
   withHost("compose.writeDeployPath", {
     projectName: composeProjectNameSchema,
@@ -817,6 +821,9 @@ export const workerStatusSchema = z.object({
 export const auditEventSchema = z.object({
   id: idSchema,
   userId: idSchema.nullable(),
+  principalType: z.enum(["user", "service_account", "system"]).nullable().default(null),
+  principalId: idSchema.nullable().default(null),
+  serviceAccountId: idSchema.nullable().default(null),
   hostId: idSchema.nullable(),
   action: z.string(),
   targetKind: z.string().nullable(),
@@ -969,7 +976,8 @@ export const deploymentAnalysisCreateSchema = z.object({
   composePath: deploymentComposePathSchema.optional(),
   credentialUsername: z.string().max(255).optional(),
   credentialSecret: z.string().max(4096).optional(),
-  sourceId: idSchema.optional()
+  sourceId: idSchema.optional(),
+  requestedSourceRevision: z.string().trim().toLowerCase().regex(/^[0-9a-f]{40}([0-9a-f]{24})?$/).optional()
 }).superRefine((value, ctx) => {
   if (Boolean(value.credentialUsername) !== Boolean(value.credentialSecret)) {
     ctx.addIssue({
@@ -1017,7 +1025,13 @@ export const deploymentSourceCreateSchema = z.object({
   env: z.string().max(512 * 1024).optional(),
   defaultHostId: idSchema.optional(),
   credentialUsername: z.string().max(255).optional(),
-  credentialSecret: z.string().max(4096).optional()
+  credentialSecret: z.string().max(4096).optional(),
+  gitProvider: z.enum(["github", "gitlab", "gitea"]).optional(),
+  repositoryIdentity: z.string().trim().min(1).max(500).optional(),
+  refPattern: z.string().trim().min(1).max(255).optional(),
+  autoDeploy: z.boolean().default(false).optional(),
+  pollingIntervalSeconds: z.number().int().min(60).max(86_400).default(300).optional(),
+  webhookSecret: z.string().min(16).max(4096).optional()
 }).superRefine((value, ctx) => {
   if (Boolean(value.credentialUsername) !== Boolean(value.credentialSecret)) {
     ctx.addIssue({
@@ -1059,7 +1073,14 @@ export const deploymentSourceUpdateSchema = z.object({
     .optional(),
   credentialUsername: z.string().max(255).nullable().optional(),
   credentialSecret: z.string().max(4096).optional(),
-  clearCredential: z.boolean().default(false).optional()
+  clearCredential: z.boolean().default(false).optional(),
+  gitProvider: z.enum(["github", "gitlab", "gitea"]).nullable().optional(),
+  repositoryIdentity: z.string().trim().min(1).max(500).nullable().optional(),
+  refPattern: z.string().trim().min(1).max(255).nullable().optional(),
+  autoDeploy: z.boolean().optional(),
+  pollingIntervalSeconds: z.number().int().min(60).max(86_400).optional(),
+  webhookSecret: z.string().min(16).max(4096).optional(),
+  clearWebhookSecret: z.boolean().default(false).optional()
 });
 
 export const deploymentSourceSchema = z.object({
@@ -1075,6 +1096,13 @@ export const deploymentSourceSchema = z.object({
   targetHostIds: z.array(idSchema).default([]),
   safeEnvironment: z.record(z.string()).default({}),
   hasCredential: z.boolean(),
+  gitProvider: z.enum(["github", "gitlab", "gitea"]).nullable().default(null),
+  repositoryIdentity: z.string().nullable().default(null),
+  refPattern: z.string().nullable().default(null),
+  autoDeploy: z.boolean().default(false),
+  pollingIntervalSeconds: z.number().int().min(60).max(86_400).default(300),
+  hasWebhookSecret: z.boolean().default(false),
+  lastPolledAt: z.string().nullable().default(null),
   metadata: z.record(z.unknown()),
   lastDeployedAt: z.string().nullable(),
   createdAt: z.string(),

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { requireRole } from "../services/auth.js";
+import { bearerIdempotencyKey, requireRole } from "../services/auth.js";
 import { auditContextFromRequest, writeAuditEvent } from "../services/audit.js";
 import {
   approveDeploymentRun,
@@ -20,7 +20,7 @@ export async function registerDeploymentRunRoutes(app: FastifyInstance) {
 
   app.get("/api/deployment-runs", {
     preHandler: viewer,
-    config: { rateLimit: authenticatedReadRateLimit }
+    config: { rateLimit: authenticatedReadRateLimit, allowBearerAuth: true }
   }, async (request) => {
     const { limit } = listQuerySchema.parse(request.query);
     return { runs: await listDeploymentRuns(limit) };
@@ -28,7 +28,7 @@ export async function registerDeploymentRunRoutes(app: FastifyInstance) {
 
   app.get("/api/deployment-runs/:id", {
     preHandler: viewer,
-    config: { rateLimit: authenticatedReadRateLimit }
+    config: { rateLimit: authenticatedReadRateLimit, allowBearerAuth: true }
   }, async (request, reply) => {
     const { id } = idParamsSchema.parse(request.params);
     const detail = await getDeploymentRun(id);
@@ -41,12 +41,20 @@ export async function registerDeploymentRunRoutes(app: FastifyInstance) {
 
   app.post("/api/deployment-runs", {
     preHandler: operator,
-    config: { rateLimit: sensitiveMutationRateLimit }
+    config: { rateLimit: sensitiveMutationRateLimit, allowBearerAuth: true }
   }, async (request, reply) => {
-    const principalId = request.user!.id;
-    const run = await planDeploymentRun(request.body, principalId, async (client, planned) => {
+    const idempotencyKey = bearerIdempotencyKey(request, reply);
+    if (reply.sent) return;
+    const principal = request.authPrincipal!;
+    const body = idempotencyKey
+      ? { ...(request.body as Record<string, unknown>), idempotencyKey }
+      : request.body;
+    const run = await planDeploymentRun(body, principal, async (client, planned) => {
       await writeAuditEvent({
-        userId: principalId,
+        userId: principal.type === "user" ? principal.id : null,
+        principalType: principal.type,
+        principalId: principal.id,
+        serviceAccountId: principal.type === "service_account" ? principal.id : null,
         hostId: planned.hostId,
         action: "deployment_run.plan",
         targetKind: "deployment_run",
@@ -61,13 +69,18 @@ export async function registerDeploymentRunRoutes(app: FastifyInstance) {
 
   app.post("/api/deployment-runs/:id/approve", {
     preHandler: operator,
-    config: { rateLimit: sensitiveMutationRateLimit }
+    config: { rateLimit: sensitiveMutationRateLimit, allowBearerAuth: true }
   }, async (request, reply) => {
     const { id } = idParamsSchema.parse(request.params);
-    const principalId = request.user!.id;
-    const result = await approveDeploymentRun(id, principalId, async (client, run) => {
+    bearerIdempotencyKey(request, reply);
+    if (reply.sent) return;
+    const principal = request.authPrincipal!;
+    const result = await approveDeploymentRun(id, principal, async (client, run) => {
       await writeAuditEvent({
-        userId: principalId,
+        userId: principal.type === "user" ? principal.id : null,
+        principalType: principal.type,
+        principalId: principal.id,
+        serviceAccountId: principal.type === "service_account" ? principal.id : null,
         hostId: run.hostId,
         action: "deployment_run.approve",
         targetKind: "deployment_run",
@@ -81,13 +94,16 @@ export async function registerDeploymentRunRoutes(app: FastifyInstance) {
 
   app.post("/api/deployment-runs/:id/cancel", {
     preHandler: operator,
-    config: { rateLimit: sensitiveMutationRateLimit }
+    config: { rateLimit: sensitiveMutationRateLimit, allowBearerAuth: true }
   }, async (request) => {
     const { id } = idParamsSchema.parse(request.params);
-    const principalId = request.user!.id;
-    const run = await cancelDeploymentRun(id, principalId, async (client, cancelled) => {
+    const principal = request.authPrincipal!;
+    const run = await cancelDeploymentRun(id, principal, async (client, cancelled) => {
       await writeAuditEvent({
-        userId: principalId,
+        userId: principal.type === "user" ? principal.id : null,
+        principalType: principal.type,
+        principalId: principal.id,
+        serviceAccountId: principal.type === "service_account" ? principal.id : null,
         hostId: cancelled.hostId,
         action: "deployment_run.cancel",
         targetKind: "deployment_run",

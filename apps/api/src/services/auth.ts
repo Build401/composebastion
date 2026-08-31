@@ -2,13 +2,14 @@ import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { v4 as uuid } from "uuid";
-import type { AdminUser } from "@composebastion/shared";
+import type { AdminUser, AuthPrincipal } from "@composebastion/shared";
 import type { PoolClient } from "pg";
 import { env } from "../config/env.js";
 import { query, withTransaction } from "../db/pool.js";
 import { sendApiError } from "./apiError.js";
 import { seedDemoWorkspace } from "./demo.js";
 import { mapAdmin } from "./mappers.js";
+import { authenticateApiToken } from "./serviceAccounts.js";
 
 const SESSION_COOKIE = "cb_session";
 const SESSION_DAYS = 7;
@@ -300,20 +301,62 @@ export async function touchLastLogin(userId: string) {
 }
 
 export async function requireAuth(request: FastifyRequest, reply: FastifyReply) {
+  const authorization = request.headers.authorization;
+  if (authorization?.startsWith("Bearer ")) {
+    if (!request.routeOptions.config.allowBearerAuth) {
+      sendApiError(reply, 403, "FORBIDDEN", "API tokens cannot call this endpoint");
+      return;
+    }
+    const authenticated = await authenticateApiToken(authorization.slice("Bearer ".length));
+    if (!authenticated) {
+      sendApiError(reply, 401, "AUTH_REQUIRED", "Invalid or expired API token");
+      return;
+    }
+    request.user = authenticated.user;
+    request.authPrincipal = authenticated.principal;
+    request.authMethod = "bearer";
+    request.apiTokenId = authenticated.token.id;
+    return;
+  }
   const user = await readSession(request);
   if (!user) {
     sendApiError(reply, 401, "AUTH_REQUIRED", "Authentication required");
     return;
   }
   request.user = user;
+  request.authPrincipal = {
+    id: user.id,
+    type: "user",
+    displayName: user.name ?? user.username ?? user.email,
+    maximumRole: user.role,
+    grants: [{
+      id: user.id,
+      role: user.role,
+      scopeType: "global",
+      scopeId: null
+    }]
+  } satisfies AuthPrincipal;
+  request.authMethod = "session";
 }
 
 export function requireRole(roles: AdminUser["role"][]) {
   return async (request: FastifyRequest, reply: FastifyReply) => {
     await requireAuth(request, reply);
     if (reply.sent) return;
-    if (!request.user || !roles.includes(request.user.role)) {
+    const bearerHasGlobalGrant = request.authMethod !== "bearer"
+      || request.authPrincipal?.grants.some((grant) => grant.scopeType === "global") === true;
+    if (!request.user || !bearerHasGlobalGrant || !roles.includes(request.user.role)) {
       sendApiError(reply, 403, "FORBIDDEN", "Insufficient permissions");
     }
   };
+}
+
+export function bearerIdempotencyKey(request: FastifyRequest, reply: FastifyReply) {
+  if (request.authMethod !== "bearer") return null;
+  const value = request.headers["idempotency-key"];
+  if (typeof value !== "string" || !value.trim() || value.trim().length > 255) {
+    sendApiError(reply, 400, "VALIDATION_FAILED", "Bearer-authenticated work requests require an Idempotency-Key header");
+    return undefined;
+  }
+  return value.trim();
 }

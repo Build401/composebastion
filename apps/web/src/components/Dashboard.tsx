@@ -68,6 +68,7 @@ const recoverySectionTabs: Record<RecoverySection, keyof typeof recoveryTabDefau
 };
 
 const AdminPanel = lazy(async () => ({ default: (await import("./panels/AdminPanel.js")).AdminPanel }));
+const AccessPanel = lazy(async () => ({ default: (await import("./panels/AccessPanel.js")).AccessPanel }));
 const CatalogPanel = lazy(async () => ({ default: (await import("./panels/CatalogPanel.js")).CatalogPanel }));
 const ContainersPanel = lazy(async () => ({ default: (await import("./panels/ContainersPanel.js")).ContainersPanel }));
 const GithubDeployPanel = lazy(async () => ({ default: (await import("./panels/GithubDeployPanel.js")).GithubDeployPanel }));
@@ -174,7 +175,10 @@ export function Dashboard({ user, theme, onToggleTheme, onLogout }: { user: Admi
       if (appResult.status === "fulfilled") setApps(arrayOrEmpty(appResult.value.apps));
       if (readinessResult.status === "fulfilled") setReadiness(arrayOrEmpty(readinessResult.value.readiness));
       const hostId = hostList.some((host) => host.id === selectedHostId) ? selectedHostId : hostList[0]?.id ?? null;
-      const hostIds = getScopedHostIds(hostList, hostId, hostScope, customHostIds);
+      // Detailed inventory is loaded for the selected host only. Fleet-wide
+      // health comes from the persisted /fleet/summary projection, keeping the
+      // dashboard request count constant as hosts are added.
+      const hostIds = hostId ? [hostId] : [];
       if (hostId) {
         if (selectedHostId !== hostId) setSelectedHostId(hostId);
         const [resourceResults, stackResults] = await Promise.all([
@@ -648,6 +652,7 @@ export function Dashboard({ user, theme, onToggleTheme, onLogout }: { user: Admi
                 {tab === "catalog" && <CatalogPanel hosts={hosts} refresh={refresh} runJob={runJob} />}
                 {tab === "deploy" && <GithubDeployPanel hosts={hosts} scopeHosts={scopedHosts} repositories={githubRepos} refresh={refresh} runJob={runJob} />}
                 {tab === "deployments" && <DeploymentsPanel stacks={stacks} runJob={runJob} />}
+                {tab === "access" && <AccessPanel />}
                 {tab === "updates" && <UpdatesPanel hosts={hosts} refresh={refresh} runJob={runJob} />}
                 {tab === "files" && selectedHost && (
                   <HostFilesPanel

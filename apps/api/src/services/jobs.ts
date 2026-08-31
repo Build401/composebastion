@@ -1474,8 +1474,25 @@ export async function claimNextJob(workerId: string): Promise<ClaimedOperationJo
   const result = await query(
     `WITH next_job AS (
        SELECT id
-       FROM operation_jobs
-       WHERE status = 'queued'
+       FROM operation_jobs AS candidate
+       WHERE candidate.status = 'queued'
+         AND (
+           (
+             candidate.type = 'system.self_update'
+             AND NOT EXISTS (
+               SELECT 1 FROM operation_jobs AS active
+               WHERE active.status = 'running'
+             )
+           )
+           OR (
+             candidate.type <> 'system.self_update'
+             AND NOT EXISTS (
+               SELECT 1 FROM operation_jobs AS self_update
+               WHERE self_update.type = 'system.self_update'
+                 AND self_update.status IN ('queued', 'running')
+             )
+           )
+         )
        ORDER BY created_at ASC
        FOR UPDATE SKIP LOCKED
        LIMIT 1

@@ -6,6 +6,7 @@ import { useAsyncAction } from "../../hooks/useAsyncAction.js";
 import { useAuthorization } from "../AuthorizationContext.js";
 import { useConfirm } from "../ConfirmProvider.js";
 import { ButtonRow, EmptyState, InlineStatus, Panel, ProgressSteps, StatusPill, type ProgressStep } from "../ui/primitives.js";
+import { GitAutomationPanel } from "./GitAutomationPanel.js";
 
 type DeploymentRunTransition = {
   id: string;
@@ -146,6 +147,8 @@ export function DeploymentsPanel({
         </div>
         {action.error && <div className="notice error" role="alert">{action.error}</div>}
       </Panel>
+
+      {authorization.canOperate && <GitAutomationPanel />}
 
       {runs.length === 0 ? (
         <Panel title="Deployment history">

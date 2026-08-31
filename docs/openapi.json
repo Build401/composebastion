@@ -16,6 +16,12 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "cb_session"
+      },
+      "bearerToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "cbt_<token-id>.<random-secret>",
+        "description": "Service-account API token. It cannot authenticate browser sessions or session-management endpoints."
       }
     },
     "schemas": {
@@ -218,6 +224,377 @@
           "telemetryEnabled": {
             "type": "boolean",
             "const": false
+          }
+        }
+      },
+      "AccessGrantInput": {
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "operator",
+              "viewer"
+            ]
+          },
+          "scopeType": {
+            "type": "string",
+            "enum": [
+              "global",
+              "host",
+              "host_tag"
+            ]
+          },
+          "scopeId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "AccessGrant": {
+        "type": "object",
+        "required": [
+          "id",
+          "principalType",
+          "principalId",
+          "role",
+          "scopeType",
+          "scopeId",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "principalType": {
+            "type": "string",
+            "enum": [
+              "user",
+              "service_account"
+            ]
+          },
+          "principalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "operator",
+              "viewer"
+            ]
+          },
+          "scopeType": {
+            "type": "string",
+            "enum": [
+              "global",
+              "host",
+              "host_tag"
+            ]
+          },
+          "scopeId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ServiceAccount": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "maximumRole",
+          "active",
+          "grants",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maximumRole": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "operator",
+              "viewer"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessGrant"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ServiceAccountCreateRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "maximumRole",
+          "grants"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maximumRole": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "operator",
+              "viewer"
+            ]
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessGrantInput"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        }
+      },
+      "ServiceAccountUpdateRequest": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maximumRole": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "operator",
+              "viewer"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessGrantInput"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        }
+      },
+      "ServiceAccountResponse": {
+        "type": "object",
+        "required": [
+          "serviceAccount"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "serviceAccount": {
+            "$ref": "#/components/schemas/ServiceAccount"
+          }
+        }
+      },
+      "ServiceAccountsResponse": {
+        "type": "object",
+        "required": [
+          "serviceAccounts"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "serviceAccounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceAccount"
+            }
+          }
+        }
+      },
+      "ApiTokenSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "tokenId",
+          "serviceAccountId",
+          "name",
+          "expiresAt",
+          "lastUsedAt",
+          "revokedAt",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tokenId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 64
+          },
+          "serviceAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiTokenCreateRequest": {
+        "type": "object",
+        "required": [
+          "serviceAccountId",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "serviceAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "expiresInDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365,
+            "default": 90
+          }
+        }
+      },
+      "ApiTokenResponse": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "$ref": "#/components/schemas/ApiTokenSummary"
+          }
+        }
+      },
+      "ApiTokensResponse": {
+        "type": "object",
+        "required": [
+          "tokens"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tokens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiTokenSummary"
+            }
+          }
+        }
+      },
+      "ApiTokenCreatedResponse": {
+        "type": "object",
+        "required": [
+          "token",
+          "secret"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "$ref": "#/components/schemas/ApiTokenSummary"
+          },
+          "secret": {
+            "type": "string",
+            "pattern": "^cbt_[A-Za-z0-9_-]{8,64}\\.[A-Za-z0-9_-]{32,128}$",
+            "readOnly": true,
+            "description": "Shown once. ComposeBastion persists only the SHA-256 hash of the random secret."
           }
         }
       },
@@ -2383,6 +2760,14 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 255
+                  },
+                  "imageOverrides": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "ComposeBastion-owned service-to-digest image lock written as an override file without changing source Compose."
                   }
                 }
               }
@@ -7630,6 +8015,13 @@
           "targetHostIds",
           "safeEnvironment",
           "hasCredential",
+          "gitProvider",
+          "repositoryIdentity",
+          "refPattern",
+          "autoDeploy",
+          "pollingIntervalSeconds",
+          "hasWebhookSecret",
+          "lastPolledAt",
           "metadata",
           "lastDeployedAt",
           "createdAt",
@@ -7702,6 +8094,50 @@
           },
           "hasCredential": {
             "type": "boolean"
+          },
+          "gitProvider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "github",
+                  "gitlab",
+                  "gitea"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repositoryIdentity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refPattern": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "autoDeploy": {
+            "type": "boolean"
+          },
+          "pollingIntervalSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "hasWebhookSecret": {
+            "type": "boolean"
+          },
+          "lastPolledAt": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "metadata": {
             "type": "object",
@@ -7994,6 +8430,11 @@
           "sourceId": {
             "type": "string",
             "format": "uuid"
+          },
+          "requestedSourceRevision": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{40}([0-9a-fA-F]{24})?$",
+            "description": "Exact webhook-supplied Git commit to fetch and check out for immutable planning."
           }
         }
       },
@@ -8082,6 +8523,50 @@
           },
           "clearCredential": {
             "type": "boolean"
+          },
+          "gitProvider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "github",
+                  "gitlab",
+                  "gitea"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repositoryIdentity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refPattern": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "autoDeploy": {
+            "type": "boolean"
+          },
+          "pollingIntervalSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "webhookSecret": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 4096,
+            "writeOnly": true
+          },
+          "clearWebhookSecret": {
+            "type": "boolean"
           }
         }
       },
@@ -8143,6 +8628,376 @@
             "type": "string",
             "writeOnly": true,
             "description": "Encrypted HTTPS Git token/password; not supported for Compose URLs."
+          },
+          "gitProvider": {
+            "type": "string",
+            "enum": [
+              "github",
+              "gitlab",
+              "gitea"
+            ]
+          },
+          "repositoryIdentity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "refPattern": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "autoDeploy": {
+            "type": "boolean",
+            "default": false
+          },
+          "pollingIntervalSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400,
+            "default": 300
+          },
+          "webhookSecret": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 4096,
+            "writeOnly": true
+          }
+        }
+      },
+      "GitWebhookDelivery": {
+        "type": "object",
+        "required": [
+          "id",
+          "sourceId",
+          "provider",
+          "deliveryId",
+          "commitSha",
+          "repository",
+          "ref",
+          "signatureValid",
+          "status",
+          "deploymentAnalysisId",
+          "deploymentRunId",
+          "operationJobId",
+          "error",
+          "receivedAt",
+          "completedAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "github",
+              "gitlab",
+              "gitea"
+            ]
+          },
+          "deliveryId": {
+            "type": "string"
+          },
+          "commitSha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "signatureValid": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "received",
+              "accepted",
+              "ignored",
+              "processed",
+              "failed"
+            ]
+          },
+          "deploymentAnalysisId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deploymentRunId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operationJobId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "GitWebhookDeliveriesResponse": {
+        "type": "object",
+        "required": [
+          "deliveries"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitWebhookDelivery"
+            }
+          }
+        }
+      },
+      "GitWebhookResponse": {
+        "type": "object",
+        "required": [
+          "delivery",
+          "duplicate"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "delivery": {
+            "$ref": "#/components/schemas/GitWebhookDelivery"
+          },
+          "duplicate": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FleetHostSummary": {
+        "type": "object",
+        "required": [
+          "hostId",
+          "name",
+          "tags",
+          "connectivity",
+          "agentStatus",
+          "versionCompatible",
+          "resources",
+          "healthyContainers",
+          "unhealthyContainers",
+          "healthyStacks",
+          "unhealthyStacks",
+          "imageUpdates",
+          "recoveryReady",
+          "activeAlerts",
+          "latestDeploymentState",
+          "observedAt",
+          "stale"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "hostId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "connectivity": {
+            "type": "string",
+            "enum": [
+              "online",
+              "stale",
+              "offline",
+              "unknown"
+            ]
+          },
+          "agentStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "connected",
+                  "reconnecting",
+                  "offline",
+                  "incompatible",
+                  "revoked"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "versionCompatible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resources": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "healthyContainers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unhealthyContainers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "healthyStacks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unhealthyStacks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "imageUpdates": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recoveryReady": {
+            "type": "boolean"
+          },
+          "activeAlerts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "latestDeploymentState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "planned",
+                  "awaiting_approval",
+                  "preparing",
+                  "deploying",
+                  "verifying",
+                  "succeeded",
+                  "rolling_back",
+                  "rolled_back",
+                  "failed",
+                  "rollback_failed",
+                  "cancelled"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stale": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FleetSummary": {
+        "type": "object",
+        "required": [
+          "generatedAt",
+          "hosts",
+          "totals"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetHostSummary"
+            }
+          },
+          "totals": {
+            "type": "object",
+            "required": [
+              "hosts",
+              "online",
+              "stale",
+              "offline",
+              "activeAlerts"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "hosts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "online": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "stale": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "offline": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "activeAlerts": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
           }
         }
       },
@@ -8992,7 +9847,10 @@
         "type": "object",
         "required": [
           "id",
+          "principalType",
+          "principalId",
           "userId",
+          "serviceAccountId",
           "hostId",
           "action",
           "targetKind",
@@ -9006,7 +9864,44 @@
             "type": "string",
             "format": "uuid"
           },
+          "principalType": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "user",
+                  "service_account",
+                  "system"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "principalId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "userId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "serviceAccountId": {
             "anyOf": [
               {
                 "type": "string",
@@ -9340,6 +10235,9 @@
         "security": [
           {
             "cookieSession": []
+          },
+          {
+            "bearerToken": []
           }
         ],
         "responses": {
@@ -14375,6 +15273,9 @@
         "security": [
           {
             "cookieSession": []
+          },
+          {
+            "bearerToken": []
           }
         ],
         "responses": {
@@ -14448,6 +15349,9 @@
         "security": [
           {
             "cookieSession": []
+          },
+          {
+            "bearerToken": []
           }
         ],
         "requestBody": {
@@ -14543,6 +15447,9 @@
         "security": [
           {
             "cookieSession": []
+          },
+          {
+            "bearerToken": []
           }
         ],
         "responses": {
@@ -14618,6 +15525,9 @@
         "security": [
           {
             "cookieSession": []
+          },
+          {
+            "bearerToken": []
           }
         ],
         "responses": {
@@ -14703,6 +15613,9 @@
         "security": [
           {
             "cookieSession": []
+          },
+          {
+            "bearerToken": []
           }
         ],
         "responses": {
@@ -14778,6 +15691,9 @@
         "security": [
           {
             "cookieSession": []
+          },
+          {
+            "bearerToken": []
           }
         ],
         "responses": {
@@ -14851,6 +15767,9 @@
         "security": [
           {
             "cookieSession": []
+          },
+          {
+            "bearerToken": []
           }
         ],
         "requestBody": {
@@ -14936,6 +15855,9 @@
         "security": [
           {
             "cookieSession": []
+          },
+          {
+            "bearerToken": []
           }
         ],
         "responses": {
@@ -15002,13 +15924,16 @@
         }
       },
       "put": {
-        "summary": "Update safe defaults or credentials for a deployment source",
+        "summary": "Update safe defaults, signed Git automation, or credentials for a deployment source",
         "tags": [
           "Deploy"
         ],
         "security": [
           {
             "cookieSession": []
+          },
+          {
+            "bearerToken": []
           }
         ],
         "requestBody": {
@@ -15092,6 +16017,9 @@
         "security": [
           {
             "cookieSession": []
+          },
+          {
+            "bearerToken": []
           }
         ],
         "responses": {
@@ -15101,6 +16029,803 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deployment-sources/{sourceId}/webhook-deliveries": {
+      "get": {
+        "summary": "List signed Git delivery history",
+        "tags": [
+          "Git Automation"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitWebhookDeliveriesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/deployments/{sourceId}": {
+      "post": {
+        "summary": "Receive a signed GitHub, GitLab, or Gitea push",
+        "tags": [
+          "Git Automation"
+        ],
+        "security": [],
+        "responses": {
+          "202": {
+            "description": "Accepted for asynchronous processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitWebhookResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-accounts": {
+      "get": {
+        "summary": "List service accounts and exact grants",
+        "tags": [
+          "Access"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccountsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a service account",
+        "tags": [
+          "Access"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceAccountCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-accounts/{id}": {
+      "get": {
+        "summary": "Read one service account",
+        "tags": [
+          "Access"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update or disable a service account",
+        "tags": [
+          "Access"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceAccountUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/api-tokens": {
+      "get": {
+        "summary": "List API token summaries",
+        "tags": [
+          "Access"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiTokensResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a one-time API token secret",
+        "tags": [
+          "Access"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiTokenCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiTokenCreatedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/api-tokens/{id}": {
+      "delete": {
+        "summary": "Immediately revoke an API token",
+        "tags": [
+          "Access"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiTokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fleet/summary": {
+      "get": {
+        "summary": "Read the persisted fleet health projection",
+        "tags": [
+          "Fleet"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetSummary"
                 }
               }
             }

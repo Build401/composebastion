@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { get as httpGet } from "node:http";
+import { get as httpsGet } from "node:https";
 import { parse as parseYaml } from "yaml";
 import { v4 as uuid } from "uuid";
 import {
@@ -24,6 +26,8 @@ import {
 import { fetchRegistryManifestDigests, parseImageReference } from "./registryManifest.js";
 import { createRecoveryPoint, runRecoveryCreate } from "./recoveryCenter.js";
 import { emitProductEvent } from "./productEvents.js";
+import { decryptSecret } from "./crypto.js";
+import { executeDeployment, restoreGitDeploymentRevision } from "./deployments.js";
 
 const planDeploymentRunSchema = z.object({
   stackId: z.string().uuid(),
@@ -48,6 +52,10 @@ const terminalStates: DeploymentRunState[] = [
   "rollback_failed",
   "cancelled"
 ];
+
+type DeploymentActor =
+  | { id: string; type: "user" | "service_account" }
+  | { id: null; type: "system" };
 
 function digest(value: string) {
   return createHash("sha256").update(value, "utf8").digest("hex");
@@ -115,16 +123,16 @@ async function resolveImagePlan(
   }
 
   const references = [...new Set(inspection.services.map((service) => service.image))];
-  const current = await query<{ image_reference: string; current_digest: string | null }>(
-    `SELECT image_reference, current_digest
-     FROM image_update_checks
-     WHERE host_id = $1 AND image_reference = ANY($2::text[])`,
-    [hostId, references]
-  );
-  const currentDigests = new Map(current.rows.map((row) => [row.image_reference, row.current_digest]));
-  const candidateByReference = new Map<string, string>();
-  const previousByReference = new Map<string, string>();
+  const imageOverrides = await resolveCandidateImageOverrides(inspection.services);
+  const previousImageOverrides = await resolveCurrentImageOverrides(hostId, composeYaml, environment);
+  return { imageOverrides, previousImageOverrides };
+}
 
+async function resolveCandidateImageOverrides(
+  services: Array<{ service: string; image: string }>
+) {
+  const references = [...new Set(services.map((service) => service.image))];
+  const candidateByReference = new Map<string, string>();
   for (const reference of references) {
     const parsed = parseImageReference(reference);
     const auth = await findRegistryAuthForReference(reference);
@@ -139,6 +147,31 @@ async function resolveImagePlan(
           }
         : undefined);
     candidateByReference.set(reference, lockedReference(reference, resolution.digest));
+  }
+  return Object.fromEntries(services.map(({ service, image }) => [service, candidateByReference.get(image)!]));
+}
+
+async function resolveCurrentImageOverrides(
+  hostId: string,
+  composeYaml: string,
+  environment: string
+) {
+  const inspection = inspectServiceImagesFromCompose(composeYaml, environment);
+  if (inspection.unresolved || inspection.services.length === 0) {
+    throw Object.assign(new Error("Safe rollback requires resolvable images in the current Compose configuration."), { statusCode: 409 });
+  }
+  const references = [...new Set(inspection.services.map((service) => service.image))];
+  const current = await query<{ image_reference: string; current_digest: string | null }>(
+    `SELECT image_reference, current_digest
+     FROM image_update_checks
+     WHERE host_id = $1 AND image_reference = ANY($2::text[])`,
+    [hostId, references]
+  );
+  const currentDigests = new Map(current.rows.map((row) => [row.image_reference, row.current_digest]));
+  const previousByReference = new Map<string, string>();
+
+  for (const reference of references) {
+    const parsed = parseImageReference(reference);
     const previousDigest = parsed.digest ?? currentDigests.get(reference);
     if (!previousDigest) {
       throw Object.assign(
@@ -149,15 +182,10 @@ async function resolveImagePlan(
     previousByReference.set(reference, lockedReference(reference, previousDigest));
   }
 
-  const imageOverrides = Object.fromEntries(inspection.services.map(({ service, image }) => [
-    service,
-    candidateByReference.get(image)!
-  ]));
-  const previousImageOverrides = Object.fromEntries(inspection.services.map(({ service, image }) => [
+  return Object.fromEntries(inspection.services.map(({ service, image }) => [
     service,
     previousByReference.get(image)!
   ]));
-  return { imageOverrides, previousImageOverrides };
 }
 
 function stackHasPersistentData(composeYaml: string) {
@@ -201,7 +229,7 @@ async function insertTransition(
 
 export async function planDeploymentRun(
   input: unknown,
-  principalId: string,
+  actor: DeploymentActor,
   onPlanned?: (client: PoolClient, run: DeploymentRun) => Promise<void>
 ) {
   const parsed = planDeploymentRunSchema.parse(input);
@@ -258,7 +286,7 @@ export async function planDeploymentRun(
        ) VALUES (
          $1, $2, $3, $4, $5, 'awaiting_approval',
          $6, $7, $8, $9, $10, $11, $12, $13,
-         'user', $14, $15, $16, $17, $18, $19, 'pending'
+         $14, $15, $16, $17, $18, $19, $20, 'pending'
        )
        RETURNING *`,
       [
@@ -275,7 +303,8 @@ export async function planDeploymentRun(
         imageLockYaml,
         imagePlan.imageOverrides,
         stack.previous_version_id ?? stack.current_version_id ?? null,
-        principalId,
+        actor.type,
+        actor.id,
         idempotencyKey,
         stateful ? "pending" : "not_required",
         policy,
@@ -299,8 +328,8 @@ export async function planDeploymentRun(
       aggregateType: "deployment_run",
       aggregateId: runId,
       hostId: stack.host_id,
-      actorType: "user",
-      actorId: principalId,
+      actorType: actor.type,
+      actorId: actor.id,
       payload: { stackId: stack.id, projectName: stack.project_name },
       deduplicationKey: `deployment.planned:${runId}`
     }, client);
@@ -308,6 +337,158 @@ export async function planDeploymentRun(
     return run;
   });
   return result;
+}
+
+export async function planDeploymentRunFromAnalysis(
+  analysisId: string,
+  actor: DeploymentActor,
+  idempotencyKey: string,
+  onPlanned?: (client: PoolClient, run: DeploymentRun) => Promise<void>
+) {
+  const existing = await query<any>(
+    `SELECT * FROM deployment_runs
+     WHERE trigger_principal_type = $1
+       AND trigger_principal_id IS NOT DISTINCT FROM $2::uuid
+       AND idempotency_key = $3`,
+    [actor.type, actor.id, idempotencyKey]
+  );
+  if (existing.rows[0]) return mapDeploymentRun(existing.rows[0]);
+  const analysisResult = await query<any>(
+    `SELECT analyses.*
+     FROM deployment_analyses AS analyses
+     WHERE analyses.id = $1`,
+    [analysisId]
+  );
+  const analysis = analysisResult.rows[0];
+  if (!analysis) throw Object.assign(new Error("Deployment analysis not found."), { statusCode: 404 });
+  if (analysis.status !== "ready" || !analysis.source_revision) {
+    throw Object.assign(new Error("The Git deployment analysis is not ready with an immutable revision."), { statusCode: 409 });
+  }
+  if (Array.isArray(analysis.blockers) && analysis.blockers.length > 0) {
+    throw Object.assign(new Error("The Git deployment analysis has unresolved blockers."), { statusCode: 409 });
+  }
+  const stackResult = await query<any>(
+    `SELECT stacks.*, versions.id AS previous_version_id
+     FROM compose_stacks AS stacks
+     LEFT JOIN compose_stack_versions AS versions ON versions.id = stacks.current_version_id
+     WHERE stacks.host_id = $1
+       AND stacks.project_name = $2
+       AND ($3::uuid IS NULL OR stacks.deployment_source_id = $3)
+     ORDER BY (stacks.deployment_source_id = $3) DESC, stacks.updated_at DESC
+     LIMIT 1`,
+    [analysis.host_id, analysis.project_name, analysis.source_id]
+  );
+  const stack = stackResult.rows[0];
+  if (!stack) {
+    throw Object.assign(
+      new Error("Git automation currently requires an existing stack linked to this deployment source so rollback has a known target."),
+      { statusCode: 409 }
+    );
+  }
+  if (!stack.previous_version_id || !stack.source_current_commit_sha) {
+    throw Object.assign(
+      new Error("Git automation requires a current version and exact deployed Git revision before it can guarantee rollback."),
+      { statusCode: 409 }
+    );
+  }
+  const previousSourceRevision = String(stack.source_current_commit_sha).toLowerCase();
+  if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(previousSourceRevision)) {
+    throw Object.assign(new Error("The currently deployed Git revision is not an exact commit SHA."), { statusCode: 409 });
+  }
+  const environment = analysis.env_encrypted ? decryptSecret(analysis.env_encrypted) : "";
+  const candidateInspection = inspectServiceImagesFromCompose(analysis.compose_yaml, environment);
+  if (candidateInspection.unresolved || candidateInspection.services.length === 0) {
+    throw Object.assign(new Error("Resolve every candidate image before creating the Git Safe Deploy plan."), { statusCode: 409 });
+  }
+  const imageOverrides = await resolveCandidateImageOverrides(candidateInspection.services);
+  const previousImageOverrides = await resolveCurrentImageOverrides(stack.host_id, stack.compose_yaml, stack.env ?? "");
+  const imageLockYaml = buildComposeImageLock(imageOverrides);
+  const stateful = stackHasPersistentData(analysis.compose_yaml) || stackHasPersistentData(stack.compose_yaml);
+  const policy = deploymentPolicySchema.parse({ approvalMode: "manual" });
+  const healthGate = deploymentHealthGateSchema.parse({});
+  const runId = uuid();
+
+  return withTransaction(async (client) => {
+    const lockedAnalysis = (
+      await client.query<any>("SELECT * FROM deployment_analyses WHERE id = $1 FOR UPDATE", [analysisId])
+    ).rows[0];
+    if (!lockedAnalysis || lockedAnalysis.status !== "ready" || lockedAnalysis.source_revision !== analysis.source_revision) {
+      throw Object.assign(new Error("The analyzed Git revision changed before it could be planned."), { statusCode: 409 });
+    }
+    await client.query("SELECT id FROM compose_stacks WHERE id = $1 FOR UPDATE", [stack.id]);
+    const recoveryProfileId = stateful
+      ? await findRecoveryProfile(client, stack.host_id, stack.id)
+      : null;
+    if (stateful && !recoveryProfileId) {
+      throw Object.assign(
+        new Error("This Git deployment is stateful. Create a ready Recovery Center profile before accepting Git triggers."),
+        { statusCode: 409 }
+      );
+    }
+    const inserted = await client.query<any>(
+      `INSERT INTO deployment_runs (
+         id, stack_id, host_id, target_key, source_id, state,
+         source_revision, uploaded_source_digest, compose_digest, environment_digest,
+         image_lock_digest, image_lock_yaml, resolved_images, previous_stack_version_id,
+         trigger_principal_type, trigger_principal_id, idempotency_key,
+         recovery_capture_state, policy, health_gate, plan, reconciliation_state
+       ) VALUES (
+         $1, $2, $3, $4, $5, 'awaiting_approval',
+         $6, null, $7, $8, $9, $10, $11, $12,
+         $13, $14, $15, $16, $17, $18, $19, 'pending'
+       ) RETURNING *`,
+      [
+        runId,
+        stack.id,
+        stack.host_id,
+        stack.project_name,
+        analysis.source_id,
+        analysis.source_revision,
+        analysis.compose_sha256,
+        analysis.environment_sha256,
+        digest(imageLockYaml),
+        imageLockYaml,
+        imageOverrides,
+        stack.previous_version_id ?? stack.current_version_id ?? null,
+        actor.type,
+        actor.id,
+        idempotencyKey,
+        stateful ? "pending" : "not_required",
+        policy,
+        healthGate,
+        {
+          projectName: stack.project_name,
+          stackName: stack.name,
+          analysisId,
+          previousSourceRevision,
+          stateful,
+          recoveryProfileId,
+          imageOverrides,
+          previousImageOverrides
+        }
+      ]
+    );
+    await insertTransition(client, runId, null, "planned", {
+      immutablePlanCreated: true,
+      sourceRevision: analysis.source_revision,
+      analysisId
+    });
+    await insertTransition(client, runId, "planned", "awaiting_approval", { approvalMode: "manual" });
+    const run = mapDeploymentRun(inserted.rows[0]);
+    await emitProductEvent({
+      eventType: "deployment.planned",
+      severity: "info",
+      aggregateType: "deployment_run",
+      aggregateId: runId,
+      hostId: stack.host_id,
+      actorType: actor.type,
+      actorId: actor.id,
+      payload: { stackId: stack.id, analysisId, sourceRevision: analysis.source_revision },
+      deduplicationKey: `deployment.planned:${runId}`
+    }, client);
+    await onPlanned?.(client, run);
+    return run;
+  });
 }
 
 export async function listDeploymentRuns(limit = 100) {
@@ -347,7 +528,7 @@ export async function getDeploymentRun(id: string) {
 
 export async function approveDeploymentRun(
   id: string,
-  principalId: string,
+  actor: DeploymentActor,
   onApproved?: (client: PoolClient, run: DeploymentRun) => Promise<void>
 ) {
   const result = await withTransaction(async (client) => {
@@ -360,7 +541,7 @@ export async function approveDeploymentRun(
     const job = await enqueueJobInTransaction(
       client,
       { type: "deployment.run", hostId: row.host_id, payload: { runId: id, stackId: row.stack_id } },
-      principalId,
+      actor.type === "user" ? actor.id : undefined,
       `deployment-run:${id}`
     );
     const updated = await client.query<any>(
@@ -376,8 +557,8 @@ export async function approveDeploymentRun(
       aggregateType: "deployment_run",
       aggregateId: id,
       hostId: row.host_id,
-      actorType: "user",
-      actorId: principalId,
+      actorType: actor.type,
+      actorId: actor.id,
       payload: { jobId: job.id },
       deduplicationKey: `deployment.approved:${id}`
     }, client);
@@ -390,7 +571,7 @@ export async function approveDeploymentRun(
 
 export async function cancelDeploymentRun(
   id: string,
-  principalId: string,
+  actor: DeploymentActor,
   onCancelled?: (client: PoolClient, run: DeploymentRun) => Promise<void>
 ) {
   return withTransaction(async (client) => {
@@ -429,8 +610,8 @@ export async function cancelDeploymentRun(
       aggregateType: "deployment_run",
       aggregateId: id,
       hostId: row.host_id,
-      actorType: "user",
-      actorId: principalId,
+      actorType: actor.type,
+      actorId: actor.id,
       payload: { beforeMutation },
       deduplicationKey: `deployment.cancellation_requested:${id}`
     }, client);
@@ -528,8 +709,30 @@ async function assertRunNotCancelled(id: string) {
 type ContainerState = {
   Id?: string;
   Name?: string;
-  State?: { Running?: boolean; Status?: string; Health?: { Status?: string } };
+  State?: { Running?: boolean; Status?: string; StartedAt?: string; Health?: { Status?: string } };
 };
+
+function requestHealthProbe(urlValue: string, validateTls: boolean) {
+  return new Promise<number>((resolve, reject) => {
+    const url = new URL(urlValue);
+    const onResponse = (response: { statusCode?: number; resume: () => void }) => {
+      const status = response.statusCode ?? 0;
+      response.resume();
+      resolve(status);
+    };
+    const request = url.protocol === "https:"
+      ? httpsGet(url, { rejectUnauthorized: validateTls }, onResponse)
+      : url.protocol === "http:"
+        ? httpGet(url, onResponse)
+        : null;
+    if (!request) {
+      reject(new Error("Health probes support only HTTP and HTTPS URLs."));
+      return;
+    }
+    request.setTimeout(10_000, () => request.destroy(new Error("Health probe timed out.")));
+    request.on("error", reject);
+  });
+}
 
 export async function evaluateDeploymentHealthGate(
   hostId: string,
@@ -555,13 +758,11 @@ export async function evaluateDeploymentHealthGate(
     const result = await runDocker(hostId, `docker inspect ${ids.map((id) => JSON.stringify(id)).join(" ")}`, 60_000);
     return JSON.parse(result.stdout) as ContainerState[];
   });
-  const probe = options.probe ?? (async (url) => {
-    const response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(10_000) });
-    return response.status;
-  });
+  const probe = options.probe ?? requestHealthProbe;
 
   const started = now();
   let runningSince: number | null = null;
+  let stableContainerSignature: string | null = null;
   let consecutiveProbeSuccesses = 0;
   let lastContainers: ContainerState[] = [];
   while (now() - started <= gate.timeoutSeconds * 1000) {
@@ -572,7 +773,16 @@ export async function evaluateDeploymentHealthGate(
     });
     const containersWithoutChecks = lastContainers.filter((container) => !container.State?.Health);
     if (containersHealthy) {
-      runningSince ??= now();
+      const nextSignature = containersWithoutChecks
+        .map((container) => `${container.Id ?? container.Name ?? "unknown"}:${container.State?.StartedAt ?? "unknown"}`)
+        .sort()
+        .join("|");
+      if (nextSignature !== stableContainerSignature) {
+        stableContainerSignature = nextSignature;
+        runningSince = now();
+      } else {
+        runningSince ??= now();
+      }
       const stable = containersWithoutChecks.length === 0
         || now() - runningSince >= gate.runningStabilitySeconds * 1000;
       if (stable) {
@@ -593,6 +803,7 @@ export async function evaluateDeploymentHealthGate(
       }
     } else {
       runningSince = null;
+      stableContainerSignature = null;
       consecutiveProbeSuccesses = 0;
     }
     await sleep(gate.probeIntervalSeconds * 1000);
@@ -628,6 +839,8 @@ export async function executeSafeDeploymentRun(
     imageOverrides?: Record<string, string>;
     previousImageOverrides?: Record<string, string>;
     projectName?: string;
+    analysisId?: string;
+    previousSourceRevision?: string | null;
   };
   let mutationStarted = false;
   let recoveryPointId: string | null = null;
@@ -665,15 +878,34 @@ export async function executeSafeDeploymentRun(
     await assertRunNotCancelled(id);
     await workerTransition(executionFence, id, ["preparing"], "deploying", { mutationStarted: true });
     mutationStarted = true;
-    await executeDockerAction({
-      type: "compose.deploy",
-      hostId: initial.host_id,
-      payload: {
-        stackId: initial.stack_id,
-        pullBeforeDeploy: true,
-        imageOverrides: plan.imageOverrides ?? {}
-      }
-    }, executionFence);
+    if (plan.analysisId) {
+      await executionFence.withActiveLease(async (client) => {
+        const queued = await client.query(
+          `UPDATE deployment_analyses
+           SET status = 'deploying', error = null, updated_at = now()
+           WHERE id = $1 AND status = 'ready'
+           RETURNING id`,
+          [plan.analysisId]
+        );
+        if (!queued.rows[0]) throw new Error("The Git analysis is no longer ready for Safe Deploy.");
+      });
+      await executeDeployment(
+        plan.analysisId,
+        executionFence,
+        { jobId: executionFence.jobId!, attemptCount: executionFence.attemptCount! },
+        { imageOverrides: plan.imageOverrides ?? {} }
+      );
+    } else {
+      await executeDockerAction({
+        type: "compose.deploy",
+        hostId: initial.host_id,
+        payload: {
+          stackId: initial.stack_id,
+          pullBeforeDeploy: true,
+          imageOverrides: plan.imageOverrides ?? {}
+        }
+      }, executionFence);
+    }
     await assertRunNotCancelled(id);
     await workerTransition(executionFence, id, ["deploying"], "verifying");
     const health = await evaluateDeploymentHealthGate(initial.host_id, initial.project_name, gate);
@@ -712,15 +944,27 @@ export async function executeSafeDeploymentRun(
 
     await workerTransition(executionFence, id, ["deploying", "verifying"], "rolling_back", { error: message });
     try {
-      await executeDockerAction({
-        type: "compose.deploy",
-        hostId: initial.host_id,
-        payload: {
-          stackId: initial.stack_id,
-          pullBeforeDeploy: false,
-          imageOverrides: plan.previousImageOverrides ?? {}
+      if (plan.analysisId) {
+        if (!initial.previous_stack_version_id || !plan.previousSourceRevision) {
+          throw new Error("Git configuration rollback is missing its previous version or revision binding.");
         }
-      }, executionFence);
+        await restoreGitDeploymentRevision({
+          analysisId: plan.analysisId,
+          previousVersionId: initial.previous_stack_version_id,
+          previousRevision: plan.previousSourceRevision,
+          imageOverrides: plan.previousImageOverrides ?? {}
+        }, executionFence);
+      } else {
+        await executeDockerAction({
+          type: "compose.deploy",
+          hostId: initial.host_id,
+          payload: {
+            stackId: initial.stack_id,
+            pullBeforeDeploy: false,
+            imageOverrides: plan.previousImageOverrides ?? {}
+          }
+        }, executionFence);
+      }
       const rollbackEvidence = {
         configurationRestored: true,
         imagesRestored: true,

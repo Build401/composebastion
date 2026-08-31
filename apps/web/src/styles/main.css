@@ -7283,6 +7283,57 @@ html[data-theme="dark"] .drawer {
   color: var(--danger);
 }
 
+.accessWorkspace {
+  display: grid;
+  gap: 1rem;
+}
+
+.oneTimeSecret {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin: .9rem 0;
+}
+
+.oneTimeSecret code {
+  flex: 1;
+  overflow-wrap: anywhere;
+  padding: .8rem;
+  border-radius: .55rem;
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+}
+
+.gitAutomationGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .8rem;
+  align-items: end;
+}
+
+.gitAutomationGrid label {
+  display: grid;
+  gap: .35rem;
+}
+
+.gitAutomationGrid .checkRow {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+}
+
+.webhookUrl {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.webhookUrl code {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 940px) {
   .safeDeployHero,
   .safeDeployPlanner {
@@ -7297,4 +7348,7 @@ html[data-theme="dark"] .drawer {
   .deploymentEvidenceGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .gitAutomationGrid { grid-template-columns: 1fr; }
+  .webhookUrl { grid-column: auto; }
 }

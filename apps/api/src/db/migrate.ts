@@ -66,7 +66,10 @@ export async function runMigrations(connectionPool: Pick<Pool, "connect"> = pool
           clientMustBeDestroyed = true;
           throw new AggregateError([error, rollbackError], `Migration ${file} failed and rollback also failed`);
         }
-        throw error;
+        throw new Error(
+          `Migration ${file} failed: ${error instanceof Error ? error.message : String(error)}`,
+          { cause: error }
+        );
       }
     }
   } catch (error) {

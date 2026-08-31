@@ -49,6 +49,7 @@ export type Tab =
   | "migrate"
   | "alerts"
   | "registries"
+  | "access"
   | "users"
   | "jobs"
   | "audit"
@@ -84,6 +85,7 @@ export const tabs: Array<{ id: Tab; label: string; icon: typeof Box }> = [
   { id: "migrate", label: "Migrate App", icon: Copy },
   { id: "alerts", label: "Alerts", icon: Bell },
   { id: "registries", label: "Registries", icon: KeyRound },
+  { id: "access", label: "Access", icon: KeyRound },
   { id: "users", label: "Users", icon: Users },
   { id: "jobs", label: "Jobs", icon: Activity },
   { id: "audit", label: "Audit", icon: Eye },
@@ -99,6 +101,7 @@ export const hostlessTabs = new Set<Tab>([
   "catalog",
   "settings",
   "users",
+  "access",
   "jobs",
   "audit",
   "learn",
@@ -117,7 +120,7 @@ export const navigationGroups: Array<{ title: string; items: Tab[] }> = [
   { title: "Docker", items: ["overview", "services", "containers", "images", "networks", "volumes", "hosts", "ssh", "host-metrics"] },
   { title: "Deploy", items: ["deployments", "deploy", "catalog", "files"] },
   { title: "Recovery", items: ["recovery", "recovery-move", "recovery-schedules", "recovery-runs", "recovery-backups"] },
-  { title: "System", items: ["admin"] },
+  { title: "System", items: ["access", "admin"] },
   { title: "Guide", items: ["learn"] }
 ];
 

@@ -9,6 +9,14 @@ ALTER TABLE deployment_sources
   ADD COLUMN IF NOT EXISTS webhook_secret_encrypted text,
   ADD COLUMN IF NOT EXISTS last_polled_at timestamptz;
 
+ALTER TABLE deployment_analyses
+  ADD COLUMN IF NOT EXISTS requested_source_revision text;
+
+ALTER TABLE deployment_analyses
+  DROP CONSTRAINT IF EXISTS deployment_analyses_requested_revision_format,
+  ADD CONSTRAINT deployment_analyses_requested_revision_format
+    CHECK (requested_source_revision IS NULL OR requested_source_revision ~ '^[0-9a-f]{40}([0-9a-f]{24})?$');
+
 ALTER TABLE deployment_sources
   DROP CONSTRAINT IF EXISTS deployment_sources_git_provider_check,
   DROP CONSTRAINT IF EXISTS deployment_sources_polling_interval_check;
@@ -41,6 +49,7 @@ CREATE TABLE IF NOT EXISTS git_webhook_deliveries (
   status text NOT NULL DEFAULT 'received'
     CHECK (status IN ('received', 'accepted', 'ignored', 'duplicate', 'processed', 'failed')),
   deployment_run_id uuid REFERENCES deployment_runs(id) ON DELETE SET NULL,
+  deployment_analysis_id uuid REFERENCES deployment_analyses(id) ON DELETE SET NULL,
   operation_job_id uuid REFERENCES operation_jobs(id) ON DELETE SET NULL,
   error text,
   received_at timestamptz NOT NULL DEFAULT now(),
@@ -64,6 +73,7 @@ CREATE INDEX IF NOT EXISTS git_webhook_deliveries_pending_idx
 
 CREATE TABLE IF NOT EXISTS git_poll_states (
   source_id uuid PRIMARY KEY REFERENCES deployment_sources(id) ON DELETE CASCADE,
+  deployment_analysis_id uuid REFERENCES deployment_analyses(id) ON DELETE SET NULL,
   last_seen_commit_sha text,
   last_success_at timestamptz,
   next_poll_at timestamptz NOT NULL DEFAULT now(),

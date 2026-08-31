@@ -28,7 +28,8 @@ vi.mock("../src/config/env.js", () => ({
   env: {
     DATABASE_URL: "postgresql://worker:secret@database/composebastion",
     HOST_CHECK_INTERVAL_MS: 60_000,
-    INVENTORY_SYNC_INTERVAL_MS: 60_000
+    INVENTORY_SYNC_INTERVAL_MS: 60_000,
+    WORKER_CONCURRENCY: 1
   }
 }));
 vi.mock("../src/db/migrate.js", () => ({ runMigrations: asyncNoop() }));

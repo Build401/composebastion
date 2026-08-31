@@ -855,7 +855,7 @@ export async function executeDockerAction(
       action.payload.projectName,
       action.payload.workingDir,
       action.payload.composePath,
-      {},
+      { imageOverrides: action.payload.imageOverrides },
       executionFence,
       constraints
     );
@@ -2067,7 +2067,7 @@ async function deployComposeFromHostPath(
   projectName: string,
   workingDir: string,
   composePath: string,
-  options: { pullBeforeDeploy?: boolean } = {},
+  options: { pullBeforeDeploy?: boolean; imageOverrides?: Record<string, string> } = {},
   executionFence?: JobExecutionFence,
   constraints: DockerExecutionConstraints = {}
 ) {
@@ -2141,6 +2141,20 @@ async function deployComposeFromHostPath(
     ? inspectGitComposeSourceIntegrity(composeYaml, relativeComposePath)
     : null;
   const buildBeforeUp = composeRequiresBuild(composeYaml);
+  const imageOverrides = options.imageOverrides ?? {};
+  const imageLockPath = Object.keys(imageOverrides).length > 0
+    ? path.posix.join(cwd, COMPOSE_IMAGE_LOCK_FILE)
+    : null;
+  if (imageLockPath) {
+    await runFencedRemoteMutation(
+      executionFence,
+      "compose.deployPath.write_image_lock",
+      () => writeHostTextFile(hostId, imageLockPath, buildComposeImageLock(imageOverrides))
+    );
+    for (const image of Object.values(imageOverrides)) {
+      await loginRegistryForImageIfAvailable(hostId, image, executionFence);
+    }
+  }
   const executionGuard = gitComposeExecutionGuard(
     cwd,
     file,
@@ -2204,7 +2218,9 @@ async function deployComposeFromHostPath(
           false,
           hasEnvironmentOverride
             ? { environmentVariable: "COMPOSEBASTION_REMOTE_INPUT" }
-            : undefined
+            : undefined,
+          false,
+          imageLockPath ? [imageLockPath] : []
         ),
         10 * 60_000,
         constraints.environmentOverride,
@@ -2227,7 +2243,8 @@ async function deployComposeFromHostPath(
         hasEnvironmentOverride
           ? { environmentVariable: "COMPOSEBASTION_REMOTE_INPUT" }
           : undefined,
-        buildBeforeUp
+        buildBeforeUp,
+        imageLockPath ? [imageLockPath] : []
       ),
       10 * 60_000,
       constraints.environmentOverride,

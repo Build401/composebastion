@@ -336,7 +336,8 @@ describe("API contracts", () => {
         "workingDir",
         "composePath",
         "gitPullBeforeDeploy",
-        "branch"
+        "branch",
+        "imageOverrides"
       ]
     } satisfies Record<DirectHostActionType, string[]>;
     const expectedRequiredPayloadProperties = {

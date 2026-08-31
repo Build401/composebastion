@@ -29,7 +29,9 @@ import { registerDeploymentRoutes } from "./routes/deployments.js";
 import { registerDeploymentRunRoutes } from "./routes/deploymentRuns.js";
 import { registerFavoriteRoutes } from "./routes/favorites.js";
 import { registerFileRoutes } from "./routes/files.js";
+import { registerFleetRoutes } from "./routes/fleet.js";
 import { registerGithubRoutes } from "./routes/github.js";
+import { registerGitAutomationRoutes } from "./routes/gitAutomation.js";
 import { registerHostRoutes } from "./routes/hosts.js";
 import { registerHostMetricRoutes } from "./routes/hostMetrics.js";
 import { registerHostTerminalRoutes } from "./routes/hostTerminal.js";
@@ -37,6 +39,7 @@ import { registerJobRoutes } from "./routes/jobs.js";
 import { registerRegistryRoutes } from "./routes/registries.js";
 import { registerRecoveryCenterRoutes } from "./routes/recoveryCenter.js";
 import { registerSelfUpdateRoutes } from "./routes/selfUpdate.js";
+import { registerServiceAccountRoutes } from "./routes/serviceAccounts.js";
 import { registerUserRoutes } from "./routes/users.js";
 import { registerRequestId } from "./plugins/requestId.js";
 import { registerApiVersionAliasRoutes } from "./routes/apiVersion.js";
@@ -118,7 +121,16 @@ export async function buildServer() {
   await app.register(cookie);
   app.addHook("preHandler", async (request, reply) => {
     if (!request.raw.url?.startsWith("/api/")) return;
+    const bearer = request.headers.authorization?.startsWith("Bearer ") === true;
+    if (/^\/api\/v1\/webhooks\/deployments\/[0-9a-f-]+(?:\?|$)/i.test(request.raw.url)) return;
+    if (bearer && /^\/api\/(?:v1\/)?auth(?:\/|\?|$)/.test(request.raw.url)) {
+      return sendApiError(reply, 403, "FORBIDDEN", "API tokens cannot call browser session endpoints");
+    }
     if (!isUnsafeHttpMethod(request.method)) return;
+    // Bearer requests are not ambient browser credentials and therefore are
+    // not vulnerable to cookie-based CSRF. The route still has to opt in and
+    // authenticate the token in its role guard.
+    if (bearer) return;
     if (isTrustedUnsafeRequestOrigin(request.headers.origin, request.headers.host, env.CORS_ORIGINS, env.NODE_ENV)) return;
     return sendApiError(reply, 403, "FORBIDDEN", "Origin is not allowed for mutating API requests");
   });
@@ -242,10 +254,13 @@ export async function buildServer() {
   await registerConfigRoutes(app);
   await registerFavoriteRoutes(app);
   await registerFileRoutes(app);
+  await registerFleetRoutes(app);
   await registerGithubRoutes(app);
+  await registerGitAutomationRoutes(app);
   await registerHostMetricRoutes(app);
   await registerRegistryRoutes(app);
   await registerSelfUpdateRoutes(app);
+  await registerServiceAccountRoutes(app);
   await registerUserRoutes(app);
   await registerJobRoutes(app);
   await registerApiVersionAliasRoutes(app);

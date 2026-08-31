@@ -68,6 +68,33 @@ CREATE UNIQUE INDEX IF NOT EXISTS access_grants_service_scope_idx
   ON access_grants (service_account_id, role, scope_type, host_id, host_tag) NULLS NOT DISTINCT
   WHERE service_account_id IS NOT NULL;
 
+CREATE OR REPLACE FUNCTION enforce_service_account_grant_ceiling()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  maximum_role text;
+BEGIN
+  IF NEW.service_account_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  SELECT accounts.maximum_role INTO maximum_role
+  FROM service_accounts AS accounts
+  WHERE accounts.id = NEW.service_account_id;
+  IF NEW.role = 'owner'
+    OR (CASE NEW.role WHEN 'admin' THEN 3 WHEN 'operator' THEN 2 ELSE 1 END)
+       > (CASE maximum_role WHEN 'admin' THEN 3 WHEN 'operator' THEN 2 ELSE 1 END) THEN
+    RAISE EXCEPTION 'service-account grant exceeds its maximum role' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS access_grants_service_account_ceiling ON access_grants;
+CREATE TRIGGER access_grants_service_account_ceiling
+BEFORE INSERT OR UPDATE OF service_account_id, role ON access_grants
+FOR EACH ROW EXECUTE FUNCTION enforce_service_account_grant_ceiling();
+
 INSERT INTO access_grants (id, user_id, role, scope_type)
 SELECT gen_random_uuid(), users.id, users.role, 'global'
 FROM admin_users AS users
@@ -75,6 +102,23 @@ WHERE NOT EXISTS (
   SELECT 1 FROM access_grants AS grants
   WHERE grants.user_id = users.id AND grants.scope_type = 'global'
 );
+
+ALTER TABLE audit_events
+  ADD COLUMN IF NOT EXISTS principal_type text,
+  ADD COLUMN IF NOT EXISTS principal_id uuid,
+  ADD COLUMN IF NOT EXISTS service_account_id uuid REFERENCES service_accounts(id) ON DELETE SET NULL;
+
+UPDATE audit_events
+SET principal_type = 'user', principal_id = user_id
+WHERE user_id IS NOT NULL AND principal_type IS NULL;
+
+ALTER TABLE audit_events
+  DROP CONSTRAINT IF EXISTS audit_events_principal_type_check,
+  ADD CONSTRAINT audit_events_principal_type_check
+    CHECK (principal_type IS NULL OR principal_type IN ('user', 'service_account', 'system'));
+
+CREATE INDEX IF NOT EXISTS audit_events_principal_idx
+  ON audit_events (principal_type, principal_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS oidc_provider_config (
   id uuid PRIMARY KEY,

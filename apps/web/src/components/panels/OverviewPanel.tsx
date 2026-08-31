@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AlertCircle, Box, Layers, Server } from "lucide-react";
 import type { ComponentType } from "react";
-import type { Backup, DockerApp, DockerHost, HostSpecs, HostStats, OperationJob, ResourceSnapshot } from "@composebastion/shared";
+import type { Backup, DockerApp, DockerHost, FleetSummary, HostSpecs, HostStats, OperationJob, ResourceSnapshot } from "@composebastion/shared";
 import { containerData, containerStateLabel, publishedWebLinks } from "@composebastion/shared";
 import { api } from "../../api.js";
 import { formatBytes, formatDate } from "../../lib/format.js";
@@ -85,6 +85,11 @@ type FleetMetricRow = {
   stats?: HostStats;
   degradedReason?: string;
   error?: string;
+  resources?: Record<string, number>;
+  healthyContainers?: number;
+  unhealthyContainers?: number;
+  connectivity?: string;
+  observedAt?: string;
 };
 
 function metricPercent(used: number, total: number) {
@@ -168,8 +173,19 @@ export function OverviewPanel({ host, hosts, apps, resources, backups, jobs, sco
     let cancelled = false;
     const load = async () => {
       try {
-        const rows = await api<Array<Omit<FleetMetricRow, "id">>>("/api/hosts/metrics");
-        if (!cancelled) setFleetMetrics(rows.map((row) => ({ ...row, id: row.hostId })));
+        const summary = await api<FleetSummary>("/api/fleet/summary");
+        if (!cancelled) setFleetMetrics(summary.hosts.map((row) => ({
+          id: row.hostId,
+          hostId: row.hostId,
+          name: row.name,
+          online: row.connectivity === "online",
+          connectivity: row.connectivity,
+          resources: row.resources,
+          healthyContainers: row.healthyContainers,
+          unhealthyContainers: row.unhealthyContainers,
+          observedAt: row.observedAt,
+          degradedReason: row.stale ? `Snapshot ${formatDate(row.observedAt)}` : undefined
+        })));
       } catch {
         if (!cancelled) setFleetMetrics([]);
       }
@@ -271,9 +287,13 @@ export function OverviewPanel({ host, hosts, apps, resources, backups, jobs, sco
           tableClassName="fleetMetricsTable"
           columns={["Host", "CPU", "Memory", "Disk", "Containers", "Network"]}
           render={(row) => {
-            const memoryPercent = row.stats ? metricPercent(row.stats.memory.usedBytes, row.stats.memory.totalBytes) : null;
-            const diskPercent = row.stats?.disks.length ? Math.max(...row.stats.disks.map((disk) => disk.usedPercent)) : null;
-            const cpuPercent = row.stats?.cpuPercent ?? null;
+            const memoryPercent = row.resources?.memoryPercent ?? (row.stats ? metricPercent(row.stats.memory.usedBytes, row.stats.memory.totalBytes) : null);
+            const diskPercent = row.resources?.diskPercent ?? (row.stats?.disks.length ? Math.max(...row.stats.disks.map((disk) => disk.usedPercent)) : null);
+            const cpuPercent = row.resources?.cpuPercent ?? row.stats?.cpuPercent ?? null;
+            const runningContainers = row.healthyContainers ?? row.stats?.containers?.running;
+            const totalContainers = row.healthyContainers !== undefined
+              ? row.healthyContainers + (row.unhealthyContainers ?? 0)
+              : row.stats?.containers?.total;
             return [
               <span key="host" className={`fleetHostCell ${row.online ? "" : "offline"}`}>
                 <span className={`hostHealthDot ${row.online ? "online" : "offline"}`} />
@@ -293,9 +313,11 @@ export function OverviewPanel({ host, hosts, apps, resources, backups, jobs, sco
                 <MiniMeter value={diskPercent} tone={toneForPercent(diskPercent, 75, 90)} />
                 <small>{diskPercent === null ? "n/a" : `${diskPercent}%`}</small>
               </span>,
-              <span key="containers">{row.stats?.containers ? `${row.stats.containers.running}/${row.stats.containers.total}` : "n/a"}</span>,
+              <span key="containers">{runningContainers !== undefined && totalContainers !== undefined ? `${runningContainers}/${totalContainers}` : "n/a"}</span>,
               <span key="network" className="fleetNetworkCell">
-                {row.stats?.network ? `${formatBytes(row.stats.network.rxBytesPerSec)}/s in, ${formatBytes(row.stats.network.txBytesPerSec)}/s out` : "n/a"}
+                {row.resources
+                  ? `${formatBytes(row.resources.networkRxBytesPerSecond ?? 0)}/s in, ${formatBytes(row.resources.networkTxBytesPerSecond ?? 0)}/s out`
+                  : row.stats?.network ? `${formatBytes(row.stats.network.rxBytesPerSec)}/s in, ${formatBytes(row.stats.network.txBytesPerSec)}/s out` : "n/a"}
               </span>
             ];
           }}

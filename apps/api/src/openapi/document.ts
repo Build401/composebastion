@@ -10,6 +10,7 @@ export type OpenApiPath = {
   summary: string;
   tags: string[];
   auth: "public" | "session" | "viewer" | "operator" | "admin";
+  bearer?: boolean;
   requestSchema?: Record<string, unknown>;
   responseSchema?: Record<string, unknown>;
   successStatus?: 101 | 200 | 201 | 202;
@@ -32,7 +33,7 @@ export const openApiRoutes: OpenApiPath[] = [
   { method: "get", path: "/api/v1/health", summary: "Basic API health check", tags: ["Health"], auth: "public", responseSchema: schemaRef("HealthResponse") },
   { method: "get", path: "/api/v1/health/ready", summary: "Composite readiness check", tags: ["Health"], auth: "public", responseSchema: schemaRef("ReadinessResponse"), additionalResponses: { "503": { description: "Database or worker readiness check failed", schema: schemaRef("ReadinessResponse") } } },
   { method: "get", path: "/api/v1/health/redis", summary: "Redis diagnostic health check", tags: ["Health"], auth: "public", responseSchema: schemaRef("RedisHealthResponse"), additionalResponses: { "503": { description: "Redis is not configured or unavailable", schema: schemaRef("RedisHealthResponse") } } },
-  { method: "get", path: "/api/v1/capabilities", summary: "List locally enabled platform capabilities and local usage counts", tags: ["Platform"], auth: "viewer", responseSchema: schemaRef("CapabilitiesResponse"), notes: ["All 1.3 beta capabilities are enabled. Usage counts remain inside the installation and telemetry is disabled."] },
+  { method: "get", path: "/api/v1/capabilities", summary: "List locally enabled platform capabilities and local usage counts", tags: ["Platform"], auth: "viewer", bearer: true, responseSchema: schemaRef("CapabilitiesResponse"), notes: ["All 1.3 beta capabilities are enabled. Usage counts remain inside the installation and telemetry is disabled."] },
   { method: "get", path: "/api/v1/auth/setup-state", summary: "Read setup state", tags: ["Auth"], auth: "public", responseSchema: schemaRef("SetupStateResponse") },
   { method: "post", path: "/api/v1/auth/setup", summary: "Create the first owner account", tags: ["Auth"], auth: "public", responseSchema: schemaRef("UserResponse"), conflict: true, conflictDescription: "CONFLICT: initial setup is already complete" },
   { method: "post", path: "/api/v1/auth/login", summary: "Create a session cookie", tags: ["Auth"], auth: "public", responseSchema: schemaRef("UserResponse") },
@@ -139,16 +140,26 @@ export const openApiRoutes: OpenApiPath[] = [
   { method: "post", path: "/api/v1/deploy/analyses", summary: "Analyze a Git, Compose, or image deployment source", tags: ["Deploy"], auth: "operator", requestSchema: schemaRef("DeploymentAnalysisCreateRequest"), responseSchema: schemaRef("DeploymentAnalysisJobResponse"), successStatus: 202, notes: ["Returns 202 Accepted after the analysis job is durably queued.", "Git source URLs reject embedded credentials, query parameters, and fragments; use the encrypted credential fields for HTTPS Git authentication.", "Compose URLs must be public credential-free HTTP(S) URLs without query parameters or fragments. For private Compose content, upload the file instead."] },
   { method: "get", path: "/api/v1/deploy/analyses/{id}", summary: "Read a durable deployment analysis", tags: ["Deploy"], auth: "operator", responseSchema: schemaRef("DeploymentAnalysisResponse") },
   { method: "post", path: "/api/v1/deploy/analyses/{id}/deploy", summary: "Deploy an analyzed source and save it to My Library", tags: ["Deploy"], auth: "operator", requestSchema: schemaRef("DeploymentExecuteRequest"), responseSchema: schemaRef("DeploymentAnalysisJobResponse"), successStatus: 202, notes: ["Returns 202 Accepted after the deployment job is durably queued."] },
-  { method: "get", path: "/api/v1/deployment-runs", summary: "List immutable Safe Deploy runs", tags: ["Deployments"], auth: "viewer", responseSchema: schemaRef("DeploymentRunsResponse") },
-  { method: "post", path: "/api/v1/deployment-runs", summary: "Create an immutable digest-pinned Safe Deploy plan for a stack", tags: ["Deployments"], auth: "operator", requestSchema: schemaRef("DeploymentRunPlanRequest"), responseSchema: schemaRef("DeploymentRunResponse"), successStatus: 201, conflict: true, conflictDescription: "A run is already active, recovery readiness is missing, or an immutable image digest cannot be resolved" },
-  { method: "get", path: "/api/v1/deployment-runs/{id}", summary: "Read a Safe Deploy timeline and its recovery, health, and rollback evidence", tags: ["Deployments"], auth: "viewer", responseSchema: schemaRef("DeploymentRunDetailResponse") },
-  { method: "post", path: "/api/v1/deployment-runs/{id}/approve", summary: "Approve and enqueue a reviewed Safe Deploy plan", tags: ["Deployments"], auth: "operator", responseSchema: schemaRef("DeploymentRunJobResponse"), successStatus: 202, conflict: true, conflictDescription: "The run is no longer awaiting approval" },
-  { method: "post", path: "/api/v1/deployment-runs/{id}/cancel", summary: "Cancel before mutation or request controlled rollback after mutation", tags: ["Deployments"], auth: "operator", responseSchema: schemaRef("DeploymentRunResponse") },
-  { method: "get", path: "/api/v1/deployment-sources", summary: "List reusable My Library deployment sources", tags: ["Deploy"], auth: "operator", responseSchema: schemaRef("DeploymentSourcesResponse") },
-  { method: "post", path: "/api/v1/deployment-sources", summary: "Add a reusable source to My Library", tags: ["Deploy"], auth: "operator", requestSchema: schemaRef("DeploymentSourceCreateRequest"), responseSchema: schemaRef("DeploymentSourceResponse"), notes: ["Git URLs must keep credentials in the encrypted credential fields. Compose URL credentials are not supported; upload private Compose content."] },
-  { method: "get", path: "/api/v1/deployment-sources/{id}", summary: "Read one reusable deployment source", tags: ["Deploy"], auth: "operator", responseSchema: schemaRef("DeploymentSourceResponse") },
-  { method: "put", path: "/api/v1/deployment-sources/{id}", summary: "Update safe defaults or credentials for a deployment source", tags: ["Deploy"], auth: "operator", requestSchema: schemaRef("DeploymentSourceUpdateRequest"), responseSchema: schemaRef("DeploymentSourceResponse") },
-  { method: "delete", path: "/api/v1/deployment-sources/{id}", summary: "Remove a source from My Library without removing services", tags: ["Deploy"], auth: "operator", responseSchema: schemaRef("OkResponse") },
+  { method: "get", path: "/api/v1/deployment-runs", summary: "List immutable Safe Deploy runs", tags: ["Deployments"], auth: "viewer", bearer: true, responseSchema: schemaRef("DeploymentRunsResponse") },
+  { method: "post", path: "/api/v1/deployment-runs", summary: "Create an immutable digest-pinned Safe Deploy plan for a stack", tags: ["Deployments"], auth: "operator", bearer: true, requestSchema: schemaRef("DeploymentRunPlanRequest"), responseSchema: schemaRef("DeploymentRunResponse"), successStatus: 201, conflict: true, conflictDescription: "A run is already active, recovery readiness is missing, or an immutable image digest cannot be resolved", notes: ["Bearer requests must include Idempotency-Key; its value is bound into the immutable run."] },
+  { method: "get", path: "/api/v1/deployment-runs/{id}", summary: "Read a Safe Deploy timeline and its recovery, health, and rollback evidence", tags: ["Deployments"], auth: "viewer", bearer: true, responseSchema: schemaRef("DeploymentRunDetailResponse") },
+  { method: "post", path: "/api/v1/deployment-runs/{id}/approve", summary: "Approve and enqueue a reviewed Safe Deploy plan", tags: ["Deployments"], auth: "operator", bearer: true, responseSchema: schemaRef("DeploymentRunJobResponse"), successStatus: 202, conflict: true, conflictDescription: "The run is no longer awaiting approval", notes: ["Bearer requests must include Idempotency-Key."] },
+  { method: "post", path: "/api/v1/deployment-runs/{id}/cancel", summary: "Cancel before mutation or request controlled rollback after mutation", tags: ["Deployments"], auth: "operator", bearer: true, responseSchema: schemaRef("DeploymentRunResponse") },
+  { method: "get", path: "/api/v1/deployment-sources", summary: "List reusable My Library deployment sources", tags: ["Deploy"], auth: "operator", bearer: true, responseSchema: schemaRef("DeploymentSourcesResponse") },
+  { method: "post", path: "/api/v1/deployment-sources", summary: "Add a reusable source to My Library", tags: ["Deploy"], auth: "operator", bearer: true, requestSchema: schemaRef("DeploymentSourceCreateRequest"), responseSchema: schemaRef("DeploymentSourceResponse"), notes: ["Git URLs must keep credentials in the encrypted credential fields. Compose URL credentials are not supported; upload private Compose content."] },
+  { method: "get", path: "/api/v1/deployment-sources/{id}", summary: "Read one reusable deployment source", tags: ["Deploy"], auth: "operator", bearer: true, responseSchema: schemaRef("DeploymentSourceResponse") },
+  { method: "put", path: "/api/v1/deployment-sources/{id}", summary: "Update safe defaults, signed Git automation, or credentials for a deployment source", tags: ["Deploy"], auth: "operator", bearer: true, requestSchema: schemaRef("DeploymentSourceUpdateRequest"), responseSchema: schemaRef("DeploymentSourceResponse") },
+  { method: "delete", path: "/api/v1/deployment-sources/{id}", summary: "Remove a source from My Library without removing services", tags: ["Deploy"], auth: "operator", bearer: true, responseSchema: schemaRef("OkResponse") },
+  { method: "get", path: "/api/v1/deployment-sources/{sourceId}/webhook-deliveries", summary: "List signed Git delivery history", tags: ["Git Automation"], auth: "operator", bearer: true, responseSchema: schemaRef("GitWebhookDeliveriesResponse") },
+  { method: "post", path: "/api/v1/webhooks/deployments/{sourceId}", summary: "Receive a signed GitHub, GitLab, or Gitea push", tags: ["Git Automation"], auth: "public", responseSchema: schemaRef("GitWebhookResponse"), successStatus: 202, notes: ["GitHub uses X-Hub-Signature-256, GitLab uses X-Gitlab-Token, and Gitea uses X-Gitea-Signature. Delivery ID + source ID + commit SHA are deduplicated."] },
+  { method: "get", path: "/api/v1/service-accounts", summary: "List service accounts and exact grants", tags: ["Access"], auth: "admin", bearer: true, responseSchema: schemaRef("ServiceAccountsResponse") },
+  { method: "post", path: "/api/v1/service-accounts", summary: "Create a service account", tags: ["Access"], auth: "admin", bearer: true, requestSchema: schemaRef("ServiceAccountCreateRequest"), responseSchema: schemaRef("ServiceAccountResponse"), successStatus: 201 },
+  { method: "get", path: "/api/v1/service-accounts/{id}", summary: "Read one service account", tags: ["Access"], auth: "admin", bearer: true, responseSchema: schemaRef("ServiceAccountResponse") },
+  { method: "patch", path: "/api/v1/service-accounts/{id}", summary: "Update or disable a service account", tags: ["Access"], auth: "admin", bearer: true, requestSchema: schemaRef("ServiceAccountUpdateRequest"), responseSchema: schemaRef("ServiceAccountResponse") },
+  { method: "get", path: "/api/v1/api-tokens", summary: "List API token summaries", tags: ["Access"], auth: "admin", bearer: true, responseSchema: schemaRef("ApiTokensResponse") },
+  { method: "post", path: "/api/v1/api-tokens", summary: "Create a one-time API token secret", tags: ["Access"], auth: "admin", bearer: true, requestSchema: schemaRef("ApiTokenCreateRequest"), responseSchema: schemaRef("ApiTokenCreatedResponse"), successStatus: 201, notes: ["The cbt_<token-id>.<random-secret> credential is returned once. Only its SHA-256 secret hash is persisted."] },
+  { method: "delete", path: "/api/v1/api-tokens/{id}", summary: "Immediately revoke an API token", tags: ["Access"], auth: "admin", bearer: true, responseSchema: schemaRef("ApiTokenResponse") },
+  { method: "get", path: "/api/v1/fleet/summary", summary: "Read the persisted fleet health projection", tags: ["Fleet"], auth: "viewer", bearer: true, responseSchema: schemaRef("FleetSummary"), notes: ["Supports tag and connectivity-status filters. Reads never fan out to remote hosts and include snapshot age/staleness."] },
   { method: "post", path: "/api/v1/hosts/{hostId}/registry-trust/check", summary: "Check Docker daemon trust for an HTTP registry", tags: ["Deploy", "Hosts"], auth: "operator", requestSchema: schemaRef("RegistryTrustRequest"), responseSchema: schemaRef("RegistryTrustResponse"), notes: ["Accepts a validated DNS name, IPv4 address, or bracketed IPv6 address with an optional port; an optional http(s) origin may end in `/`."] },
   { method: "post", path: "/api/v1/hosts/{hostId}/registry-trust/apply", summary: "Safely configure Docker daemon trust for an HTTP registry", tags: ["Deploy", "Hosts"], auth: "admin", requestSchema: schemaRef("RegistryTrustRequest"), responseSchema: schemaRef("JobResponse"), successStatus: 202, notes: ["Returns 202 Accepted after the registry-trust job is durably queued.", "Accepts a validated DNS name, IPv4 address, or bracketed IPv6 address with an optional port. Credentials, paths, query parameters, fragments, and non-HTTP(S) schemes are rejected."] },
   { method: "get", path: "/api/v1/image-updates", summary: "List image update intelligence", tags: ["Images"], auth: "viewer", responseSchema: schemaRef("ImageUpdatesResponse") },
@@ -676,7 +687,12 @@ const directHostActionPayloadSchemas = {
     workingDir: hostPathRequestSchema,
     composePath: composePathRequestSchema,
     gitPullBeforeDeploy: { type: "boolean" },
-    branch: { type: "string", minLength: 1, maxLength: 255 }
+    branch: { type: "string", minLength: 1, maxLength: 255 },
+    imageOverrides: {
+      type: "object",
+      additionalProperties: { type: "string", minLength: 1 },
+      description: "ComposeBastion-owned service-to-digest image lock written as an override file without changing source Compose."
+    }
   })
 } satisfies Record<DirectHostActionType, Record<string, unknown>>;
 
@@ -727,6 +743,71 @@ const componentSchemas = {
   CapabilitiesResponse: object(["capabilities", "telemetryEnabled"], {
     capabilities: arrayOf(schemaRef("Capability")),
     telemetryEnabled: { type: "boolean", const: false }
+  }),
+  AccessGrantInput: object(["role"], {
+    role: enumSchema(["admin", "operator", "viewer"]),
+    scopeType: enumSchema(["global", "host", "host_tag"]),
+    scopeId: stringOrNullSchema
+  }),
+  AccessGrant: object(["id", "principalType", "principalId", "role", "scopeType", "scopeId", "createdAt"], {
+    id: idSchema,
+    principalType: enumSchema(["user", "service_account"]),
+    principalId: idSchema,
+    role: enumSchema(["owner", "admin", "operator", "viewer"]),
+    scopeType: enumSchema(["global", "host", "host_tag"]),
+    scopeId: stringOrNullSchema,
+    createdAt: dateTimeSchema
+  }),
+  ServiceAccount: object(["id", "name", "description", "maximumRole", "active", "grants", "createdAt", "updatedAt"], {
+    id: idSchema,
+    name: { type: "string", minLength: 1, maxLength: 120 },
+    description: stringOrNullSchema,
+    maximumRole: enumSchema(["admin", "operator", "viewer"]),
+    active: { type: "boolean" },
+    grants: arrayOf(schemaRef("AccessGrant")),
+    createdAt: dateTimeSchema,
+    updatedAt: dateTimeSchema
+  }),
+  ServiceAccountCreateRequest: object(["name", "maximumRole", "grants"], {
+    name: { type: "string", minLength: 1, maxLength: 120 },
+    description: stringOrNullSchema,
+    maximumRole: enumSchema(["admin", "operator", "viewer"]),
+    grants: { ...arrayOf(schemaRef("AccessGrantInput")), minItems: 1, maxItems: 100 }
+  }),
+  ServiceAccountUpdateRequest: object([], {
+    name: { type: "string", minLength: 1, maxLength: 120 },
+    description: stringOrNullSchema,
+    maximumRole: enumSchema(["admin", "operator", "viewer"]),
+    active: { type: "boolean" },
+    grants: { ...arrayOf(schemaRef("AccessGrantInput")), minItems: 1, maxItems: 100 }
+  }, true),
+  ServiceAccountResponse: namedItemResponse("serviceAccount", schemaRef("ServiceAccount")),
+  ServiceAccountsResponse: namedArrayResponse("serviceAccounts", schemaRef("ServiceAccount")),
+  ApiTokenSummary: object(["id", "tokenId", "serviceAccountId", "name", "expiresAt", "lastUsedAt", "revokedAt", "createdAt"], {
+    id: idSchema,
+    tokenId: { type: "string", minLength: 8, maxLength: 64 },
+    serviceAccountId: idSchema,
+    name: { type: "string", minLength: 1, maxLength: 120 },
+    expiresAt: dateTimeSchema,
+    lastUsedAt: stringOrNullSchema,
+    revokedAt: stringOrNullSchema,
+    createdAt: dateTimeSchema
+  }),
+  ApiTokenCreateRequest: object(["serviceAccountId", "name"], {
+    serviceAccountId: idSchema,
+    name: { type: "string", minLength: 1, maxLength: 120 },
+    expiresInDays: { type: "integer", minimum: 1, maximum: 365, default: 90 }
+  }),
+  ApiTokenResponse: namedItemResponse("token", schemaRef("ApiTokenSummary")),
+  ApiTokensResponse: namedArrayResponse("tokens", schemaRef("ApiTokenSummary")),
+  ApiTokenCreatedResponse: object(["token", "secret"], {
+    token: schemaRef("ApiTokenSummary"),
+    secret: {
+      type: "string",
+      pattern: "^cbt_[A-Za-z0-9_-]{8,64}\\.[A-Za-z0-9_-]{32,128}$",
+      readOnly: true,
+      description: "Shown once. ComposeBastion persists only the SHA-256 hash of the random secret."
+    }
   }),
   DeploymentRun: object(["id", "stackId", "hostId", "targetKey", "sourceId", "state", "sourceRevision", "uploadedSourceDigest", "composeDigest", "environmentDigest", "imageLockDigest", "resolvedImages", "previousStackVersionId", "triggerPrincipalType", "triggerPrincipalId", "idempotencyKey", "recoveryPointId", "policy", "healthGate", "plan", "healthEvidence", "rollbackEvidence", "error", "cancellationRequestedAt", "mutationStartedAt", "completedAt", "createdAt", "updatedAt"], {
     id: idSchema,
@@ -1373,7 +1454,7 @@ const componentSchemas = {
   }),
   GithubRepositoriesResponse: namedArrayResponse("repositories", schemaRef("GithubRepository")),
   GithubRepositoryResponse: namedItemResponse("repository", schemaRef("GithubRepository")),
-  DeploymentSource: object(["id", "sourceType", "name", "sourceLocator", "branch", "composePath", "workingDir", "projectName", "defaultHostId", "targetHostIds", "safeEnvironment", "hasCredential", "metadata", "lastDeployedAt", "createdAt", "updatedAt"], {
+  DeploymentSource: object(["id", "sourceType", "name", "sourceLocator", "branch", "composePath", "workingDir", "projectName", "defaultHostId", "targetHostIds", "safeEnvironment", "hasCredential", "gitProvider", "repositoryIdentity", "refPattern", "autoDeploy", "pollingIntervalSeconds", "hasWebhookSecret", "lastPolledAt", "metadata", "lastDeployedAt", "createdAt", "updatedAt"], {
     id: idSchema,
     sourceType: enumSchema(["git", "compose_url", "compose_upload", "image"]),
     name: { type: "string" },
@@ -1389,6 +1470,13 @@ const componentSchemas = {
     targetHostIds: arrayOf(idSchema),
     safeEnvironment: recordSchema,
     hasCredential: { type: "boolean" },
+    gitProvider: { anyOf: [enumSchema(["github", "gitlab", "gitea"]), { type: "null" }] },
+    repositoryIdentity: stringOrNullSchema,
+    refPattern: stringOrNullSchema,
+    autoDeploy: { type: "boolean" },
+    pollingIntervalSeconds: { type: "integer", minimum: 60, maximum: 86400 },
+    hasWebhookSecret: { type: "boolean" },
+    lastPolledAt: stringOrNullSchema,
     metadata: recordSchema,
     lastDeployedAt: stringOrNullSchema,
     createdAt: dateTimeSchema,
@@ -1445,7 +1533,12 @@ const componentSchemas = {
     composePath: { type: "string" },
     credentialUsername: { type: "string", writeOnly: true, description: "HTTPS Git username; not supported for Compose URLs." },
     credentialSecret: { type: "string", writeOnly: true, description: "Encrypted HTTPS Git token/password; not supported for Compose URLs." },
-    sourceId: idSchema
+    sourceId: idSchema,
+    requestedSourceRevision: {
+      type: "string",
+      pattern: "^[0-9a-fA-F]{40}([0-9a-fA-F]{24})?$",
+      description: "Exact webhook-supplied Git commit to fetch and check out for immutable planning."
+    }
   }, true),
   DeploymentExecuteRequest: object([], {
     displayName: { type: "string" },
@@ -1466,7 +1559,14 @@ const componentSchemas = {
     safeEnvironment: recordSchema,
     credentialUsername: stringOrNullSchema,
     credentialSecret: { type: "string", writeOnly: true },
-    clearCredential: { type: "boolean" }
+    clearCredential: { type: "boolean" },
+    gitProvider: { anyOf: [enumSchema(["github", "gitlab", "gitea"]), { type: "null" }] },
+    repositoryIdentity: stringOrNullSchema,
+    refPattern: stringOrNullSchema,
+    autoDeploy: { type: "boolean" },
+    pollingIntervalSeconds: { type: "integer", minimum: 60, maximum: 86400 },
+    webhookSecret: { type: "string", minLength: 16, maxLength: 4096, writeOnly: true },
+    clearWebhookSecret: { type: "boolean" }
   }, true),
   DeploymentSourceCreateRequest: object(["sourceType", "name", "sourceLocator", "projectName"], {
     sourceType: enumSchema(["git", "compose_url", "compose_upload", "image"]),
@@ -1483,8 +1583,66 @@ const componentSchemas = {
     env: { type: "string", writeOnly: true },
     defaultHostId: idSchema,
     credentialUsername: { type: "string", writeOnly: true, description: "HTTPS Git username; not supported for Compose URLs." },
-    credentialSecret: { type: "string", writeOnly: true, description: "Encrypted HTTPS Git token/password; not supported for Compose URLs." }
+    credentialSecret: { type: "string", writeOnly: true, description: "Encrypted HTTPS Git token/password; not supported for Compose URLs." },
+    gitProvider: enumSchema(["github", "gitlab", "gitea"]),
+    repositoryIdentity: { type: "string", minLength: 1, maxLength: 500 },
+    refPattern: { type: "string", minLength: 1, maxLength: 255 },
+    autoDeploy: { type: "boolean", default: false },
+    pollingIntervalSeconds: { type: "integer", minimum: 60, maximum: 86400, default: 300 },
+    webhookSecret: { type: "string", minLength: 16, maxLength: 4096, writeOnly: true }
   }, true),
+  GitWebhookDelivery: object(["id", "sourceId", "provider", "deliveryId", "commitSha", "repository", "ref", "signatureValid", "status", "deploymentAnalysisId", "deploymentRunId", "operationJobId", "error", "receivedAt", "completedAt"], {
+    id: idSchema,
+    sourceId: idSchema,
+    provider: enumSchema(["github", "gitlab", "gitea"]),
+    deliveryId: { type: "string" },
+    commitSha: { type: "string", pattern: "^[0-9a-f]{40}([0-9a-f]{24})?$" },
+    repository: { type: "string" },
+    ref: { type: "string" },
+    signatureValid: { type: "boolean" },
+    status: enumSchema(["received", "accepted", "ignored", "processed", "failed"]),
+    deploymentAnalysisId: idOrNullSchema,
+    deploymentRunId: idOrNullSchema,
+    operationJobId: idOrNullSchema,
+    error: stringOrNullSchema,
+    receivedAt: dateTimeSchema,
+    completedAt: stringOrNullSchema
+  }),
+  GitWebhookDeliveriesResponse: namedArrayResponse("deliveries", schemaRef("GitWebhookDelivery")),
+  GitWebhookResponse: object(["delivery", "duplicate"], {
+    delivery: schemaRef("GitWebhookDelivery"),
+    duplicate: { type: "boolean" }
+  }),
+  FleetHostSummary: object(["hostId", "name", "tags", "connectivity", "agentStatus", "versionCompatible", "resources", "healthyContainers", "unhealthyContainers", "healthyStacks", "unhealthyStacks", "imageUpdates", "recoveryReady", "activeAlerts", "latestDeploymentState", "observedAt", "stale"], {
+    hostId: idSchema,
+    name: { type: "string" },
+    tags: arrayOf({ type: "string" }),
+    connectivity: enumSchema(["online", "stale", "offline", "unknown"]),
+    agentStatus: { anyOf: [enumSchema(["connected", "reconnecting", "offline", "incompatible", "revoked"]), { type: "null" }] },
+    versionCompatible: { anyOf: [{ type: "boolean" }, { type: "null" }] },
+    resources: { type: "object", additionalProperties: { type: "number" } },
+    healthyContainers: { type: "integer", minimum: 0 },
+    unhealthyContainers: { type: "integer", minimum: 0 },
+    healthyStacks: { type: "integer", minimum: 0 },
+    unhealthyStacks: { type: "integer", minimum: 0 },
+    imageUpdates: { type: "integer", minimum: 0 },
+    recoveryReady: { type: "boolean" },
+    activeAlerts: { type: "integer", minimum: 0 },
+    latestDeploymentState: { anyOf: [enumSchema(["planned", "awaiting_approval", "preparing", "deploying", "verifying", "succeeded", "rolling_back", "rolled_back", "failed", "rollback_failed", "cancelled"]), { type: "null" }] },
+    observedAt: dateTimeSchema,
+    stale: { type: "boolean" }
+  }),
+  FleetSummary: object(["generatedAt", "hosts", "totals"], {
+    generatedAt: dateTimeSchema,
+    hosts: arrayOf(schemaRef("FleetHostSummary")),
+    totals: object(["hosts", "online", "stale", "offline", "activeAlerts"], {
+      hosts: { type: "integer", minimum: 0 },
+      online: { type: "integer", minimum: 0 },
+      stale: { type: "integer", minimum: 0 },
+      offline: { type: "integer", minimum: 0 },
+      activeAlerts: { type: "integer", minimum: 0 }
+    })
+  }),
   RegistryTrustRequest: object(["registry"], {
     registry: {
       type: "string",
@@ -1618,9 +1776,12 @@ const componentSchemas = {
     createdAt: dateTimeSchema
   }),
   AlertHistoryResponse: namedArrayResponse("events", schemaRef("AlertEvent")),
-  AuditEvent: object(["id", "userId", "hostId", "action", "targetKind", "targetId", "details", "createdAt"], {
+  AuditEvent: object(["id", "principalType", "principalId", "userId", "serviceAccountId", "hostId", "action", "targetKind", "targetId", "details", "createdAt"], {
     id: idSchema,
+    principalType: { anyOf: [enumSchema(["user", "service_account", "system"]), { type: "null" }] },
+    principalId: idOrNullSchema,
     userId: idOrNullSchema,
+    serviceAccountId: idOrNullSchema,
     hostId: idOrNullSchema,
     action: { type: "string" },
     targetKind: stringOrNullSchema,
@@ -1653,7 +1814,11 @@ export function buildOpenApiDocument() {
     item[route.method] = {
       summary: route.summary,
       tags: route.tags,
-      security: route.auth === "public" ? [] : [{ cookieSession: [] }],
+      security: route.auth === "public"
+        ? []
+        : route.bearer
+          ? [{ cookieSession: [] }, { bearerToken: [] }]
+          : [{ cookieSession: [] }],
       ...(route.requestSchema ? {
         requestBody: {
           required: true,
@@ -1702,6 +1867,12 @@ export function buildOpenApiDocument() {
           type: "apiKey",
           in: "cookie",
           name: "cb_session"
+        },
+        bearerToken: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "cbt_<token-id>.<random-secret>",
+          description: "Service-account API token. It cannot authenticate browser sessions or session-management endpoints."
         }
       },
       schemas: componentSchemas
@@ -1722,7 +1893,7 @@ export function buildOpenApiMarkdown() {
     "|--------|------|------|---------|"
   ];
   for (const route of openApiRoutes) {
-    lines.push(`| ${route.method.toUpperCase()} | \`${route.path}\` | ${route.auth} | ${route.summary} |`);
+    lines.push(`| ${route.method.toUpperCase()} | \`${route.path}\` | ${route.auth}${route.bearer ? " or bearer" : ""} | ${route.summary} |`);
   }
   lines.push("");
   lines.push("## Non-JSON Contracts");

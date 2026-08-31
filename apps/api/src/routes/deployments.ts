@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { requireRole } from "../services/auth.js";
-import { auditContextFromRequest, writeAuditEvent } from "../services/audit.js";
+import { auditContextFromRequest, auditPrincipalFromRequest, writeAuditEvent } from "../services/audit.js";
 import {
   checkRegistryTrust,
   createDeploymentSource,
@@ -54,7 +54,7 @@ export async function registerDeploymentRoutes(app: FastifyInstance) {
 
   app.get("/api/deploy/analyses/:id", {
     preHandler: operator,
-    config: { rateLimit: authenticatedReadRateLimit }
+    config: { rateLimit: authenticatedReadRateLimit, allowBearerAuth: true }
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const analysis = await getDeploymentAnalysis(id);
@@ -76,7 +76,7 @@ export async function registerDeploymentRoutes(app: FastifyInstance) {
       request.user?.id,
       async (client, queued) => {
         await writeAuditEvent({
-          userId: request.user?.id,
+          ...auditPrincipalFromRequest(request),
           hostId: queued.analysis.hostId,
           action: "deploy.execute",
           targetKind: "deployment_analysis",
@@ -91,18 +91,18 @@ export async function registerDeploymentRoutes(app: FastifyInstance) {
 
   app.get("/api/deployment-sources", {
     preHandler: operator,
-    config: { rateLimit: authenticatedReadRateLimit }
+    config: { rateLimit: authenticatedReadRateLimit, allowBearerAuth: true }
   }, async () => ({ sources: await listDeploymentSources() }));
 
   app.post("/api/deployment-sources", {
     preHandler: operator,
-    config: { rateLimit: sensitiveMutationRateLimit }
+    config: { rateLimit: sensitiveMutationRateLimit, allowBearerAuth: true }
   }, async (request) => {
     const source = await createDeploymentSource(
       request.body,
       async (client, created) => {
         await writeAuditEvent({
-          userId: request.user?.id,
+          ...auditPrincipalFromRequest(request),
           action: "deployment_source.create",
           targetKind: "deployment_source",
           targetId: created.id,
@@ -115,7 +115,7 @@ export async function registerDeploymentRoutes(app: FastifyInstance) {
 
   app.get("/api/deployment-sources/:id", {
     preHandler: operator,
-    config: { rateLimit: authenticatedReadRateLimit }
+    config: { rateLimit: authenticatedReadRateLimit, allowBearerAuth: true }
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const source = await getDeploymentSource(id);
@@ -128,7 +128,7 @@ export async function registerDeploymentRoutes(app: FastifyInstance) {
 
   app.put("/api/deployment-sources/:id", {
     preHandler: operator,
-    config: { rateLimit: sensitiveMutationRateLimit }
+    config: { rateLimit: sensitiveMutationRateLimit, allowBearerAuth: true }
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const source = await updateDeploymentSource(
@@ -136,7 +136,7 @@ export async function registerDeploymentRoutes(app: FastifyInstance) {
       request.body,
       async (client) => {
         await writeAuditEvent({
-          userId: request.user?.id,
+          ...auditPrincipalFromRequest(request),
           action: "deployment_source.update",
           targetKind: "deployment_source",
           targetId: id,
@@ -153,14 +153,14 @@ export async function registerDeploymentRoutes(app: FastifyInstance) {
 
   app.delete("/api/deployment-sources/:id", {
     preHandler: operator,
-    config: { rateLimit: sensitiveMutationRateLimit }
+    config: { rateLimit: sensitiveMutationRateLimit, allowBearerAuth: true }
   }, async (request) => {
     const { id } = request.params as { id: string };
     const ok = await deleteDeploymentSource(
       id,
       async (client) => {
         await writeAuditEvent({
-          userId: request.user?.id,
+          ...auditPrincipalFromRequest(request),
           action: "deployment_source.delete",
           targetKind: "deployment_source",
           targetId: id,

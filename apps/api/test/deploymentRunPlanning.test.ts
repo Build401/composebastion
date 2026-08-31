@@ -65,13 +65,13 @@ describe("Safe Deploy planning", () => {
           image_lock_yaml: values[10],
           resolved_images: values[11],
           previous_stack_version_id: values[12],
-          trigger_principal_type: "user",
-          trigger_principal_id: values[13],
-          idempotency_key: values[14],
+          trigger_principal_type: values[13],
+          trigger_principal_id: values[14],
+          idempotency_key: values[15],
           recovery_point_id: null,
-          policy: values[16],
-          health_gate: values[17],
-          plan: values[18],
+          policy: values[17],
+          health_gate: values[18],
+          plan: values[19],
           health_evidence: {},
           rollback_evidence: {},
           error: null,
@@ -91,7 +91,7 @@ describe("Safe Deploy planning", () => {
     const { planDeploymentRun } = await import("../src/services/deploymentRuns.js");
     const run = await planDeploymentRun(
       { stackId: stack.id, idempotencyKey: "safe-deploy-1" },
-      "00000000-0000-4000-8000-000000000001"
+      { id: "00000000-0000-4000-8000-000000000001", type: "user" }
     );
     expect(run.state).toBe("awaiting_approval");
     expect(run.resolvedImages).toEqual({ web: `nginx@sha256:${"b".repeat(64)}` });
@@ -121,7 +121,30 @@ describe("Safe Deploy planning", () => {
     const { planDeploymentRun } = await import("../src/services/deploymentRuns.js");
     await expect(planDeploymentRun(
       { stackId: stack.id },
-      "00000000-0000-4000-8000-000000000001"
+      { id: "00000000-0000-4000-8000-000000000001", type: "user" }
     )).rejects.toThrow("Create a ready Recovery Center profile");
+  });
+
+  it("blocks Git automation when the current rollback revision is not exact", async () => {
+    query.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM deployment_runs")) return { rows: [] };
+      if (sql.includes("FROM deployment_analyses")) return { rows: [{
+        id: "00000000-0000-4000-8000-000000000030",
+        host_id: stack.host_id,
+        source_id: "00000000-0000-4000-8000-000000000040",
+        status: "ready",
+        source_revision: "b".repeat(40),
+        project_name: stack.project_name,
+        blockers: []
+      }] };
+      if (sql.includes("FROM compose_stacks AS stacks")) return { rows: [{ ...stack, deployment_source_id: "00000000-0000-4000-8000-000000000040" }] };
+      throw new Error(`Unexpected query: ${sql}`);
+    });
+    const { planDeploymentRunFromAnalysis } = await import("../src/services/deploymentRuns.js");
+    await expect(planDeploymentRunFromAnalysis(
+      "00000000-0000-4000-8000-000000000030",
+      { id: null, type: "system" },
+      "git:source:revision"
+    )).rejects.toThrow("current version and exact deployed Git revision");
   });
 });

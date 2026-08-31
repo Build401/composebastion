@@ -11,8 +11,16 @@ const services = vi.hoisted(() => ({
 const writeAuditEvent = vi.hoisted(() => vi.fn());
 
 vi.mock("../src/services/auth.js", () => ({
+  bearerIdempotencyKey: vi.fn(() => null),
   requireRole: vi.fn(() => async (request: any) => {
     request.user = { id: "00000000-0000-4000-8000-000000000001", role: "operator" };
+    request.authPrincipal = {
+      id: "00000000-0000-4000-8000-000000000001",
+      type: "user",
+      displayName: "Operator",
+      maximumRole: "operator",
+      grants: []
+    };
   })
 }));
 vi.mock("../src/services/audit.js", () => ({

@@ -348,6 +348,13 @@ function mapSource(row: any): DeploymentSource {
     targetHostIds: Array.isArray(row.target_host_ids) ? row.target_host_ids : [],
     safeEnvironment,
     hasCredential: Boolean(row.credential_secret_encrypted),
+    gitProvider: row.git_provider ?? null,
+    repositoryIdentity: row.repository_identity ?? null,
+    refPattern: row.ref_pattern ?? null,
+    autoDeploy: row.auto_deploy ?? false,
+    pollingIntervalSeconds: Number(row.polling_interval_seconds ?? 300),
+    hasWebhookSecret: Boolean(row.webhook_secret_encrypted),
+    lastPolledAt: iso(row.last_polled_at),
     metadata: row.metadata ?? {},
     lastDeployedAt: iso(row.last_deployed_at),
     createdAt: iso(row.created_at),
@@ -1279,6 +1286,22 @@ async function analyzeGit(
     throw new Error("The repository was reachable but could not be staged on the selected host.");
   }
 
+  if (row.requested_source_revision) {
+    const requestedRevision = exactGitRevision(row.requested_source_revision);
+    const pinned = await runGit(
+      row.id,
+      host,
+      `cd ${shQuote(staging)} && (git cat-file -e ${shQuote(`${requestedRevision}^{commit}`)} 2>/dev/null || git fetch --quiet --depth=1 origin ${shQuote(requestedRevision)}) && git checkout --quiet --detach ${shQuote(requestedRevision)} && test "$(git rev-parse --verify HEAD^{commit})" = ${shQuote(requestedRevision)}`,
+      usedCredentials ? username : null,
+      usedCredentials ? secret : null,
+      10 * 60_000,
+      executionFence
+    );
+    if (pinned.code !== 0) {
+      throw new Error("The signed webhook revision is no longer available from the configured repository.");
+    }
+  }
+
   await runDeploymentRemoteMutation(
     row.id,
     "analysis-stage-bind-checkout",
@@ -1959,9 +1982,10 @@ export async function createDeploymentAnalysis(
       `INSERT INTO deployment_analyses (
         id, host_id, source_id, source_type, source_input, source_locator, status,
         display_name, project_name, branch, compose_path, working_dir, compose_yaml, env_encrypted,
-        credential_username, credential_secret_encrypted, created_by, expires_at
+        credential_username, credential_secret_encrypted, created_by, expires_at,
+        requested_source_revision
       )
-      VALUES ($1, $2, $3, $4, $5, $6, 'queued', $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, now() + ($17 || ' hours')::interval)
+      VALUES ($1, $2, $3, $4, $5, $6, 'queued', $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, now() + ($17 || ' hours')::interval, $18)
       RETURNING *`,
       [
         id,
@@ -1980,7 +2004,8 @@ export async function createDeploymentAnalysis(
         parsed.credentialUsername ?? sourceRow?.credential_username ?? null,
         parsed.credentialSecret ? encryptSecret(parsed.credentialSecret) : sourceRow?.credential_secret_encrypted ?? null,
         createdBy ?? null,
-        ANALYSIS_TTL_HOURS
+        ANALYSIS_TTL_HOURS,
+        parsed.requestedSourceRevision ?? null
       ]
     );
     const job = await enqueueJobInTransaction(
@@ -2934,7 +2959,8 @@ async function prepareGitCheckout(
 export async function executeDeployment(
   analysisId: string,
   executionFence?: JobExecutionFence,
-  jobContext?: DeploymentJobContext
+  jobContext?: DeploymentJobContext,
+  options: { imageOverrides?: Record<string, string> } = {}
 ) {
   await executionCheckpoint(executionFence);
   const row = await withExecutionLease(executionFence, async (client) => {
@@ -3026,7 +3052,8 @@ export async function executeDeployment(
           payload: {
             projectName: row.project_name,
             workingDir: row.working_dir,
-            composePath: row.compose_path
+            composePath: row.compose_path,
+            imageOverrides: options.imageOverrides
           }
         }
       : {
@@ -3125,6 +3152,79 @@ export async function executeDeployment(
   }
 }
 
+export async function restoreGitDeploymentRevision(
+  input: {
+    analysisId: string;
+    previousVersionId: string;
+    previousRevision: string;
+    imageOverrides: Record<string, string>;
+  },
+  executionFence: JobExecutionFence
+) {
+  const revision = exactGitRevision(input.previousRevision);
+  const [analysisResult, versionResult] = await Promise.all([
+    query<any>("SELECT * FROM deployment_analyses WHERE id = $1", [input.analysisId]),
+    query<any>("SELECT * FROM compose_stack_versions WHERE id = $1", [input.previousVersionId])
+  ]);
+  const row = analysisResult.rows[0];
+  const version = versionResult.rows[0];
+  if (!row || row.source_type !== "git") throw new Error("Git rollback analysis is unavailable.");
+  if (!version || version.stack_id === null) throw new Error("The previous stack version is unavailable for rollback.");
+  const host = await getHostForWorker(row.host_id);
+  if (host.connectionMode !== "ssh") throw new Error("Git rollback requires an SSH host.");
+  const username = row.credential_username ?? null;
+  const secret = row.credential_secret_encrypted ? decryptSecret(row.credential_secret_encrypted) : null;
+  const sourceIntegrity = inspectGitComposeSourceIntegrity(version.compose_yaml, row.compose_path);
+  const guard = gitComposeCheckoutCleanGuardCommands(row.working_dir, sourceIntegrity);
+  const checkout = await runDeploymentRemoteMutation(
+    row.id,
+    "safe-rollback-git-checkout",
+    executionFence,
+    () => runGit(
+      row.id,
+      host,
+      `cd ${shQuote(row.working_dir)} && ${guard.join(" && ")} && (git cat-file -e ${shQuote(`${revision}^{commit}`)} 2>/dev/null || git fetch --quiet origin ${shQuote(revision)}) && git checkout --quiet --detach ${shQuote(revision)} && test "$(git rev-parse --verify HEAD^{commit})" = ${shQuote(revision)}`,
+      username,
+      secret,
+      10 * 60_000,
+      executionFence
+    ),
+    { hostId: row.host_id, workingDir: row.working_dir, projectName: row.project_name }
+  );
+  if (checkout.code !== 0) throw new Error("The previous Git revision could not be restored.");
+  const restoredCompose = await readRemoteFile(
+    host.ssh,
+    path.posix.join(row.working_dir, row.compose_path),
+    MAX_COMPOSE_BYTES
+  );
+  if (composeSha256(restoredCompose) !== composeSha256(version.compose_yaml)) {
+    throw new Error("The restored Git revision does not contain the previous Compose configuration.");
+  }
+  const environment = version.env ?? "";
+  const protectedEnvironment = sanitizeEnvForResponse(
+    environment,
+    new Set(Array.from(rawEnvValues(environment).keys()).filter((key) => SECRET_NAME.test(key)))
+  );
+  return executeDockerAction({
+    type: "compose.deployPath",
+    hostId: row.host_id,
+    payload: {
+      projectName: row.project_name,
+      workingDir: row.working_dir,
+      composePath: row.compose_path,
+      imageOverrides: input.imageOverrides
+    }
+  }, executionFence, {
+    expectedComposeSha256: composeSha256(version.compose_yaml),
+    expectedGitRevision: revision,
+    expectedGitBranch: row.branch ?? null,
+    expectedEnvironmentSha256: environmentSha256(environment),
+    environmentOverride: environment,
+    persistedEnvironment: protectedEnvironment,
+    deploymentSourceId: row.source_id ?? null
+  });
+}
+
 export async function listDeploymentSources() {
   const result = await query<any>(
     `SELECT sources.*,
@@ -3171,9 +3271,10 @@ export async function createDeploymentSource(
         `INSERT INTO deployment_sources (
            id, source_type, name, source_locator, branch, compose_path, working_dir, project_name,
            compose_yaml, env_encrypted, credential_username, credential_secret_encrypted,
-           default_host_id, metadata
+           default_host_id, metadata, git_provider, repository_identity, ref_pattern,
+           auto_deploy, polling_interval_seconds, webhook_secret_encrypted
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, '{}')
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, '{}', $14, $15, $16, $17, $18, $19)
          RETURNING *`,
         [
           uuid(),
@@ -3188,7 +3289,13 @@ export async function createDeploymentSource(
           parsed.env ? encryptSecret(parsed.env) : null,
           parsed.credentialUsername ?? null,
           parsed.credentialSecret ? encryptSecret(parsed.credentialSecret) : null,
-          parsed.defaultHostId ?? null
+          parsed.defaultHostId ?? null,
+          parsed.sourceType === "git" ? parsed.gitProvider ?? null : null,
+          parsed.sourceType === "git" ? parsed.repositoryIdentity ?? null : null,
+          parsed.sourceType === "git" ? parsed.refPattern ?? parsed.branch ?? "main" : null,
+          parsed.sourceType === "git" ? parsed.autoDeploy ?? false : false,
+          parsed.sourceType === "git" ? parsed.pollingIntervalSeconds ?? 300 : 300,
+          parsed.sourceType === "git" && parsed.webhookSecret ? encryptSecret(parsed.webhookSecret) : null
         ]
       );
       const source = mapSource(result.rows[0]);
@@ -3249,6 +3356,11 @@ export async function updateDeploymentSource(
         : parsed.credentialSecret
           ? encryptSecret(parsed.credentialSecret)
           : current.credential_secret_encrypted;
+      const webhookSecret = parsed.clearWebhookSecret
+        ? null
+        : parsed.webhookSecret
+          ? encryptSecret(parsed.webhookSecret)
+          : current.webhook_secret_encrypted;
       const result = await client.query<any>(
         `UPDATE deployment_sources
          SET name = COALESCE($2, name),
@@ -3260,6 +3372,12 @@ export async function updateDeploymentSource(
              credential_username = CASE WHEN $12::boolean THEN $13 ELSE credential_username END,
              credential_secret_encrypted = $14,
              env_encrypted = $15,
+             git_provider = CASE WHEN $16::boolean THEN $17 ELSE git_provider END,
+             repository_identity = CASE WHEN $18::boolean THEN $19 ELSE repository_identity END,
+             ref_pattern = CASE WHEN $20::boolean THEN $21 ELSE ref_pattern END,
+             auto_deploy = COALESCE($22, auto_deploy),
+             polling_interval_seconds = COALESCE($23, polling_interval_seconds),
+             webhook_secret_encrypted = $24,
              updated_at = now()
          WHERE id = $1
          RETURNING *`,
@@ -3278,7 +3396,16 @@ export async function updateDeploymentSource(
           parsed.credentialUsername !== undefined || parsed.clearCredential,
           parsed.clearCredential ? null : parsed.credentialUsername ?? null,
           credentialSecret,
-          environmentEncrypted
+          environmentEncrypted,
+          parsed.gitProvider !== undefined,
+          parsed.gitProvider ?? null,
+          parsed.repositoryIdentity !== undefined,
+          parsed.repositoryIdentity ?? null,
+          parsed.refPattern !== undefined,
+          parsed.refPattern ?? null,
+          parsed.autoDeploy ?? null,
+          parsed.pollingIntervalSeconds ?? null,
+          webhookSecret
         ]
       );
       const source = mapSource(result.rows[0]);

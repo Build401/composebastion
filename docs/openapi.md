@@ -9,7 +9,7 @@ Stable JSON endpoints are documented under `/api/v1/*`. Existing `/api/*` endpoi
 | GET | `/api/v1/health` | public | Basic API health check |
 | GET | `/api/v1/health/ready` | public | Composite readiness check |
 | GET | `/api/v1/health/redis` | public | Redis diagnostic health check |
-| GET | `/api/v1/capabilities` | viewer | List locally enabled platform capabilities and local usage counts |
+| GET | `/api/v1/capabilities` | viewer or bearer | List locally enabled platform capabilities and local usage counts |
 | GET | `/api/v1/auth/setup-state` | public | Read setup state |
 | POST | `/api/v1/auth/setup` | public | Create the first owner account |
 | POST | `/api/v1/auth/login` | public | Create a session cookie |
@@ -75,16 +75,26 @@ Stable JSON endpoints are documented under `/api/v1/*`. Existing `/api/*` endpoi
 | POST | `/api/v1/deploy/analyses` | operator | Analyze a Git, Compose, or image deployment source |
 | GET | `/api/v1/deploy/analyses/{id}` | operator | Read a durable deployment analysis |
 | POST | `/api/v1/deploy/analyses/{id}/deploy` | operator | Deploy an analyzed source and save it to My Library |
-| GET | `/api/v1/deployment-runs` | viewer | List immutable Safe Deploy runs |
-| POST | `/api/v1/deployment-runs` | operator | Create an immutable digest-pinned Safe Deploy plan for a stack |
-| GET | `/api/v1/deployment-runs/{id}` | viewer | Read a Safe Deploy timeline and its recovery, health, and rollback evidence |
-| POST | `/api/v1/deployment-runs/{id}/approve` | operator | Approve and enqueue a reviewed Safe Deploy plan |
-| POST | `/api/v1/deployment-runs/{id}/cancel` | operator | Cancel before mutation or request controlled rollback after mutation |
-| GET | `/api/v1/deployment-sources` | operator | List reusable My Library deployment sources |
-| POST | `/api/v1/deployment-sources` | operator | Add a reusable source to My Library |
-| GET | `/api/v1/deployment-sources/{id}` | operator | Read one reusable deployment source |
-| PUT | `/api/v1/deployment-sources/{id}` | operator | Update safe defaults or credentials for a deployment source |
-| DELETE | `/api/v1/deployment-sources/{id}` | operator | Remove a source from My Library without removing services |
+| GET | `/api/v1/deployment-runs` | viewer or bearer | List immutable Safe Deploy runs |
+| POST | `/api/v1/deployment-runs` | operator or bearer | Create an immutable digest-pinned Safe Deploy plan for a stack |
+| GET | `/api/v1/deployment-runs/{id}` | viewer or bearer | Read a Safe Deploy timeline and its recovery, health, and rollback evidence |
+| POST | `/api/v1/deployment-runs/{id}/approve` | operator or bearer | Approve and enqueue a reviewed Safe Deploy plan |
+| POST | `/api/v1/deployment-runs/{id}/cancel` | operator or bearer | Cancel before mutation or request controlled rollback after mutation |
+| GET | `/api/v1/deployment-sources` | operator or bearer | List reusable My Library deployment sources |
+| POST | `/api/v1/deployment-sources` | operator or bearer | Add a reusable source to My Library |
+| GET | `/api/v1/deployment-sources/{id}` | operator or bearer | Read one reusable deployment source |
+| PUT | `/api/v1/deployment-sources/{id}` | operator or bearer | Update safe defaults, signed Git automation, or credentials for a deployment source |
+| DELETE | `/api/v1/deployment-sources/{id}` | operator or bearer | Remove a source from My Library without removing services |
+| GET | `/api/v1/deployment-sources/{sourceId}/webhook-deliveries` | operator or bearer | List signed Git delivery history |
+| POST | `/api/v1/webhooks/deployments/{sourceId}` | public | Receive a signed GitHub, GitLab, or Gitea push |
+| GET | `/api/v1/service-accounts` | admin or bearer | List service accounts and exact grants |
+| POST | `/api/v1/service-accounts` | admin or bearer | Create a service account |
+| GET | `/api/v1/service-accounts/{id}` | admin or bearer | Read one service account |
+| PATCH | `/api/v1/service-accounts/{id}` | admin or bearer | Update or disable a service account |
+| GET | `/api/v1/api-tokens` | admin or bearer | List API token summaries |
+| POST | `/api/v1/api-tokens` | admin or bearer | Create a one-time API token secret |
+| DELETE | `/api/v1/api-tokens/{id}` | admin or bearer | Immediately revoke an API token |
+| GET | `/api/v1/fleet/summary` | viewer or bearer | Read the persisted fleet health projection |
 | POST | `/api/v1/hosts/{hostId}/registry-trust/check` | operator | Check Docker daemon trust for an HTTP registry |
 | POST | `/api/v1/hosts/{hostId}/registry-trust/apply` | admin | Safely configure Docker daemon trust for an HTTP registry |
 | GET | `/api/v1/image-updates` | viewer | List image update intelligence |
