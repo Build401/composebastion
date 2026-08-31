@@ -66,16 +66,19 @@ published. Published multi-platform indexes still require verification after an
 approved release publication.
 
 This branch is not yet release-qualified. In addition to the commands above,
-the live demonstration, twelve-hour soak, acceptance upgrades and rollback,
-and conversion of the legacy GitHub deploy executor to the shared Safe Deploy
-service are still required evidence.
+the live demonstration, twelve-hour soak, and conversion of the legacy GitHub
+deploy executor to the shared Safe Deploy service are still required evidence.
 
 Current exact-checkout evidence covers workspace typecheck, migration lint,
 OpenAPI/version/documentation drift checks, acceptance-policy tests, zero npm
 audit findings, the full unit and coverage commands, 218 Playwright cases across
 desktop/mobile Chromium, Firefox, and WebKit, and 1,304 passing real
 PostgreSQL/Redis API tests, plus clean High/Critical scans of all four exact OCI
-archives. The database run also caught and fixed authorization ordering for
+archives. A clean exact checkout at `68b82ed` also passes the complete automated
+acceptance manifest: fresh image and source installations, hardened overlays,
+live browser/API/database/Redis/worker/recovery proof, public 1.1.2 and 1.0.6
+upgrade bridges, forced rollback, retained-volume re-upgrade, and zero-residue
+cleanup. The database run also caught and fixed authorization ordering for
 restoration of a scoped soft-deleted host before this checkpoint.
 
 ## Integrated demonstration
