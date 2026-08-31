@@ -25,6 +25,7 @@ const viewerTabs = new Set<Tab>([
   "overview",
   "apps",
   "services",
+  "deployments",
   "containers",
   "images",
   "hosts",

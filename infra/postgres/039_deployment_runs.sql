@@ -33,8 +33,9 @@ CREATE INDEX IF NOT EXISTS product_events_aggregate_idx
 
 CREATE TABLE IF NOT EXISTS deployment_runs (
   id uuid PRIMARY KEY,
-  stack_id uuid NOT NULL REFERENCES compose_stacks(id) ON DELETE RESTRICT,
+  stack_id uuid REFERENCES compose_stacks(id) ON DELETE RESTRICT,
   host_id uuid NOT NULL REFERENCES docker_hosts(id) ON DELETE RESTRICT,
+  target_key text NOT NULL,
   source_id uuid REFERENCES deployment_sources(id) ON DELETE SET NULL,
   operation_job_id uuid REFERENCES operation_jobs(id) ON DELETE SET NULL,
   state text NOT NULL DEFAULT 'planned' CHECK (state IN (
@@ -63,6 +64,7 @@ CREATE TABLE IF NOT EXISTS deployment_runs (
   error text,
   reconciliation_state text NOT NULL DEFAULT 'pending'
     CHECK (reconciliation_state IN ('pending', 'reconciled', 'manual_intervention_required')),
+  cancellation_requested_at timestamptz,
   mutation_started_at timestamptz,
   completed_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -85,6 +87,7 @@ CREATE TABLE IF NOT EXISTS deployment_runs (
     OR (trigger_principal_type <> 'system' AND trigger_principal_id IS NOT NULL)
   ),
   CONSTRAINT deployment_runs_idempotency_key_nonempty CHECK (btrim(idempotency_key) <> ''),
+  CONSTRAINT deployment_runs_target_key_nonempty CHECK (btrim(target_key) <> ''),
   CONSTRAINT deployment_runs_completion_shape CHECK (
     (state IN ('succeeded', 'rolled_back', 'failed', 'rollback_failed', 'cancelled') AND completed_at IS NOT NULL)
     OR (state NOT IN ('succeeded', 'rolled_back', 'failed', 'rollback_failed', 'cancelled') AND completed_at IS NULL)
@@ -97,6 +100,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS deployment_runs_idempotency_idx
 
 CREATE UNIQUE INDEX IF NOT EXISTS deployment_runs_active_stack_idx
   ON deployment_runs (stack_id)
+  WHERE state IN ('planned', 'awaiting_approval', 'preparing', 'deploying', 'verifying', 'rolling_back');
+
+CREATE UNIQUE INDEX IF NOT EXISTS deployment_runs_active_target_idx
+  ON deployment_runs (host_id, target_key)
   WHERE state IN ('planned', 'awaiting_approval', 'preparing', 'deploying', 'verifying', 'rolling_back');
 
 CREATE INDEX IF NOT EXISTS deployment_runs_host_created_idx
@@ -128,8 +135,9 @@ CREATE INDEX IF NOT EXISTS deployment_run_transitions_run_idx
 CREATE OR REPLACE FUNCTION preserve_deployment_run_plan()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF NEW.stack_id IS DISTINCT FROM OLD.stack_id
+  IF (NEW.stack_id IS DISTINCT FROM OLD.stack_id AND NOT (OLD.stack_id IS NULL AND NEW.stack_id IS NOT NULL))
     OR NEW.host_id IS DISTINCT FROM OLD.host_id
+    OR NEW.target_key IS DISTINCT FROM OLD.target_key
     OR NEW.source_id IS DISTINCT FROM OLD.source_id
     OR NEW.source_revision IS DISTINCT FROM OLD.source_revision
     OR NEW.uploaded_source_digest IS DISTINCT FROM OLD.uploaded_source_digest

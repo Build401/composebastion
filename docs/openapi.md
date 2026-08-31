@@ -75,6 +75,11 @@ Stable JSON endpoints are documented under `/api/v1/*`. Existing `/api/*` endpoi
 | POST | `/api/v1/deploy/analyses` | operator | Analyze a Git, Compose, or image deployment source |
 | GET | `/api/v1/deploy/analyses/{id}` | operator | Read a durable deployment analysis |
 | POST | `/api/v1/deploy/analyses/{id}/deploy` | operator | Deploy an analyzed source and save it to My Library |
+| GET | `/api/v1/deployment-runs` | viewer | List immutable Safe Deploy runs |
+| POST | `/api/v1/deployment-runs` | operator | Create an immutable digest-pinned Safe Deploy plan for a stack |
+| GET | `/api/v1/deployment-runs/{id}` | viewer | Read a Safe Deploy timeline and its recovery, health, and rollback evidence |
+| POST | `/api/v1/deployment-runs/{id}/approve` | operator | Approve and enqueue a reviewed Safe Deploy plan |
+| POST | `/api/v1/deployment-runs/{id}/cancel` | operator | Cancel before mutation or request controlled rollback after mutation |
 | GET | `/api/v1/deployment-sources` | operator | List reusable My Library deployment sources |
 | POST | `/api/v1/deployment-sources` | operator | Add a reusable source to My Library |
 | GET | `/api/v1/deployment-sources/{id}` | operator | Read one reusable deployment source |

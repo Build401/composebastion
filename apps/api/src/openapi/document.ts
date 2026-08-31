@@ -139,6 +139,11 @@ export const openApiRoutes: OpenApiPath[] = [
   { method: "post", path: "/api/v1/deploy/analyses", summary: "Analyze a Git, Compose, or image deployment source", tags: ["Deploy"], auth: "operator", requestSchema: schemaRef("DeploymentAnalysisCreateRequest"), responseSchema: schemaRef("DeploymentAnalysisJobResponse"), successStatus: 202, notes: ["Returns 202 Accepted after the analysis job is durably queued.", "Git source URLs reject embedded credentials, query parameters, and fragments; use the encrypted credential fields for HTTPS Git authentication.", "Compose URLs must be public credential-free HTTP(S) URLs without query parameters or fragments. For private Compose content, upload the file instead."] },
   { method: "get", path: "/api/v1/deploy/analyses/{id}", summary: "Read a durable deployment analysis", tags: ["Deploy"], auth: "operator", responseSchema: schemaRef("DeploymentAnalysisResponse") },
   { method: "post", path: "/api/v1/deploy/analyses/{id}/deploy", summary: "Deploy an analyzed source and save it to My Library", tags: ["Deploy"], auth: "operator", requestSchema: schemaRef("DeploymentExecuteRequest"), responseSchema: schemaRef("DeploymentAnalysisJobResponse"), successStatus: 202, notes: ["Returns 202 Accepted after the deployment job is durably queued."] },
+  { method: "get", path: "/api/v1/deployment-runs", summary: "List immutable Safe Deploy runs", tags: ["Deployments"], auth: "viewer", responseSchema: schemaRef("DeploymentRunsResponse") },
+  { method: "post", path: "/api/v1/deployment-runs", summary: "Create an immutable digest-pinned Safe Deploy plan for a stack", tags: ["Deployments"], auth: "operator", requestSchema: schemaRef("DeploymentRunPlanRequest"), responseSchema: schemaRef("DeploymentRunResponse"), successStatus: 201, conflict: true, conflictDescription: "A run is already active, recovery readiness is missing, or an immutable image digest cannot be resolved" },
+  { method: "get", path: "/api/v1/deployment-runs/{id}", summary: "Read a Safe Deploy timeline and its recovery, health, and rollback evidence", tags: ["Deployments"], auth: "viewer", responseSchema: schemaRef("DeploymentRunDetailResponse") },
+  { method: "post", path: "/api/v1/deployment-runs/{id}/approve", summary: "Approve and enqueue a reviewed Safe Deploy plan", tags: ["Deployments"], auth: "operator", responseSchema: schemaRef("DeploymentRunJobResponse"), successStatus: 202, conflict: true, conflictDescription: "The run is no longer awaiting approval" },
+  { method: "post", path: "/api/v1/deployment-runs/{id}/cancel", summary: "Cancel before mutation or request controlled rollback after mutation", tags: ["Deployments"], auth: "operator", responseSchema: schemaRef("DeploymentRunResponse") },
   { method: "get", path: "/api/v1/deployment-sources", summary: "List reusable My Library deployment sources", tags: ["Deploy"], auth: "operator", responseSchema: schemaRef("DeploymentSourcesResponse") },
   { method: "post", path: "/api/v1/deployment-sources", summary: "Add a reusable source to My Library", tags: ["Deploy"], auth: "operator", requestSchema: schemaRef("DeploymentSourceCreateRequest"), responseSchema: schemaRef("DeploymentSourceResponse"), notes: ["Git URLs must keep credentials in the encrypted credential fields. Compose URL credentials are not supported; upload private Compose content."] },
   { method: "get", path: "/api/v1/deployment-sources/{id}", summary: "Read one reusable deployment source", tags: ["Deploy"], auth: "operator", responseSchema: schemaRef("DeploymentSourceResponse") },
@@ -722,6 +727,60 @@ const componentSchemas = {
   CapabilitiesResponse: object(["capabilities", "telemetryEnabled"], {
     capabilities: arrayOf(schemaRef("Capability")),
     telemetryEnabled: { type: "boolean", const: false }
+  }),
+  DeploymentRun: object(["id", "stackId", "hostId", "targetKey", "sourceId", "state", "sourceRevision", "uploadedSourceDigest", "composeDigest", "environmentDigest", "imageLockDigest", "resolvedImages", "previousStackVersionId", "triggerPrincipalType", "triggerPrincipalId", "idempotencyKey", "recoveryPointId", "policy", "healthGate", "plan", "healthEvidence", "rollbackEvidence", "error", "cancellationRequestedAt", "mutationStartedAt", "completedAt", "createdAt", "updatedAt"], {
+    id: idSchema,
+    stackId: { anyOf: [idSchema, { type: "null" }] },
+    hostId: idSchema,
+    targetKey: { type: "string" },
+    sourceId: { anyOf: [idSchema, { type: "null" }] },
+    state: enumSchema(["planned", "awaiting_approval", "preparing", "deploying", "verifying", "succeeded", "rolling_back", "rolled_back", "failed", "rollback_failed", "cancelled"]),
+    sourceRevision: stringOrNullSchema,
+    uploadedSourceDigest: stringOrNullSchema,
+    composeDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+    environmentDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+    imageLockDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+    resolvedImages: { type: "object", additionalProperties: { type: "string" } },
+    previousStackVersionId: { anyOf: [idSchema, { type: "null" }] },
+    triggerPrincipalType: enumSchema(["user", "service_account", "system"]),
+    triggerPrincipalId: { anyOf: [idSchema, { type: "null" }] },
+    idempotencyKey: { type: "string" },
+    recoveryPointId: { anyOf: [idSchema, { type: "null" }] },
+    policy: { type: "object", additionalProperties: true },
+    healthGate: { type: "object", additionalProperties: true },
+    plan: { type: "object", additionalProperties: true },
+    healthEvidence: { type: "object", additionalProperties: true },
+    rollbackEvidence: { type: "object", additionalProperties: true },
+    error: stringOrNullSchema,
+    cancellationRequestedAt: stringOrNullSchema,
+    mutationStartedAt: stringOrNullSchema,
+    completedAt: stringOrNullSchema,
+    createdAt: dateTimeSchema,
+    updatedAt: dateTimeSchema
+  }),
+  DeploymentRunTransition: object(["id", "fromState", "toState", "evidence", "error", "createdAt"], {
+    id: idSchema,
+    fromState: stringOrNullSchema,
+    toState: { type: "string" },
+    evidence: { type: "object", additionalProperties: true },
+    error: stringOrNullSchema,
+    createdAt: dateTimeSchema
+  }),
+  DeploymentRunPlanRequest: object(["stackId"], {
+    stackId: idSchema,
+    idempotencyKey: { type: "string", minLength: 1, maxLength: 255 },
+    policy: { type: "object", additionalProperties: true },
+    healthGate: { type: "object", additionalProperties: true }
+  }),
+  DeploymentRunResponse: namedItemResponse("run", schemaRef("DeploymentRun")),
+  DeploymentRunsResponse: namedArrayResponse("runs", schemaRef("DeploymentRun")),
+  DeploymentRunJobResponse: object(["run", "job"], {
+    run: schemaRef("DeploymentRun"),
+    job: schemaRef("OperationJob")
+  }),
+  DeploymentRunDetailResponse: object(["run", "transitions"], {
+    run: schemaRef("DeploymentRun"),
+    transitions: arrayOf(schemaRef("DeploymentRunTransition"))
   }),
   SetupStateResponse: object(["needsSetup"], { needsSetup: { type: "boolean" } }),
   AdminUser: object(["id", "email", "role", "isActive", "createdAt"], {

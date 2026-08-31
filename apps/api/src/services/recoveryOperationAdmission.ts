@@ -670,6 +670,31 @@ async function resolvedDirectDockerMutationScopes(
     });
     return scope ? [scope] : [];
   }
+  if (type === "deployment.run") {
+    const stackId = String(payload.stackId ?? "");
+    if (!stackId || !hostId) return [];
+    const selected = await client.query<{
+      host_id: string;
+      project_name: string;
+      source_working_dir: string | null;
+    }>(
+      `SELECT host_id, project_name, source_working_dir
+       FROM compose_stacks
+       WHERE id = $1 AND host_id = $2`,
+      [stackId, hostId]
+    );
+    const stack = selected.rows[0];
+    if (!stack) return [];
+    const scope = dockerMutationScope({
+      type: "compose.deployPath",
+      host_id: stack.host_id,
+      payload: {
+        workingDir: stack.source_working_dir || stackRemoteDirectory(stackId),
+        projectName: stack.project_name
+      }
+    });
+    return scope ? [scope] : [];
+  }
   return [];
 }
 

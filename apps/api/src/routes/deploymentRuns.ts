@@ -1,0 +1,101 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { requireRole } from "../services/auth.js";
+import { auditContextFromRequest, writeAuditEvent } from "../services/audit.js";
+import {
+  approveDeploymentRun,
+  cancelDeploymentRun,
+  getDeploymentRun,
+  listDeploymentRuns,
+  planDeploymentRun
+} from "../services/deploymentRuns.js";
+import { authenticatedReadRateLimit, sensitiveMutationRateLimit } from "../services/rateLimits.js";
+
+const idParamsSchema = z.object({ id: z.string().uuid() });
+const listQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(500).default(100) });
+
+export async function registerDeploymentRunRoutes(app: FastifyInstance) {
+  const viewer = requireRole(["owner", "admin", "operator", "viewer"]);
+  const operator = requireRole(["owner", "admin", "operator"]);
+
+  app.get("/api/deployment-runs", {
+    preHandler: viewer,
+    config: { rateLimit: authenticatedReadRateLimit }
+  }, async (request) => {
+    const { limit } = listQuerySchema.parse(request.query);
+    return { runs: await listDeploymentRuns(limit) };
+  });
+
+  app.get("/api/deployment-runs/:id", {
+    preHandler: viewer,
+    config: { rateLimit: authenticatedReadRateLimit }
+  }, async (request, reply) => {
+    const { id } = idParamsSchema.parse(request.params);
+    const detail = await getDeploymentRun(id);
+    if (!detail) {
+      reply.code(404);
+      return { error: "Deployment run not found" };
+    }
+    return detail;
+  });
+
+  app.post("/api/deployment-runs", {
+    preHandler: operator,
+    config: { rateLimit: sensitiveMutationRateLimit }
+  }, async (request, reply) => {
+    const principalId = request.user!.id;
+    const run = await planDeploymentRun(request.body, principalId, async (client, planned) => {
+      await writeAuditEvent({
+        userId: principalId,
+        hostId: planned.hostId,
+        action: "deployment_run.plan",
+        targetKind: "deployment_run",
+        targetId: planned.id,
+        details: { stackId: planned.stackId, imageLockDigest: planned.imageLockDigest },
+        ...auditContextFromRequest(request)
+      }, client);
+    });
+    reply.code(201);
+    return { run };
+  });
+
+  app.post("/api/deployment-runs/:id/approve", {
+    preHandler: operator,
+    config: { rateLimit: sensitiveMutationRateLimit }
+  }, async (request, reply) => {
+    const { id } = idParamsSchema.parse(request.params);
+    const principalId = request.user!.id;
+    const result = await approveDeploymentRun(id, principalId, async (client, run) => {
+      await writeAuditEvent({
+        userId: principalId,
+        hostId: run.hostId,
+        action: "deployment_run.approve",
+        targetKind: "deployment_run",
+        targetId: id,
+        ...auditContextFromRequest(request)
+      }, client);
+    });
+    reply.code(202);
+    return result;
+  });
+
+  app.post("/api/deployment-runs/:id/cancel", {
+    preHandler: operator,
+    config: { rateLimit: sensitiveMutationRateLimit }
+  }, async (request) => {
+    const { id } = idParamsSchema.parse(request.params);
+    const principalId = request.user!.id;
+    const run = await cancelDeploymentRun(id, principalId, async (client, cancelled) => {
+      await writeAuditEvent({
+        userId: principalId,
+        hostId: cancelled.hostId,
+        action: "deployment_run.cancel",
+        targetKind: "deployment_run",
+        targetId: id,
+        details: { state: cancelled.state },
+        ...auditContextFromRequest(request)
+      }, client);
+    });
+    return { run };
+  });
+}

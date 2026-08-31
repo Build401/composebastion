@@ -102,5 +102,33 @@ describe.skipIf(!integrationEnabled)("migration bootstrap concurrency", () => {
       ["00000000-0000-4000-8000-000000000001"]
     );
     expect(grants.rows).toEqual([{ role: "owner", scope_type: "global" }]);
+
+    await upgradePool.query(
+      `INSERT INTO compose_stacks (id, host_id, name, project_name, compose_yaml, env, status)
+       VALUES (
+         '00000000-0000-4000-8000-000000000003',
+         '00000000-0000-4000-8000-000000000002',
+         'App', 'app', 'services:\n  app:\n    image: nginx:alpine\n', '', 'deployed'
+       )`
+    );
+    const insertRun = (id: string) => upgradePool.query(
+      `INSERT INTO deployment_runs (
+         id, stack_id, host_id, target_key, state, uploaded_source_digest,
+         compose_digest, environment_digest, image_lock_digest, image_lock_yaml,
+         trigger_principal_type, trigger_principal_id, idempotency_key, policy, health_gate, plan
+       ) VALUES (
+         $1, '00000000-0000-4000-8000-000000000003',
+         '00000000-0000-4000-8000-000000000002', 'app', 'awaiting_approval',
+         $2, $2, $2, $2, 'services: {}', 'user',
+         '00000000-0000-4000-8000-000000000001', $3, '{}', '{}', '{}'
+       )`,
+      [id, "a".repeat(64), `key:${id}`]
+    );
+    await insertRun("00000000-0000-4000-8000-000000000004");
+    await expect(insertRun("00000000-0000-4000-8000-000000000005")).rejects.toMatchObject({ code: "23505" });
+    await expect(upgradePool.query(
+      "UPDATE deployment_runs SET compose_digest = $2 WHERE id = $1",
+      ["00000000-0000-4000-8000-000000000004", "b".repeat(64)]
+    )).rejects.toThrow("immutable");
   });
 });

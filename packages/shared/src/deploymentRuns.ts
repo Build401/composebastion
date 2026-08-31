@@ -32,8 +32,9 @@ export const deploymentHealthGateSchema = z.object({
 
 export const deploymentRunSchema = z.object({
   id: platformIdSchema,
-  stackId: platformIdSchema,
+  stackId: platformIdSchema.nullable(),
   hostId: platformIdSchema,
+  targetKey: z.string().min(1).max(255),
   sourceId: platformIdSchema.nullable(),
   state: deploymentRunStateSchema,
   sourceRevision: z.string().min(1).nullable(),
@@ -53,6 +54,7 @@ export const deploymentRunSchema = z.object({
   healthEvidence: z.record(z.unknown()),
   rollbackEvidence: z.record(z.unknown()),
   error: z.string().nullable(),
+  cancellationRequestedAt: platformTimestampSchema.nullable(),
   mutationStartedAt: platformTimestampSchema.nullable(),
   completedAt: platformTimestampSchema.nullable(),
   createdAt: platformTimestampSchema,

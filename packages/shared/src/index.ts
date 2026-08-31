@@ -696,6 +696,10 @@ export const dockerActionSchema = z.discriminatedUnion("type", [
     networkMode: z.enum(["clone", "reuse"]).default("clone"),
     drill: z.boolean().default(false)
   }),
+  withHost("deployment.run", {
+    runId: idSchema,
+    stackId: idSchema
+  }),
   withHost("migration.execute", {
     migrationRunId: idSchema,
     strategy: z.enum(["safe_move", "warm_move", "clone"]).default("clone"),

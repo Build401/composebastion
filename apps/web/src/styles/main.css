@@ -7106,3 +7106,195 @@ html[data-theme="dark"] .confirmDialog {
 html[data-theme="dark"] .drawer {
   box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 4%, transparent);
 }
+
+/* ---- Recovery-backed deployment timeline ---- */
+.deploymentWorkspace,
+.deploymentRunDetail {
+  display: grid;
+  gap: 16px;
+}
+
+.safeDeployHero {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.safeDeployHero h2,
+.safeDeployHero p {
+  margin: 0;
+}
+
+.safeDeployHero p {
+  margin-top: 6px;
+  max-width: 680px;
+  color: var(--text-muted);
+}
+
+.safeDeployPlanner {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  min-width: min(100%, 440px);
+}
+
+.safeDeployPlanner label {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+}
+
+.safeDeployPlanner label span {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.deploymentRunGrid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.75fr) minmax(420px, 1.5fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.deploymentRunList {
+  display: grid;
+  gap: 8px;
+}
+
+.deploymentRunList > button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  text-align: left;
+}
+
+.deploymentRunList > button.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+.deploymentRunList > button > span:first-child {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.deploymentRunList small,
+.deploymentTimeline small {
+  color: var(--text-muted);
+}
+
+.deploymentRunHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.deploymentRunHeading code {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.deploymentEvidenceGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.deploymentEvidenceGrid > div {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.deploymentEvidenceGrid dt {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.deploymentEvidenceGrid dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.deploymentTimeline h4 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+}
+
+.deploymentTimeline ol {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deploymentTimeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 9px;
+  padding-bottom: 14px;
+}
+
+.deploymentTimeline li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 11px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--border);
+}
+
+.timelineDot {
+  width: 11px;
+  height: 11px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.deploymentTimeline li > div {
+  display: grid;
+  gap: 2px;
+}
+
+.deploymentTimeline p {
+  margin: 4px 0 0;
+  color: var(--danger);
+}
+
+@media (max-width: 940px) {
+  .safeDeployHero,
+  .safeDeployPlanner {
+    display: grid;
+    align-items: stretch;
+  }
+
+  .deploymentRunGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .deploymentEvidenceGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

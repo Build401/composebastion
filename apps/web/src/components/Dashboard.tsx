@@ -71,6 +71,7 @@ const AdminPanel = lazy(async () => ({ default: (await import("./panels/AdminPan
 const CatalogPanel = lazy(async () => ({ default: (await import("./panels/CatalogPanel.js")).CatalogPanel }));
 const ContainersPanel = lazy(async () => ({ default: (await import("./panels/ContainersPanel.js")).ContainersPanel }));
 const GithubDeployPanel = lazy(async () => ({ default: (await import("./panels/GithubDeployPanel.js")).GithubDeployPanel }));
+const DeploymentsPanel = lazy(async () => ({ default: (await import("./panels/DeploymentsPanel.js")).DeploymentsPanel }));
 const HostFilesPanel = lazy(async () => ({ default: (await import("./panels/HostFilesPanel.js")).HostFilesPanel }));
 const FleetMetricsPanel = lazy(async () => ({ default: (await import("./panels/HostMetricsPanel.js")).FleetMetricsPanel }));
 const HostMetricsPanel = lazy(async () => ({ default: (await import("./panels/HostMetricsPanel.js")).HostMetricsPanel }));
@@ -646,6 +647,7 @@ export function Dashboard({ user, theme, onToggleTheme, onLogout }: { user: Admi
                 {tab === "volumes" && selectedHost && <VolumesPanel host={selectedHost} hosts={hosts} volumes={resourcesByKind.volume} onAction={hostAction} runJob={runJob} />}
                 {tab === "catalog" && <CatalogPanel hosts={hosts} refresh={refresh} runJob={runJob} />}
                 {tab === "deploy" && <GithubDeployPanel hosts={hosts} scopeHosts={scopedHosts} repositories={githubRepos} refresh={refresh} runJob={runJob} />}
+                {tab === "deployments" && <DeploymentsPanel stacks={stacks} runJob={runJob} />}
                 {tab === "updates" && <UpdatesPanel hosts={hosts} refresh={refresh} runJob={runJob} />}
                 {tab === "files" && selectedHost && (
                   <HostFilesPanel

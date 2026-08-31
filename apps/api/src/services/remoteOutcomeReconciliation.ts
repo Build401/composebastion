@@ -106,6 +106,7 @@ export const REMOTE_OUTCOME_NO_DISPATCH_TYPES = Object.freeze([
   "compose.remove",
   "deploy.analyze",
   "deploy.execute",
+  "deployment.run",
   "host.configureRegistryTrust"
 ]);
 const remoteOutcomeNoDispatchTypes = new Set<string>(
@@ -224,7 +225,8 @@ const crossTargetJobTypes = [
   "compose.stop",
   "compose.remove",
   "deploy.analyze",
-  "deploy.execute"
+  "deploy.execute",
+  "deployment.run"
 ] as const;
 
 function scopeFromRow(row: AmbiguousJobRow) {

@@ -77,6 +77,7 @@ import { safeErrorMessage, workerJobLogFields } from "./services/operationLogs.j
 import { createNonOverlappingTask } from "./services/nonOverlappingTask.js";
 import { APP_VERSION } from "./services/version.js";
 import { runRetentionCleanup } from "./services/retention.js";
+import { executeSafeDeploymentRun } from "./services/deploymentRuns.js";
 import {
   clearWorkerReadinessMarker,
   publishWorkerReadinessMarker
@@ -98,6 +99,7 @@ function primaryProgressStep(type: string) {
   if (type === "host.check") return "check";
   if (type === "host.sync") return "inventory";
   if (type === "backup.verify" || type === "recovery.verify") return "verify";
+  if (type === "deployment.run") return "plan";
   if (type === "backup.drill") return "drill";
   if (type === "volume.backup" || type === "hostPath.backup" || type === "recovery.create" || type === "recovery.capture") return "capture";
   if (type === "volume.restore" || type === "hostPath.restore" || type === "recovery.restore") return "restore";
@@ -170,6 +172,8 @@ async function processAvailableJobs() {
             executionFence,
             { jobId: job.id, attemptCount: job.attemptCount }
           );
+        } else if (action.type === "deployment.run") {
+          result = await executeSafeDeploymentRun(action.payload.runId, executionFence);
         } else if (action.type === "host.configureRegistryTrust") {
           result = await configureRegistryTrust(
             action.hostId,

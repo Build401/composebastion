@@ -76,7 +76,8 @@ export const MANUAL_RETRY_JOB_TYPES = new Set([
 const NON_IDEMPOTENT_WORKER_LOSS_RETRY_TYPES = new Set([
   "host.configureRegistryTrust",
   "deploy.analyze",
-  "deploy.execute"
+  "deploy.execute",
+  "deployment.run"
 ]);
 
 export type JobLease = {
@@ -191,7 +192,8 @@ const CROSS_TARGET_JOB_TYPES = [
   "compose.stop",
   "compose.remove",
   "deploy.analyze",
-  "deploy.execute"
+  "deploy.execute",
+  "deployment.run"
 ] as const;
 
 function normalizedRegistry(value: unknown) {
@@ -231,6 +233,32 @@ export async function resolveDockerMutationScopeForJob(
     || type === "compose.stop"
     || type === "compose.remove"
   ) {
+    const stackId = String(payload.stackId ?? "");
+    if (!stackId || !hostId) return null;
+    const selected = await client.query<{
+      id: string;
+      host_id: string;
+      project_name: string;
+      source_working_dir: string | null;
+    }>(
+      `SELECT id, host_id, project_name, source_working_dir
+       FROM compose_stacks
+       WHERE id = $1 AND host_id = $2`,
+      [stackId, hostId]
+    );
+    const stack = selected.rows[0];
+    if (!stack) return null;
+    return dockerMutationScope({
+      type: "compose.deployPath",
+      host_id: stack.host_id,
+      payload: {
+        workingDir: stack.source_working_dir || stackRemoteDirectory(stack.id),
+        projectName: stack.project_name,
+        _scopeKnown: true
+      }
+    });
+  }
+  if (type === "deployment.run") {
     const stackId = String(payload.stackId ?? "");
     if (!stackId || !hostId) return null;
     const selected = await client.query<{
@@ -304,6 +332,16 @@ function singleFlightScope(action: DockerActionRequest): SingleFlightScope | nul
       types: ["system.self_update"],
       matches: () => true,
       conflictMessage: "A ComposeBastion self-update is already queued or running."
+    };
+  }
+  if (action.type === "deployment.run") {
+    const runId = action.payload.runId;
+    return {
+      key: `deployment-run:${runId}`,
+      types: ["deployment.run"],
+      hostId: action.hostId,
+      matches: (row) => row.payload?.runId === runId,
+      conflictMessage: "This Safe Deploy run is already queued or running."
     };
   }
   if (action.type === "deploy.analyze" || action.type === "deploy.execute") {
@@ -746,6 +784,7 @@ function progressLabels(type: string) {
   if (type.startsWith("migration.")) return ["Plan", "Capture", "Transfer", "Deploy", "Verify"];
   if (type === "deploy.analyze") return ["Detect", "Inspect", "Preflight", "Review"];
   if (type === "deploy.execute") return ["Prepare", "Deploy", "Save", "Verify"];
+  if (type === "deployment.run") return ["Plan", "Recover", "Deploy", "Health gate", "Rollback or promote"];
   if (type === "host.configureRegistryTrust") return ["Backup", "Validate", "Restart", "Verify"];
   if (type.startsWith("compose.") || type === "git.cloneDeploy") return ["Prepare", "Deploy", "Verify"];
   if (type === "system.self_update") return ["Prepare", "Handoff", "Reconnect"];
@@ -2098,6 +2137,19 @@ async function finalizeLinkedOperationFailure(client: PoolClient, row: any, mess
        SET status = 'failed', error = $2, updated_at = now()
        WHERE id = $1 AND status IN ('queued', 'analyzing', 'ready', 'deploying')`,
       [payload.analysisId, message]
+    );
+  }
+  if (row.type === "deployment.run" && typeof payload.runId === "string") {
+    await client.query(
+      `UPDATE deployment_runs
+       SET state = CASE WHEN mutation_started_at IS NULL THEN 'failed' ELSE 'rollback_failed' END,
+           error = $2,
+           reconciliation_state = CASE WHEN mutation_started_at IS NULL THEN 'reconciled' ELSE 'manual_intervention_required' END,
+           completed_at = now(),
+           updated_at = now()
+       WHERE id = $1
+         AND state IN ('awaiting_approval', 'preparing', 'deploying', 'verifying', 'rolling_back')`,
+      [payload.runId, message]
     );
   }
   if ((row.type === "volume.backup" || row.type === "hostPath.backup" || row.type === "volume.clone") && typeof payload.backupId === "string") {
