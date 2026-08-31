@@ -63,9 +63,13 @@ export async function loadUserPrincipal(user: AdminUser): Promise<AuthPrincipal>
   };
 }
 
-export async function getAuthorizationHost(hostId: string): Promise<HostIdentity | null> {
+export async function getAuthorizationHost(
+  hostId: string,
+  options: { includeDeleted?: boolean } = {}
+): Promise<HostIdentity | null> {
   const result = await query<{ id: string; tags: string[] }>(
-    "SELECT id, tags FROM docker_hosts WHERE id = $1 AND deleted_at IS NULL",
+    `SELECT id, tags FROM docker_hosts
+     WHERE id = $1${options.includeDeleted ? "" : " AND deleted_at IS NULL"}`,
     [hostId]
   );
   return result.rows[0] ? { id: result.rows[0].id, tags: result.rows[0].tags ?? [] } : null;

@@ -420,13 +420,18 @@ function applyEffectiveRole(request: FastifyRequest, role: PlatformRole) {
   if (request.user) request.user = { ...request.user, role };
 }
 
-export function requireRole(roles: AdminUser["role"][], options: { allowAnyScoped?: boolean } = {}) {
+export function requireRole(
+  roles: AdminUser["role"][],
+  options: { allowAnyScoped?: boolean; includeDeletedHosts?: boolean } = {}
+) {
   return async (request: FastifyRequest, reply: FastifyReply) => {
     await requireAuth(request, reply);
     if (reply.sent) return;
     const principal = request.authPrincipal!;
     const hostIds = [...new Set(await requestHostIds(request))];
-    const hosts = await Promise.all(hostIds.map(getAuthorizationHost));
+    const hosts = await Promise.all(hostIds.map((hostId) => getAuthorizationHost(hostId, {
+      includeDeleted: options.includeDeletedHosts
+    })));
     const hostRoles = hosts.map((host) => host ? effectiveHostRole(principal, host) : null);
     const effectiveRole = hostIds.length > 0
       ? hostRoles.reduce<PlatformRole | null>((lowest, role) => (

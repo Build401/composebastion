@@ -21,6 +21,7 @@ export async function registerHostRoutes(app: FastifyInstance) {
   const viewer = requireRole(["owner", "admin", "operator", "viewer"]);
   const scopedViewer = requireRole(["owner", "admin", "operator", "viewer"], { allowAnyScoped: true });
   const operator = requireRole(["owner", "admin", "operator"]);
+  const deletedHostOperator = requireRole(["owner", "admin", "operator"], { includeDeletedHosts: true });
 
   app.get("/api/hosts", { preHandler: scopedViewer }, async (request) => ({
     hosts: await listHosts(false, request.authPrincipal)
@@ -108,7 +109,7 @@ export async function registerHostRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.post("/api/hosts/:id/restore", { preHandler: operator, config: { rateLimit: sensitiveMutationRateLimit } }, async (request, reply) => {
+  app.post("/api/hosts/:id/restore", { preHandler: deletedHostOperator, config: { rateLimit: sensitiveMutationRateLimit } }, async (request, reply) => {
     const { id } = request.params as { id: string };
     let host: Awaited<ReturnType<typeof restoreHost>>;
     try {
