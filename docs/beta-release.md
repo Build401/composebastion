@@ -66,6 +66,13 @@ the live demonstration, twelve-hour soak, image scans, acceptance upgrades and
 rollback, and conversion of the legacy GitHub deploy executor to the shared
 Safe Deploy service are still required evidence.
 
+Current exact-checkout evidence covers workspace typecheck, migration lint,
+OpenAPI/version/documentation drift checks, acceptance-policy tests, zero npm
+audit findings, the full unit and coverage commands, 218 Playwright cases across
+desktop/mobile Chromium, Firefox, and WebKit, and 1,304 passing real
+PostgreSQL/Redis API tests. The database run also caught and fixed authorization
+ordering for restoration of a scoped soft-deleted host before this checkpoint.
+
 ## Integrated demonstration
 
 Use an isolated qualification installation and retain the run IDs, job IDs,
