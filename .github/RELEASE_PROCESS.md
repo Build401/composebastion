@@ -193,8 +193,9 @@ whose stated scope is homelab publication.
   it consumes a single durable, signed release-pair manifest. That manifest is
   not yet published, so moving-alias self-update is outside the
   production-qualified release path.
-- After the first GHCR publish, confirm package visibility is public enough for
-  unauthenticated `docker pull` installs.
+- Keep the 1.3.0 GHCR packages private. Verify both images with read-only
+  package access and confirm anonymous pulls are denied. Keep the GitHub
+  release and its checksummed installer files publicly downloadable.
 
 ## Changelog Expectations
 
@@ -364,7 +365,7 @@ A real NAS and a real cloud/S3 target must still be tested and recorded manually
 before production approval. Those external tests are production evidence, not a
 blocker for a release whose stated scope is homelab publication.
 
-After publishing, verify unauthenticated pulls:
+After publishing 1.3.0, verify pulls with a read-only GHCR login.
 
 ```bash
 VERSION="$(node -p "require('./package.json').version")"

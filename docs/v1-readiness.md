@@ -19,8 +19,8 @@ gate and applicable manual gate has passed.
 1. Verify the Build401 release maintainer account before pushing branches,
    tags, images, releases, or version changes.
 2. Publish app and agent images together from the same protected commit.
-3. Confirm GHCR packages and all supported platform manifests are anonymously
-   pullable.
+3. For 1.3.0, verify private GHCR package visibility and read-only access to
+   all supported platform manifests.
 4. Confirm both runtime images contain complete legal artifacts under
    `/licenses`, including the approved Go-module attribution bundle.
 5. Never create the stable tag while a release blocker remains open.
@@ -70,7 +70,7 @@ release evidence below `test-results/release-images/`.
   checked-in bundle and image inventory match are the release evidence.
 - Verify Admin -> About shows the intended version, copyright, license summary,
   and `support@composebastion.com`.
-- Verify unauthenticated pulls, image labels, multi-architecture indexes,
+- Verify authorized pulls, image labels, multi-architecture indexes,
   deterministic platform tags, and the GitHub Release attestation.
 - Verify app and agent moving aliases resolve to the same recorded release pair;
   a failed reconciliation is a release blocker even if one alias already moved.
@@ -112,5 +112,6 @@ systems were separately tested.
   `SHA256SUMS`; download them without authentication and verify every checksum.
 - Compare all remote platform and multi-architecture digests with the locally
   scanned evidence before accepting public aliases.
-- Confirm version/revision labels and anonymous pulls for app and agent.
+- Confirm version/revision labels and authorized pulls for both images.
+  Verify anonymous users cannot pull private 1.3.0 images.
 - Confirm no release or security alert remains unexpectedly open.

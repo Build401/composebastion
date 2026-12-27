@@ -16,6 +16,9 @@ every production update.
 
 ## Moving to 1.3.0
 
+Both 1.3.0 images are private. [Verify GHCR read access](installation.md#private-image-access)
+on the manager and each agent host before changing the running installation.
+
 Back up the database, volumes, configuration, and current image IDs before
 upgrading. Preserve verified rollback images locally. The old GHCR location
 no longer serves the original images. Check existing `.env` and Compose
