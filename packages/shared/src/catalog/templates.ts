@@ -15,7 +15,7 @@ export const catalogTemplateSchema = z.object({
   description: z.string().min(1),
   category: catalogCategorySchema,
   composeYaml: z.string().min(1),
-  defaultEnv: z.record(z.string()).default({}),
+  defaultEnv: z.record(z.string(), z.string()).default({}),
   suggestedVolumes: z.array(z.string()).default([]),
   suggestedPorts: z.array(z.string()).default([]),
   docsUrl: z.string().url()
@@ -33,7 +33,7 @@ export const customCatalogTemplateInputSchema = z.object({
   description: z.string().trim().min(1).max(500),
   category: catalogCategorySchema,
   composeYaml: z.string().trim().min(1),
-  defaultEnv: z.record(z.string()).default({}),
+  defaultEnv: z.record(z.string(), z.string()).default({}),
   suggestedVolumes: z.array(z.string().trim().min(1).max(160)).default([]),
   suggestedPorts: z.array(z.string().trim().min(1).max(80)).default([]),
   docsUrl: z.string().trim().url().nullable().optional()

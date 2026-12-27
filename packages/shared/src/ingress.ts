@@ -45,7 +45,7 @@ export const ingressValidationEvidenceSchema = z.object({
   checkedAt: platformTimestampSchema,
   blockers: z.array(z.string()),
   warnings: z.array(z.string()),
-  checks: z.record(z.unknown()).default({})
+  checks: z.record(z.string(), z.unknown()).default({})
 });
 
 export const ingressGatewaySchema = z.object({
@@ -56,7 +56,7 @@ export const ingressGatewaySchema = z.object({
   managementMode: z.enum(["existing", "managed"]),
   status: z.enum(["pending", "ready", "warning", "failed", "disabled"]),
   composeStackId: platformIdSchema.nullable(),
-  config: z.record(z.unknown()),
+  config: z.record(z.string(), z.unknown()),
   createdAt: platformTimestampSchema,
   updatedAt: platformTimestampSchema
 });

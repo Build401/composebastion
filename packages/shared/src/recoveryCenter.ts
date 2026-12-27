@@ -174,7 +174,7 @@ const backupTargetS3ConfigSchema = z.object({
   region: z.string().max(64).optional(),
   prefix: z.string().max(512).optional(),
   pathStyle: z.boolean().default(false),
-  forcePathStyle: z.boolean().default(false).optional()
+  forcePathStyle: z.boolean().optional()
 });
 
 const backupTargetRcloneSmbConfigSchema = z.object({
@@ -270,7 +270,7 @@ export const backupTargetCreateSchema = z.union([
   }),
   backupTargetLocalFieldsSchema.extend({
     kind: z.literal("local"),
-    config: backupTargetLocalConfigSchema.default({})
+    config: backupTargetLocalConfigSchema.prefault({})
   }),
   backupTargetSharedFieldsSchema.extend({
     kind: z.literal("s3"),
@@ -354,7 +354,7 @@ export const backupTargetSchema = z.object({
   type: backupTargetKindSchema,
   kind: backupTargetKindSchema,
   enabled: z.boolean(),
-  config: z.record(z.unknown()),
+  config: z.record(z.string(), z.unknown()),
   endpoint: z.string().nullable(),
   region: z.string().nullable(),
   bucket: z.string().nullable(),
@@ -388,7 +388,7 @@ export const recoveryArtifactSchema = z.object({
   checksum: z.string().nullable(),
   status: recoveryArtifactStatusSchema,
   error: z.string().nullable(),
-  metadata: z.record(z.unknown()),
+  metadata: z.record(z.string(), z.unknown()),
   createdAt: z.string(),
   completedAt: z.string().nullable()
 });
@@ -423,7 +423,7 @@ export const recoveryPointListItemSchema = z.object({
   localRemovedArtifactCount: z.number().int().nonnegative().optional(),
   totalBytes: z.number().nullable(),
   error: z.string().nullable(),
-  metadata: z.record(z.unknown()),
+  metadata: z.record(z.string(), z.unknown()),
   lastDrillAt: z.string().nullable(),
   lastDrillStatus: z.string().nullable(),
   lastDrillError: z.string().nullable(),
@@ -458,7 +458,7 @@ export const recoveryRestoreRequestSchema = z.object({
     restoreRoot: z.string().min(1).max(1024).optional(),
     remapPorts: z.boolean().default(true),
     networkMode: recoveryNetworkModeSchema.default("clone")
-  }).default({})
+  }).prefault({})
 });
 
 export const recoveryProfileInputSchema = z.object({
@@ -467,7 +467,7 @@ export const recoveryProfileInputSchema = z.object({
   name: z.string().min(1).max(80).optional(),
   includePaths: z.array(z.string().min(1).max(1024)).default([]),
   excludePatterns: z.array(z.string().min(1).max(512)).default([]),
-  restorePaths: z.record(z.string()).default({}),
+  restorePaths: z.record(z.string(), z.string()).default({}),
   preCaptureCommand: z.string().max(4000).nullable().optional(),
   postCaptureCommand: z.string().max(4000).nullable().optional(),
   captureMode: recoveryCaptureModeSchema.default("hot")
@@ -638,7 +638,7 @@ export const migrationPlanRequestSchema = z.object({
   sourceAppIdentity: recoveryAppIdentitySchema,
   createRecoveryPoint: z.boolean().default(true),
   strategy: migrationStrategySchema.default("clone"),
-  options: migrationExecutionOptionsSchema.default({})
+  options: migrationExecutionOptionsSchema.prefault({})
 });
 
 const legacyMigrationExecuteRequestSchema = z.object({
@@ -647,7 +647,7 @@ const legacyMigrationExecuteRequestSchema = z.object({
   sourceAppIdentity: recoveryAppIdentitySchema,
   recoveryPointId: idSchema.optional(),
   strategy: migrationStrategySchema.default("clone"),
-  options: migrationExecutionOptionsSchema.default({})
+  options: migrationExecutionOptionsSchema.prefault({})
 });
 
 const boundMigrationExecuteRequestSchema = z.object({

@@ -58,7 +58,7 @@ export const catalogDeploySchema = z.object({
   hostId: idSchema,
   projectName: composeProjectNameSchema,
   name: z.string().min(1).max(80).optional(),
-  env: z.record(z.string()).default({}),
+  env: z.record(z.string(), z.string()).default({}),
   composeYaml: z.string().min(1).optional(),
   note: z.string().max(500).optional(),
   proxy: composeStackProxySchema.optional()

@@ -10,7 +10,7 @@ export const fleetHostSummarySchema = z.object({
   connectivity: z.enum(["online", "stale", "offline", "unknown"]),
   agentStatus: outboundAgentStatusSchema.nullable(),
   versionCompatible: z.boolean().nullable(),
-  resources: z.record(z.number()),
+  resources: z.record(z.string(), z.number()),
   healthyContainers: z.number().int().nonnegative(),
   unhealthyContainers: z.number().int().nonnegative(),
   healthyStacks: z.number().int().nonnegative(),

@@ -10,7 +10,7 @@ export const productEventSchema = z.object({
   hostId: platformIdSchema.nullable(),
   actorType: z.enum(["user", "service_account", "system"]),
   actorId: platformIdSchema.nullable(),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
   deduplicationKey: z.string().max(255).nullable(),
   occurredAt: platformTimestampSchema,
   publishedAt: platformTimestampSchema.nullable(),

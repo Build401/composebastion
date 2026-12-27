@@ -85,8 +85,8 @@ export const envSchema = z.object({
     .default("false")
     .transform((value) => value === "true"),
   // Controls how request.ip / X-Forwarded-For is interpreted. Leave "false" when the
-  // API is directly exposed; set to "true", a hop count, or a comma-separated list of
-  // trusted proxy IPs/subnets when running behind nginx/traefik/etc.
+  // API is directly exposed. Prefer a list of trusted proxy IPs/subnets behind a proxy.
+  // Preserve legacy numeric input so the server can warn and disable proxy trust.
   TRUST_PROXY: z
     .string()
     .default("false")

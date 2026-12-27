@@ -51,7 +51,7 @@ export const agentProtocolEnvelopeSchema = z.object({
   deadline: platformTimestampSchema.nullable(),
   commandType: z.string().min(1).max(120).nullable(),
   payloadDigest: z.string().regex(/^[a-f0-9]{64}$/).nullable(),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
   sentAt: platformTimestampSchema
 });
 

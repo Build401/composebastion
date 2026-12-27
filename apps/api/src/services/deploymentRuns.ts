@@ -7,6 +7,7 @@ import {
   deploymentHealthGateSchema,
   deploymentPolicySchema,
   deploymentRunSchema,
+  partialWithoutDefaults,
   type AuthPrincipal,
   type DeploymentHealthGate,
   type DeploymentRun,
@@ -35,8 +36,8 @@ import { analyzeDeployment, executeDeployment, restoreGitDeploymentRevision } fr
 const planDeploymentRunSchema = z.object({
   stackId: z.string().uuid(),
   idempotencyKey: z.string().trim().min(1).max(255).optional(),
-  policy: deploymentPolicySchema.partial().optional(),
-  healthGate: deploymentHealthGateSchema.partial().optional()
+  policy: partialWithoutDefaults(deploymentPolicySchema).optional(),
+  healthGate: partialWithoutDefaults(deploymentHealthGateSchema).optional()
 });
 
 const activeStates: DeploymentRunState[] = [

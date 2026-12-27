@@ -61,10 +61,14 @@ import { runtimeVersionMetadata } from "./services/version.js";
 import { recordApiRequest } from "./services/prometheusMetrics.js";
 
 export async function buildServer() {
-  const app = Fastify({ logger: true, bodyLimit: 10 * 1024 * 1024, trustProxy: env.TRUST_PROXY, requestIdHeader: "x-request-id", genReqId: (req) => {
+  const trustProxy = typeof env.TRUST_PROXY === "number" ? false : env.TRUST_PROXY;
+  const app = Fastify({ logger: true, bodyLimit: 10 * 1024 * 1024, trustProxy, requestIdHeader: "x-request-id", genReqId: (req) => {
     const incoming = req.headers["x-request-id"];
     return typeof incoming === "string" && incoming.trim() ? incoming.trim() : randomUUID();
   } });
+  if (typeof env.TRUST_PROXY === "number" && env.TRUST_PROXY > 0) {
+    app.log.warn("Numeric TRUST_PROXY hop counts are unsupported. Forwarded headers are disabled. Configure trusted proxy IP addresses or subnets.");
+  }
 
   await registerRequestId(app);
   const requestStartTimes = new WeakMap<object, number>();

@@ -18,9 +18,9 @@ const containerParamSchema = z.object({
   containerId: z.string().min(1)
 });
 
-const containerTailQuerySchema = z.object({
-  tail: z.coerce.number().int().min(1).max(5000).default(500)
-});
+const tailSchema = z.coerce.number().int().min(1).max(5000);
+const containerTailQuerySchema = z.object({ tail: tailSchema.default(500) });
+const logTailQuerySchema = z.object({ tail: tailSchema.default(200) });
 
 const inspectEnvRoles = new Set(["owner", "admin", "operator"]);
 const streamRoles = ["owner", "admin", "operator", "viewer"] as const;
@@ -164,8 +164,8 @@ export async function registerContainerRoutes(app: FastifyInstance) {
 
   app.get("/api/hosts/:hostId/containers/:containerId/logs", { preHandler: viewer }, async (request) => {
     const { hostId, containerId } = containerParamSchema.parse(request.params);
-    const { tail } = containerTailQuerySchema.partial().parse(request.query);
-    return getContainerLogs(hostId, containerId, tail ?? 200);
+    const { tail } = logTailQuerySchema.parse(request.query);
+    return getContainerLogs(hostId, containerId, tail);
   });
 
   app.get("/api/hosts/:hostId/containers/:containerId/logs-stream", { preHandler: viewer, config: { rateLimit: streamRateLimit } }, handleContainerLogsStream);
