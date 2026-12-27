@@ -63,8 +63,17 @@ describe("Compose download policy", () => {
     }
   });
 
+  it("applies the LAN exception only to listed origins across address families", async () => {
+    for (const address of ["172.16.0.1", "172.31.255.254", "192.168.1.1", "::ffff:10.0.0.1", "fc00::1", "fdff::1"]) {
+      const answer = { address, family: address.includes(":") ? 6 : 4 };
+      await expect(resolveRegistryRequestTarget(url, policy, async () => [answer])).resolves.toEqual(answer);
+      await expect(resolveRegistryRequestTarget(url, { privateComposeOrigins: [] }, async () => [answer]))
+        .rejects.toMatchObject({ code: "UNSAFE_COMPOSE_ADDRESS" });
+    }
+  });
+
   it("keeps local and special addresses blocked even for listed origins with mixed answers", async () => {
-    for (const address of ["127.0.0.1", "169.254.169.254", "::1", "::ffff:127.0.0.1", "::ffff:7f00:1", "fe80::1"]) {
+    for (const address of ["127.0.0.1", "169.254.169.254", "100.64.0.1", "::1", "::ffff:127.0.0.1", "::ffff:7f00:1", "::10.0.0.1", "fe80::1"]) {
       await expect(resolveRegistryRequestTarget(url, policy, async () => [
         ...(await resolve()), { address, family: address.includes(":") ? 6 : 4 }
       ])).rejects.toMatchObject({ code: "UNSAFE_COMPOSE_ADDRESS" });

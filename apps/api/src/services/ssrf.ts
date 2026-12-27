@@ -33,18 +33,20 @@ function privateAgentAddressError(address: string, resourceLabel = "Agent URL") 
 }
 
 export function isPrivateIp(ip: string): boolean {
+  return isBlockedOutboundIp(ip, false);
+}
+
+// Only an explicitly listed Compose origin may opt into RFC 1918 and IPv6
+// unique-local destinations. Loopback and other special ranges stay blocked.
+export function isBlockedOutboundIp(ip: string, allowLan: boolean): boolean {
   const ipL = ip.toLowerCase().trim();
 
   if (net.isIP(ipL) === 4) {
     const [a, b, c] = ipL.split(".").map(Number) as [number, number, number, number];
-    // Reject every IANA special-purpose, private, shared, documentation,
-    // multicast, and reserved IPv4 block. Saved registry origins are the only
-    // policy-level exception and are handled by the caller after resolution.
-    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)) return !allowLan;
+    if (a === 0 || a === 127) return true;
     if (a === 100 && b >= 64 && b <= 127) return true;
     if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
     if (a === 192 && b === 0 && (c === 0 || c === 2)) return true;
     if (a === 192 && b === 31 && c === 196) return true;
     if (a === 192 && b === 52 && c === 193) return true;
@@ -64,10 +66,11 @@ export function isPrivateIp(ip: string): boolean {
   const firstSixZero = firstFiveZero && words[5] === 0;
   const embeddedIpv4 = `${words[6]! >> 8}.${words[6]! & 0xff}.${words[7]! >> 8}.${words[7]! & 0xff}`;
 
-  // IPv4-compatible and standard IPv4-mapped addresses inherit the embedded
-  // address policy. IPv4-translated forms are special-purpose and blocked.
-  if (firstSixZero || (firstFiveZero && words[5] === 0xffff)) return isPrivateIp(embeddedIpv4);
+  // Only standard IPv4-mapped addresses inherit the LAN exception.
+  if (firstSixZero) return isPrivateIp(embeddedIpv4);
+  if (firstFiveZero && words[5] === 0xffff) return isBlockedOutboundIp(embeddedIpv4, allowLan);
   if (words.slice(0, 4).every((word) => word === 0) && words[4] === 0xffff && words[5] === 0) return true;
+  if ((words[0]! & 0xfe00) === 0xfc00) return !allowLan;
 
   // Only globally routable unicast is accepted. Explicitly exclude allocated
   // special-purpose ranges that sit inside 2000::/3.
