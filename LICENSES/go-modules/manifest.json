@@ -7,15 +7,15 @@
     },
     {
       "binary": "docker-compose",
-      "sha256": "55013d9a8905be314c28399ba4957688d8dfcd7d2099bea5397b0fdd470b9054"
+      "sha256": "a0396c22ed744d6de7cb5c7b88b071bb17d55aed8fcf00032e26ecce837076e4"
     },
     {
       "binary": "rclone",
-      "sha256": "4706ac9dff1c17dc53c4cfc43a7081c11f2e53dbf6cb26893878d8e80721b12d"
+      "sha256": "8a08120d13e98002ba81b974ae56bbe767c9bbb9138ead9cd255196f1cbd0091"
     },
     {
       "binary": "trivy",
-      "sha256": "50be98b271e599807d7dd285ad40a4a726a7610cf567638e2259b1ed69fd1681"
+      "sha256": "243e88e12168bff6dc26fe283574b34968f8a3e9e41260f18cd34e38e406d427"
     }
   ],
   "modules": [
@@ -2470,21 +2470,21 @@
     },
     {
       "module": "github.com/containerd/containerd/v2",
-      "version": "v2.3.4",
+      "version": "v2.3.7",
       "replacement": null,
       "consumingBinaries": [
         "docker-compose"
       ],
-      "sourceUrl": "https://pkg.go.dev/github.com/containerd/containerd/v2@v2.3.4",
+      "sourceUrl": "https://pkg.go.dev/github.com/containerd/containerd/v2@v2.3.7",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:c2PJo/9UGVdiiw8SwrxuLxWGY+9b3jQ6Xp9zntneIvI=",
+      "goChecksum": "h1:7PGbgAVKE4ieQjFPv7+kwAv7f9dCtRpExZwjExHD/Fk=",
       "requiredFiles": [
         {
-          "path": "texts/229c6f7c375a0888b3c27aa7/LICENSE",
+          "path": "texts/03e188f6fec5ff27dab77706/LICENSE",
           "sha256": "4bbe3b885e8cd1907ab4cf9a41e862e74e24b5422297a4f2fe524e6a30ada2b4"
         },
         {
-          "path": "texts/229c6f7c375a0888b3c27aa7/NOTICE",
+          "path": "texts/03e188f6fec5ff27dab77706/NOTICE",
           "sha256": "03f0b4bcaecfdb491ef5a7d320e2c2adf886c732d34e3fff87d52dbaec64d8c3"
         }
       ]
@@ -2640,12 +2640,11 @@
       "version": "v1.0.0-rc.4",
       "replacement": null,
       "consumingBinaries": [
-        "docker-cli",
-        "docker-compose"
+        "docker-cli"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/containerd/platforms@v1.0.0-rc.4",
       "spdxExpression": "Apache-2.0",
-      "goChecksum": "h1:M42JrUT4zfZTqtkUwkr0GzmUWbfyO5VO0Q5b3op97T4=",
+      "goChecksum": null,
       "requiredFiles": [
         {
           "path": "texts/059810ed9222fba1ba59dce6/LICENSE",
@@ -2658,6 +2657,7 @@
       "version": "v1.0.0-rc.5",
       "replacement": null,
       "consumingBinaries": [
+        "docker-compose",
         "trivy"
       ],
       "sourceUrl": "https://pkg.go.dev/github.com/containerd/platforms@v1.0.0-rc.5",
@@ -11707,23 +11707,23 @@
     },
     {
       "module": "golang.org/x/crypto",
-      "version": "v0.59.0",
+      "version": "v0.60.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-compose",
         "rclone",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/golang.org/x/crypto@v0.59.0",
+      "sourceUrl": "https://pkg.go.dev/golang.org/x/crypto@v0.60.0",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+      "goChecksum": "h1:ZZMKc4TJTB73XU6H3cfAlI5bOWTnn47DUwAop52Vv/I=",
       "requiredFiles": [
         {
-          "path": "texts/2f92f7a796015fbee1d32cf8/LICENSE",
+          "path": "texts/33b56ced35f94c4637e7569a/LICENSE",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         },
         {
-          "path": "texts/2f92f7a796015fbee1d32cf8/PATENTS",
+          "path": "texts/33b56ced35f94c4637e7569a/PATENTS",
           "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
         }
       ]
@@ -11836,23 +11836,23 @@
     },
     {
       "module": "golang.org/x/net",
-      "version": "v0.62.0",
+      "version": "v0.64.0",
       "replacement": null,
       "consumingBinaries": [
         "docker-compose",
         "rclone",
         "trivy"
       ],
-      "sourceUrl": "https://pkg.go.dev/golang.org/x/net@v0.62.0",
+      "sourceUrl": "https://pkg.go.dev/golang.org/x/net@v0.64.0",
       "spdxExpression": "BSD-3-Clause",
-      "goChecksum": "h1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+      "goChecksum": "h1:53ifrhEzp+ONK30skBCpjs0ucZyn/eIpWUhqQQjrFNM=",
       "requiredFiles": [
         {
-          "path": "texts/90f4b461a2365224fd7704cf/LICENSE",
+          "path": "texts/4e980471378abcb34fb20b17/LICENSE",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
         },
         {
-          "path": "texts/90f4b461a2365224fd7704cf/PATENTS",
+          "path": "texts/4e980471378abcb34fb20b17/PATENTS",
           "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
         }
       ]
