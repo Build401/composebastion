@@ -120,8 +120,10 @@ describe("guarded registry HTTP transport", () => {
   });
 
   it("pins the socket to the validated address and preserves the original request authority", async () => {
+    let received: { host?: string; path?: string } | undefined;
     const loopbackOrigin = new URL(await listen((request, response) => {
-      response.end(JSON.stringify({ host: request.headers.host, path: request.url }));
+      received = { host: request.headers.host, path: request.url };
+      response.end("pinned");
     }));
     const savedOrigin = `http://saved.registry.test:${loopbackOrigin.port}`;
 
@@ -132,7 +134,8 @@ describe("guarded registry HTTP transport", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(JSON.parse(response.body.toString("utf8"))).toEqual({
+    expect(response.body.toString("utf8")).toBe("pinned");
+    expect(received).toEqual({
       host: `saved.registry.test:${loopbackOrigin.port}`, path: "/v2/?page=1"
     });
   });

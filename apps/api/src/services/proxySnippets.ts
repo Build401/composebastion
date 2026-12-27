@@ -41,6 +41,13 @@ function composeService(document: ComposeDocument, name: string) {
   return { ...service };
 }
 
+function replaceService(document: ComposeDocument, name: string, updated: ComposeService) {
+  // Preserve the keys and order declared in the source document.
+  document.services = Object.fromEntries(
+    Object.entries(document.services ?? {}).map(([key, service]) => [key, key === name ? updated : service])
+  );
+}
+
 function labelsAsMap(labels: ComposeService["labels"]) {
   const result = new Map<string, string>();
   if (Array.isArray(labels)) {
@@ -113,7 +120,7 @@ export function applyManagedIngressLabels(input: {
     labels: Object.fromEntries(existing),
     networks: { ...networksAsMap(service.networks), [input.networkName]: null }
   };
-  document.services = { ...document.services, [input.serviceName]: updated };
+  replaceService(document, input.serviceName, updated);
   document.networks = { ...(document.networks ?? {}), [input.networkName]: { external: true, name: input.networkName } };
   return { composeYaml: stringifyYaml(document, { lineWidth: 0 }), managedLabelKeys: Object.keys(input.labels).sort() };
 }
@@ -129,7 +136,7 @@ export function removeManagedIngressLabels(input: {
   for (const key of input.managedLabelKeys) labels.delete(key);
   if (labels.size > 0) service.labels = Object.fromEntries(labels);
   else delete service.labels;
-  document.services = { ...document.services, [input.serviceName]: service };
+  replaceService(document, input.serviceName, service);
   return stringifyYaml(document, { lineWidth: 0 });
 }
 

@@ -122,6 +122,34 @@ function streamLinesFromBuffer(buffer: { value: string }, chunk: Buffer, onLine:
   for (const line of lines) onLine(line);
 }
 
+// execFile enforces the exact timeout on the leader. One shared watchdog
+// covers detached descendants even when a plugin keeps the pipes open.
+const dockerDeadlines = new Map<() => void, number>();
+let dockerWatchdog: ReturnType<typeof setInterval> | undefined;
+
+function clearDockerDeadline(expire: () => void) {
+  dockerDeadlines.delete(expire);
+  if (!dockerDeadlines.size && dockerWatchdog) {
+    clearInterval(dockerWatchdog);
+    dockerWatchdog = undefined;
+  }
+}
+
+function checkDockerDeadlines() {
+  const now = performance.now();
+  for (const [expire, deadline] of dockerDeadlines) {
+    if (deadline > now) continue;
+    clearDockerDeadline(expire);
+    expire();
+  }
+}
+
+function watchDockerDeadline(timeout: number, expire: () => void) {
+  dockerDeadlines.set(expire, performance.now() + timeout);
+  dockerWatchdog ??= setInterval(checkDockerDeadlines, 250);
+  return () => clearDockerDeadline(expire);
+}
+
 async function execDocker(parsed: ParsedDockerCommand, requestedTimeout: number) {
   if (!Number.isSafeInteger(requestedTimeout) || requestedTimeout < 1_000) {
     throw new RangeError("Invalid Docker command timeout");
@@ -130,7 +158,6 @@ async function execDocker(parsed: ParsedDockerCommand, requestedTimeout: number)
   const timeout = Math.min(requestedTimeout, MAX_COMMAND_TIMEOUT_MS);
   return new Promise<DockerCommandResult>((resolve) => {
     let timedOutByWatchdog = false;
-    let watchdog: ReturnType<typeof setTimeout>;
     let forceKill: ReturnType<typeof setTimeout> | undefined;
     const options: ExecFileOptionsWithStringEncoding & { detached: boolean } = {
       cwd: parsed.cwd,
@@ -142,7 +169,7 @@ async function execDocker(parsed: ParsedDockerCommand, requestedTimeout: number)
       maxBuffer: 10 * 1024 * 1024
     };
     const child = execFile("docker", parsed.args, options, (error: ExecFileException | null, stdout: string, stderr: string) => {
-      clearTimeout(watchdog);
+      stopWatching();
       if (forceKill) clearTimeout(forceKill);
       // A completed CLI must not leave a plugin/helper from this exact
       // invocation running. This is especially important after maxBuffer or
@@ -166,14 +193,14 @@ async function execDocker(parsed: ParsedDockerCommand, requestedTimeout: number)
         outcome: timedOut ? "timed_out" : "failed"
       });
     });
-    watchdog = setTimeout(() => {
+    const stopWatching = watchDockerDeadline(timeout, () => {
       timedOutByWatchdog = true;
       signalDetachedProcessGroup(child, "SIGTERM");
       forceKill = setTimeout(
         () => signalDetachedProcessGroup(child, "SIGKILL", true),
         5_000
       );
-    }, timeout);
+    });
     if (parsed.stdin !== undefined) child.stdin?.end(parsed.stdin);
   });
 }

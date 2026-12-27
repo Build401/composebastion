@@ -19,6 +19,8 @@ import packageJson from "../package.json";
 import { AGENT_STACK_ROOT } from "../src/paths.js";
 
 type ExecResult = {
+  delayMs?: number;
+  kill?: (signal: string) => void;
   stdout?: string;
   stderr?: string;
   error?: Error & {
@@ -67,8 +69,10 @@ vi.mock("node:child_process", () => ({
     const result = state.execResults.get(args.join("\0")) ?? {
       error: Object.assign(new Error(`Unexpected docker command: ${args.join(" ")}`), { code: 1 })
     };
-    queueMicrotask(() => callback(result.error ?? null, result.stdout ?? "", result.stderr ?? ""));
-    return { stdin: { end: state.stdinEnd } };
+    const complete = () => callback(result.error ?? null, result.stdout ?? "", result.stderr ?? "");
+    if (result.delayMs) setTimeout(complete, result.delayMs);
+    else queueMicrotask(complete);
+    return { stdin: { end: state.stdinEnd }, kill: result.kill };
   }),
   spawn: state.spawn
 }));
@@ -254,6 +258,38 @@ describe("agent server", () => {
       status: "completed",
       timeoutMs: 5 * 60_000
     });
+  });
+
+  it("shares one deadline timer, removes finished commands and tears down a stuck child", async () => {
+    vi.useFakeTimers();
+    const stuck = vi.fn();
+    const finished = vi.fn();
+    try {
+      setExecResult(["pull", "registry.example.test/app:1"], {
+        delayMs: 6_500, kill: stuck, error: new Error("timed out")
+      });
+      setExecResult(["pull", "registry.example.test/app:2"], { delayMs: 500, kill: finished });
+      const run = (tag: string) => route("POST", "/api/run")({
+        body: { command: "docker pull registry.example.test/app:" + tag, timeoutMs: 1_000 }
+      }, createReply());
+      const first = run("1");
+      const second = run("2");
+      // Two simulated completions and one shared process-group timer.
+      expect(vi.getTimerCount()).toBe(3);
+      await vi.advanceTimersByTimeAsync(750);
+      await expect(second).resolves.toMatchObject({ outcome: "completed" });
+      expect(stuck).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(250);
+      expect(stuck).toHaveBeenCalledWith("SIGTERM");
+      expect(finished).not.toHaveBeenCalledWith("SIGTERM");
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(stuck).toHaveBeenCalledWith("SIGKILL");
+      await vi.advanceTimersByTimeAsync(500);
+      await expect(first).resolves.toMatchObject({ outcome: "timed_out" });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("returns structured ambiguity on a server-side timeout without replaying the operation id", async () => {
