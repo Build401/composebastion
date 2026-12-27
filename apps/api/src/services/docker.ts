@@ -42,6 +42,10 @@ import { runSshCommand, streamSshCommandLines } from "./ssh.js";
 import { readHostTextFileFromWorker, stackRemoteDirectory, writeHostStackFiles } from "./remoteFiles.js";
 import { checkImageUpdatesForHost, findRegistryAuthForReference } from "./imageUpdates.js";
 import { extractImagesFromCompose } from "./composeImages.js";
+import {
+  buildComposeImageLock,
+  COMPOSE_IMAGE_LOCK_FILE
+} from "./composeImageLock.js";
 import { safeErrorMessage, safeLogValue } from "./operationLogs.js";
 import type { JobExecutionFence } from "./jobs.js";
 import {
@@ -346,7 +350,7 @@ export async function runDocker(hostId: string, command: string, timeoutMs?: num
   if (isDemoHost(host.public)) {
     throw new Error("Demo hosts use simulated Docker operations instead of SSH commands.");
   }
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     return runAgentDockerCommand(host.agent, command, timeoutMs);
   }
@@ -367,7 +371,7 @@ async function runComposeInWorkingDir(
   executionGuard?: string
 ) {
   const command = `cd ${shQuote(workingDir)} && ${composeCommand}`;
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (input !== undefined) {
       throw new Error("An in-memory Compose environment override requires an SSH host.");
     }
@@ -519,7 +523,7 @@ export async function checkDockerHost(hostId: string, executionFence?: JobExecut
       }
       return { dockerVersion: "29.4.0-demo", composeVersion: "5.1.1-demo", demo: true };
     }
-    if (host.connectionMode === "agent") {
+    if (host.connectionMode !== "ssh") {
       if (!host.agent) throw new Error("Agent host is missing agent connection details");
       const result = await checkAgent(host.agent);
       await executionCheckpoint(executionFence);
@@ -851,7 +855,7 @@ export async function executeDockerAction(
       action.payload.projectName,
       action.payload.workingDir,
       action.payload.composePath,
-      {},
+      { imageOverrides: action.payload.imageOverrides },
       executionFence,
       constraints
     );
@@ -962,7 +966,7 @@ export async function getContainerUsage(hostId: string) {
     return normalizeDockerStatsRows(await getDemoContainerUsage(hostId));
   }
   if (host.public.lastStatus === "offline") return [];
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     try {
       return normalizeDockerStatsRows(await getAgentContainerUsage(host.agent), "Agent returned malformed container usage data");
@@ -989,7 +993,7 @@ export async function streamContainerUsage(hostId: string, onStats: (stats: Reco
   if (isDemoHost(host.public)) {
     return streamDemoContainerUsage(hostId, forwardStats);
   }
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     return streamAgentContainerUsage(
       host.agent,
@@ -1214,7 +1218,7 @@ export async function streamContainerLogs(hostId: string, containerId: string, t
     for (const line of lines) onLine(line);
     return () => undefined;
   }
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     return streamAgentContainerLogs(host.agent, containerId, tail, onLine, onError);
   }
@@ -1271,7 +1275,7 @@ async function loginRegistryCredentials(
     executionFence,
     "registry.login",
     async () => {
-      if (host.connectionMode === "agent") {
+      if (host.connectionMode !== "ssh") {
         // Compatible agents parse this exact legacy pipe into execFile stdin;
         // the password never becomes a Docker process argument.
         return runDocker(
@@ -2063,7 +2067,7 @@ async function deployComposeFromHostPath(
   projectName: string,
   workingDir: string,
   composePath: string,
-  options: { pullBeforeDeploy?: boolean } = {},
+  options: { pullBeforeDeploy?: boolean; imageOverrides?: Record<string, string> } = {},
   executionFence?: JobExecutionFence,
   constraints: DockerExecutionConstraints = {}
 ) {
@@ -2137,6 +2141,20 @@ async function deployComposeFromHostPath(
     ? inspectGitComposeSourceIntegrity(composeYaml, relativeComposePath)
     : null;
   const buildBeforeUp = composeRequiresBuild(composeYaml);
+  const imageOverrides = options.imageOverrides ?? {};
+  const imageLockPath = Object.keys(imageOverrides).length > 0
+    ? path.posix.join(cwd, COMPOSE_IMAGE_LOCK_FILE)
+    : null;
+  if (imageLockPath) {
+    await runFencedRemoteMutation(
+      executionFence,
+      "compose.deployPath.write_image_lock",
+      () => writeHostTextFile(hostId, imageLockPath, buildComposeImageLock(imageOverrides))
+    );
+    for (const image of Object.values(imageOverrides)) {
+      await loginRegistryForImageIfAvailable(hostId, image, executionFence);
+    }
+  }
   const executionGuard = gitComposeExecutionGuard(
     cwd,
     file,
@@ -2200,7 +2218,9 @@ async function deployComposeFromHostPath(
           false,
           hasEnvironmentOverride
             ? { environmentVariable: "COMPOSEBASTION_REMOTE_INPUT" }
-            : undefined
+            : undefined,
+          false,
+          imageLockPath ? [imageLockPath] : []
         ),
         10 * 60_000,
         constraints.environmentOverride,
@@ -2223,7 +2243,8 @@ async function deployComposeFromHostPath(
         hasEnvironmentOverride
           ? { environmentVariable: "COMPOSEBASTION_REMOTE_INPUT" }
           : undefined,
-        buildBeforeUp
+        buildBeforeUp,
+        imageLockPath ? [imageLockPath] : []
       ),
       10 * 60_000,
       constraints.environmentOverride,
@@ -2375,6 +2396,24 @@ async function executeComposeAction(
     composeFile = written.composePath;
   }
 
+  const imageOverrides = action.type === "compose.deploy"
+    ? action.payload.imageOverrides
+    : undefined;
+  const imageLockPath = imageOverrides && Object.keys(imageOverrides).length > 0
+    ? path.posix.join(stackRemoteDirectory(stack.id), COMPOSE_IMAGE_LOCK_FILE)
+    : null;
+  if (imageLockPath) {
+    await runFencedRemoteMutation(
+      executionFence,
+      "compose.deploy.write_image_lock",
+      () => writeHostTextFile(
+        action.hostId,
+        imageLockPath,
+        buildComposeImageLock(imageOverrides!)
+      )
+    );
+  }
+
   const composeAction = action.type === "compose.deploy" ? "up" : action.type === "compose.stop" ? "stop" : "down";
   const command = buildComposeCommand(
     stack.project_name,
@@ -2384,7 +2423,8 @@ async function executeComposeAction(
     sourceEnvironment !== undefined
       ? { environmentVariable: "COMPOSEBASTION_REMOTE_INPUT" }
       : undefined,
-    action.type === "compose.deploy" && composeRequiresBuild(stack.compose_yaml)
+    action.type === "compose.deploy" && composeRequiresBuild(stack.compose_yaml),
+    imageLockPath ? [imageLockPath] : []
   );
   const sensitiveFailureValues = sourceEnvironment === undefined
     ? []
@@ -2400,6 +2440,13 @@ async function executeComposeAction(
         sourceEnvironment ?? stack.env ?? "",
         executionFence
       );
+      for (const image of Object.values(imageOverrides ?? {})) {
+        await loginRegistryForImageIfAvailable(
+          action.hostId,
+          image,
+          executionFence
+        );
+      }
       if (action.payload.pullBeforeDeploy) {
         await runFencedRemoteMutation(
           executionFence,
@@ -2415,7 +2462,9 @@ async function executeComposeAction(
               false,
               sourceEnvironment !== undefined
                 ? { environmentVariable: "COMPOSEBASTION_REMOTE_INPUT" }
-                : undefined
+                : undefined,
+              false,
+              imageLockPath ? [imageLockPath] : []
             ),
             10 * 60_000,
             sourceEnvironment,

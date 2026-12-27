@@ -9,6 +9,7 @@ import {
   type HostDisk
 } from "@composebastion/shared";
 import { env } from "../config/env.js";
+import { requestOutboundAgent, streamOutboundAgent } from "./outboundAgents.js";
 import { createAgentLookup, shouldAllowPrivateAgentUrls } from "./ssrf.js";
 import {
   currentRemoteMutationContext,
@@ -39,6 +40,7 @@ type AgentRequestInit = {
   body?: string;
   signal?: AbortSignal;
   timeoutMs?: number;
+  remoteOperationId?: string | null;
 };
 
 const DEFAULT_AGENT_REQUEST_TIMEOUT_MS = 30_000;
@@ -50,6 +52,19 @@ function agentUrl(target: AgentTarget, path: string) {
 
 async function agentRequest(target: AgentTarget, path: string, init: AgentRequestInit = {}) {
   const url = new URL(agentUrl(target, path));
+  if (url.protocol === "outbound:") {
+    const hostId = url.hostname;
+    const safeHeaders = Object.fromEntries(
+      Object.entries(init.headers ?? {}).filter(([name]) => name.toLowerCase() !== "authorization")
+    );
+    return requestOutboundAgent(hostId, {
+      method: init.method === "POST" ? "POST" : "GET",
+      path: `${url.pathname.replace(/^\/+/, "")}${url.search}`,
+      headers: safeHeaders,
+      body: init.body,
+      timeoutMs: init.timeoutMs ?? DEFAULT_AGENT_REQUEST_TIMEOUT_MS
+    }, { remoteOperationId: init.remoteOperationId, signal: init.signal });
+  }
   const transport = url.protocol === "https:" ? https : url.protocol === "http:" ? http : null;
   if (!transport) throw new Error("Agent URL must use http or https");
 
@@ -126,7 +141,8 @@ export async function runAgentDockerCommandResult(
         timeoutMs: boundedTimeoutMs,
         ...(context ? { operationId: context.operationId } : {})
       }),
-      timeoutMs: boundedTimeoutMs + REMOTE_MUTATION_COMPLETION_GRACE_MS
+      timeoutMs: boundedTimeoutMs + REMOTE_MUTATION_COMPLETION_GRACE_MS,
+      remoteOperationId: context?.operationId ?? null
     });
   } catch (error) {
     if (!context) throw error;
@@ -288,7 +304,8 @@ export async function writeAgentRemoteFile(target: AgentTarget, remotePath: stri
         content,
         ...(context ? { operationId: context.operationId } : {})
       }),
-      timeoutMs: 30_000 + REMOTE_MUTATION_COMPLETION_GRACE_MS
+      timeoutMs: 30_000 + REMOTE_MUTATION_COMPLETION_GRACE_MS,
+      remoteOperationId: context?.operationId ?? null
     });
   } catch (error) {
     if (!context) throw error;
@@ -467,6 +484,21 @@ async function streamAgentEvents(
   connectionTimeoutMs = 15_000
 ) {
   const url = new URL(agentUrl(target, path));
+  if (url.protocol === "outbound:") {
+    const buffer = { value: "" };
+    return streamOutboundAgent(
+      url.hostname,
+      {
+        method: "GET",
+        path: `${url.pathname.replace(/^\/+/, "")}${url.search}`,
+        timeoutMs: 24 * 60 * 60_000,
+        stream: true
+      },
+      (chunk) => consumeAgentSseChunk(buffer, Buffer.from(chunk), onEvent),
+      onError,
+      { connectionTimeoutMs }
+    );
+  }
   const transport = url.protocol === "https:" ? https : url.protocol === "http:" ? http : null;
   if (!transport) throw new Error("Agent URL must use http or https");
 

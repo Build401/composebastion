@@ -47,8 +47,13 @@ That command runs the complete mocked ledger in Chromium at desktop and
 setup, login, navigation, RBAC, Docker lifecycle, deployment, backup/restore,
 alerts, and administration workflows in Firefox and WebKit at both widths.
 `npm run smoke:web:live:qualification` applies the same browser/width matrix to
-the existing read-only live login, readiness, and administration smoke. The
-qualification-only live config selects only tests explicitly tagged
+the existing read-only live login, readiness, and administration smoke.
+Both `npm run smoke:web:live` and `npm run smoke:web:live:qualification` wait
+up to two minutes for `/api/health/ready` to return HTTP 200 with `ok: true`
+before opening the app. Each probe has a five-second timeout. The browser
+workflow keeps its own 60-second timeout.
+
+The qualification-only live config selects only tests explicitly tagged
 `@live-matrix-safe`, so adding a destructive live spec cannot silently multiply
 it across browsers. This smoke does not replace or claim the destructive live
 feature ledger performed by the acceptance harness and

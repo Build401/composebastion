@@ -16,6 +16,9 @@ Use this checklist before exposing ComposeBastion outside a trusted private netw
   requests are rejected when their `Origin` is neither same-host nor configured.
 - Set the required `COMPOSEBASTION_AGENT_BIND_ADDRESS` to a trusted
   manager-reachable interface and restrict agent port `8090` to the manager.
+- Keep the agent stack root `/tmp/composebastion` and all managed parent
+  directories owned by root or the agent user. Group and other users must
+  have no write permission. Use a dedicated volume without shared writers.
 - Treat any process with Docker-socket access, including the root agent, as
   host-root-equivalent.
 - Use least-privilege SSH users that can run Docker but do not have broad host
@@ -28,6 +31,12 @@ Use this checklist before exposing ComposeBastion outside a trusted private netw
 - Keep `ALLOW_PRIVATE_WEBHOOK_URLS=false` in production unless alert webhooks
   intentionally target an internal service such as a private ntfy/Gotify relay.
   Webhook delivery pins the DNS result it validated for the outgoing request.
+- Keep `ALLOW_PRIVATE_OIDC_URLS=false` unless the trusted identity provider is
+  intentionally hosted on a private network. Discovery, token, and JWKS calls
+  use DNS-pinned HTTPS connections and reject private destinations by default.
+- Leave `COMPOSE_PRIVATE_ORIGINS` empty unless a trusted LAN server provides
+  Compose files. List only the required scheme, hostname and port for each
+  origin. This exception permits RFC 1918 or IPv6 unique-local addresses.
 - Keep the focused route-rate-limit defaults enabled. They add stricter buckets
   around host mutations, host files, backups/downloads, config import/export,
   live streams, terminals, and other Docker-facing operations.

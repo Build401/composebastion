@@ -2,6 +2,7 @@ import type { DockerHost, ResourceSnapshot } from "@composebastion/shared";
 import type { Tab } from "./navigation.js";
 
 export type SearchResult =
+  | { kind: "app"; hostId: string; appId: string; label: string; detail: string; tab: Tab }
   | { kind: "host"; hostId: string; label: string; detail: string; tab: Tab }
   | { kind: "resource"; hostId: string; resourceId: string; label: string; detail: string; tab: Tab };
 

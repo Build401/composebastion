@@ -70,12 +70,12 @@ function sanitizeAppUpdateResult<T>(result: T): T {
 }
 
 export async function registerAppRoutes(app: FastifyInstance) {
-  const viewer = requireRole(["owner", "admin", "operator", "viewer"]);
+  const scopedViewer = requireRole(["owner", "admin", "operator", "viewer"], { allowAnyScoped: true });
   const operator = requireRole(["owner", "admin", "operator"]);
 
-  app.get("/api/apps", { preHandler: viewer }, async (request) => {
+  app.get("/api/apps", { preHandler: scopedViewer }, async (request) => {
     const { hostId } = request.query as { hostId?: string };
-    const apps = (await listApps(hostId)).map(sanitizeAppForRead);
+    const apps = (await listApps(hostId, request.authPrincipal)).map(sanitizeAppForRead);
     return {
       apps: request.user?.role === "viewer"
         ? apps.map(redactViewerApp)

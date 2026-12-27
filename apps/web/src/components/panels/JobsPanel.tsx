@@ -1,31 +1,39 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { OperationJob } from "@composebastion/shared";
-import { postJson } from "../../api.js";
+import { api, postJson } from "../../api.js";
 import { formatDate } from "../../lib/format.js";
 import { activeJobPhase, jobProgressSteps, jobRecoveryHint } from "../../lib/jobProgress.js";
 import { useConfirm } from "../ConfirmProvider.js";
 import { CardSection, InlineStatus, Panel, ProgressSteps, StatusPill, Toolbar, VirtualDataTable } from "../ui/primitives.js";
 import { useAuthorization } from "../AuthorizationContext.js";
 
-export function JobsPanel({ jobs, refresh }: { jobs: OperationJob[]; refresh: () => Promise<void> }) {
+export function JobsPanel({ jobs, refresh, selectedJobId }: { selectedJobId?: string; jobs: OperationJob[]; refresh: () => Promise<void> }) {
   const { confirm } = useConfirm();
   const [busyJobId, setBusyJobId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const { canOperate: showActions } = useAuthorization();
+  const [linkedJob, setLinkedJob] = useState<OperationJob | null>(null);
+  useEffect(() => {
+    let active = true;
+    setLinkedJob(null);
+    if (selectedJobId && !jobs.some((job) => job.id === selectedJobId)) void api<{ job: OperationJob }>(`/api/jobs/${encodeURIComponent(selectedJobId)}`).then((result) => { if (active) setLinkedJob(result.job); }).catch((error) => { if (active) setError(String(error)); });
+    return () => { active = false; };
+  }, [selectedJobId, jobs]);
   const pageSize = 20;
   const filteredJobs = useMemo(() => {
+    const source = selectedJobId ? [...jobs, ...(linkedJob ? [linkedJob] : [])].filter((job) => job.id === selectedJobId) : jobs;
     const normalized = query.trim().toLowerCase();
-    if (!normalized) return jobs;
-    return jobs.filter((job) => [
+    if (!normalized) return source;
+    return source.filter((job) => [
       job.type,
       job.status,
       job.correlationId,
       job.error ?? "",
       job.hostId ?? ""
     ].some((value) => value.toLowerCase().includes(normalized)));
-  }, [jobs, query]);
+  }, [jobs, query, selectedJobId, linkedJob]);
   const maxPage = Math.max(0, Math.ceil(filteredJobs.length / pageSize) - 1);
   const currentPage = Math.min(page, maxPage);
   const visibleJobs = filteredJobs.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
@@ -85,6 +93,7 @@ export function JobsPanel({ jobs, refresh }: { jobs: OperationJob[]; refresh: ()
         </Toolbar>
         {error && <div className="notice error" role="alert">{error}</div>}
         <VirtualDataTable
+          tableLabel="Operation jobs"
           rows={visibleJobs}
           columns={[
             "Type",
@@ -108,7 +117,7 @@ export function JobsPanel({ jobs, refresh }: { jobs: OperationJob[]; refresh: ()
               {job.error && <strong>{job.error}</strong>}
               <small>{jobRecoveryHint(job)}</small>
               {job.completedAt && <small>Finished {formatDate(job.completedAt)}</small>}
-              <details>
+              <details open={selectedJobId === job.id || undefined}>
                 <summary>Job details</summary>
                 <dl className="detailKeyValueGrid">
                   <div><dt>ID</dt><dd><code>{job.id}</code></dd></div>

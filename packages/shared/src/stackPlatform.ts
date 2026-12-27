@@ -1,3 +1,4 @@
+import { appConnectionSchema } from "./appAccess.js";
 import { z } from "zod";
 import { gitRepositoryUrlIssue } from "./gitUrls.js";
 
@@ -14,7 +15,8 @@ export const stackVersionSourceSchema = z.enum([
   "host_files",
   "rollback",
   "deploy",
-  "proxy_labels"
+  "proxy_labels",
+  "ingress"
 ]);
 
 export const composeStackProxySchema = z.object({
@@ -56,7 +58,7 @@ export const catalogDeploySchema = z.object({
   hostId: idSchema,
   projectName: composeProjectNameSchema,
   name: z.string().min(1).max(80).optional(),
-  env: z.record(z.string()).default({}),
+  env: z.record(z.string(), z.string()).default({}),
   composeYaml: z.string().min(1).optional(),
   note: z.string().max(500).optional(),
   proxy: composeStackProxySchema.optional()
@@ -154,6 +156,11 @@ export const dockerAppUpdateSchema = z.object({
 });
 
 export const dockerAppSchema = z.object({
+  accessKey: z.string().optional(),
+  connection: appConnectionSchema.optional(),
+  containerCount: z.number().int().optional(),
+  healthIssue: z.string().nullable().optional(),
+  observedAt: z.string().nullable().optional(),
   id: z.string(),
   hostId: idSchema,
   hostName: z.string(),

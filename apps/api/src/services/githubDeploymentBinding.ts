@@ -112,7 +112,7 @@ async function applyLockedGithubDeploymentBinding(
     || repository.compose_path !== binding.source_compose_path
   ) {
     throw new Error(
-      "REMOTE_OUTCOME_UNKNOWN: GitHub deployment identity changed before completion; authoritative reconciliation must retain the target locks."
+      "REMOTE_OUTCOME_UNKNOWN: Git deployment identity changed before completion; authoritative reconciliation must retain the target locks."
     );
   }
 
@@ -267,7 +267,7 @@ export async function resolveGithubDeploymentBindingAfterReconciliation(
   }
 
   const message = [
-    "GitHub deployment did not complete.",
+    "Git deployment did not complete.",
     "Authoritative remote reconciliation observed",
     `phase '${remoteOperation.phase}' with state '${remoteOperation.state ?? "unknown"}'.`
   ].join(" ");

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Copy, Play, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import type { BackupTarget, DockerApp, DockerHost, RecoveryAnalysis, RecoveryDataMount, RecoveryPointListItem, RecoveryReadiness } from "@composebastion/shared";
 import { api, deleteJson, postJson, putJson } from "../../../api.js";
@@ -63,6 +63,7 @@ export function RecoveryPointsPanel({
   const { canOperate } = useAuthorization();
   const { confirm } = useConfirm();
   const action = useAsyncAction();
+  const [showCapture, setShowCapture] = useState(false);
   const [createForm, setCreateForm] = useState({
     hostId: hosts[0]?.id ?? "",
     appId: apps[0]?.id ?? "",
@@ -75,6 +76,14 @@ export function RecoveryPointsPanel({
     preCaptureCommand: "",
     postCaptureCommand: ""
   });
+  useEffect(() => {
+    setCreateForm((current) => {
+      const hostId = hosts.some((host) => host.id === current.hostId) ? current.hostId : hosts[0]?.id ?? "";
+      const hostApps = apps.filter((app) => app.hostId === hostId);
+      const appId = hostApps.some((app) => app.id === current.appId) ? current.appId : hostApps[0]?.id ?? "";
+      return current.hostId === hostId && current.appId === appId ? current : { ...current, hostId, appId };
+    });
+  }, [hosts, apps]);
   const [restoreHost, setRestoreHost] = useState<Record<string, string>>({});
   const [analysis, setAnalysis] = useState<RecoveryAnalysis | null>(null);
   const [singleReadiness, setSingleReadiness] = useState<RecoveryReadiness | null>(null);
@@ -87,14 +96,14 @@ export function RecoveryPointsPanel({
   const selectedApp = apps.find((app) => app.id === createForm.appId) ?? hostApps[0] ?? null;
   const readinessByKey = useMemo(() => {
     const map = new Map<string, RecoveryReadiness>();
-    for (const item of readiness) map.set(recoveryIdentityKey(item.appIdentity), item);
+    for (const item of readiness) map.set(`${item.hostId}:${recoveryIdentityKey(item.appIdentity)}`, item);
     return map;
   }, [readiness]);
   const selectedReadinessKey = selectedApp ? readinessKeyForApp(selectedApp) : "";
-  const selectedReadiness = singleReadiness && recoveryIdentityKey(singleReadiness.appIdentity) === selectedReadinessKey
+  const selectedReadiness = singleReadiness && singleReadiness.hostId === selectedApp?.hostId && recoveryIdentityKey(singleReadiness.appIdentity) === selectedReadinessKey
     ? singleReadiness
     : selectedReadinessKey
-      ? readinessByKey.get(selectedReadinessKey) ?? null
+      ? readinessByKey.get(`${selectedApp?.hostId}:${selectedReadinessKey}`) ?? null
       : null;
 
   async function analyzeSelectedApp() {
@@ -171,7 +180,7 @@ export function RecoveryPointsPanel({
 
   return (
     <Panel title="Recovery Points" count={points.length}>
-      {canOperate && <InlineForm
+      {canOperate && <><button type="button" onClick={() => setShowCapture((value) => !value)} aria-expanded={showCapture}>Create recovery point</button><div hidden={!showCapture}><InlineForm
         onSubmit={async () => {
           if (!selectedApp) throw new Error("Select an app to capture");
           await action.run(async () => {
@@ -236,6 +245,7 @@ export function RecoveryPointsPanel({
           <option value="hot">Hot capture</option>
           <option value="stop_first">Stop-first capture</option>
         </select>
+        <details className="captureAdvanced"><summary>Advanced capture settings</summary>
         <textarea
           placeholder="Manual include paths, one per line"
           value={createForm.includePaths}
@@ -261,6 +271,7 @@ export function RecoveryPointsPanel({
           value={createForm.postCaptureCommand}
           onChange={(event) => setCreateForm((current) => ({ ...current, postCaptureCommand: event.target.value }))}
         />
+        </details>
         <ButtonRow>
           <button type="button" disabled={action.busy || !selectedApp} onClick={() => void analyzeSelectedApp()}>
             <ShieldCheck size={16} />
@@ -285,7 +296,7 @@ export function RecoveryPointsPanel({
           <Plus size={16} />
           Capture
         </button>
-      </InlineForm>}
+      </InlineForm></div></>}
 
       {canOperate && analysis && (
         <div className={`notice ${analysis.status === "ready" ? "" : analysis.status === "blocked" ? "error" : "warning"}`}>
@@ -294,7 +305,7 @@ export function RecoveryPointsPanel({
         </div>
       )}
 
-      {selectedReadiness && (
+      {showCapture && selectedReadiness && (
         <div className="readinessDetailPanel">
           <div className="readinessDetailHeader">
             <div>
@@ -384,6 +395,8 @@ export function RecoveryPointsPanel({
       {action.error && <div className="notice error">{action.error}</div>}
 
       <DataTable
+
+        tableLabel="Recovery points"
         rows={points}
         columns={[
           "App",

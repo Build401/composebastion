@@ -13,3 +13,6 @@ test-results/
 .composebastion-image-upgrade-*
 .composebastion-source-upgrade-*
 .composebastion-self-update-*
+
+# Machine-local Claude Code permission rules may contain credentials.
+**/.claude/settings.local.json

@@ -61,7 +61,7 @@ export function buildComposeProjectVolumeName(projectName: string, composeVolume
 export function buildManagedRestoreBindPath(restoreRoot: string, recoveryPointId: string, sourcePath: string) {
   const normalized = normalizeBindMountPath(sourcePath);
   const relative = normalized.replace(/^\//, "").replace(/\//g, "_") || "root";
-  return path.posix.join(restoreRoot.replace(/\/+$/, ""), recoveryPointId, relative);
+  return path.posix.join(restoreRoot, recoveryPointId, relative);
 }
 
 export function buildManagedRestoreStackPath(
@@ -77,7 +77,7 @@ export function buildManagedRestoreStackPath(
     ".composebastion-stacks",
     recoveryPointId
   );
-  if (!target.startsWith(`${root.replace(/\/+$/, "")}/`)) {
+  if (!target.startsWith(root.endsWith("/") ? root : `${root}/`)) {
     throw new Error("Recovery stack path escaped the managed restore root.");
   }
   return target;

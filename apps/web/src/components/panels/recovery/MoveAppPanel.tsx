@@ -45,6 +45,8 @@ function activeProgressDetail(job: OperationJob | null) {
 
 export function MoveAppPanel({
   hosts,
+  destinations = hosts,
+  fixedSource = false,
   apps,
   resources,
   jobs,
@@ -54,6 +56,8 @@ export function MoveAppPanel({
   runJob
 }: {
   hosts: DockerHost[];
+  destinations?: DockerHost[];
+  fixedSource?: boolean;
   apps: DockerApp[];
   resources: ResourceSnapshot[];
   jobs: OperationJob[];
@@ -65,12 +69,31 @@ export function MoveAppPanel({
   const action = useAsyncAction();
   const [form, setForm] = useState({
     sourceHostId: hosts[0]?.id ?? "",
-    targetHostId: hosts[1]?.id ?? hosts[0]?.id ?? "",
+    targetHostId: destinations.find((host) => host.id !== hosts[0]?.id)?.id ?? "",
     appId: apps[0]?.id ?? "",
     strategy: "clone" as MigrationStrategy
   });
   const [volumeForm, setVolumeForm] = useState({ sourceHostId: hosts[0]?.id ?? "", targetHostId: hosts[1]?.id ?? hosts[0]?.id ?? "", sourceVolumeName: "", targetVolumeName: "", overwrite: false });
   const [containerForm, setContainerForm] = useState({ sourceHostId: hosts[0]?.id ?? "", targetHostId: hosts[1]?.id ?? hosts[0]?.id ?? "", containerId: "", targetName: "", start: false });
+  useEffect(() => {
+    const hostExists = (id: string) => hosts.some((host) => host.id === id);
+    const first = hosts[0]?.id ?? "";
+    const second = hosts[1]?.id ?? first;
+    setForm((current) => {
+      const sourceHostId = hostExists(current.sourceHostId) ? current.sourceHostId : first;
+      const targetHostId = current.sourceHostId === sourceHostId && destinations.some((host) => host.id === current.targetHostId)
+        ? current.targetHostId : "";
+      const hostApps = apps.filter((app) => app.hostId === sourceHostId);
+      const appId = hostApps.some((app) => app.id === current.appId) ? current.appId : hostApps[0]?.id ?? "";
+      return current.sourceHostId === sourceHostId && current.targetHostId === targetHostId && current.appId === appId ? current : { ...current, sourceHostId, targetHostId, appId };
+    });
+    const initializeHosts = <T extends { sourceHostId: string; targetHostId: string }>(current: T): T => {
+      const sourceHostId = hostExists(current.sourceHostId) ? current.sourceHostId : first;
+      const targetHostId = hostExists(current.targetHostId) ? current.targetHostId : second;
+      return sourceHostId === current.sourceHostId && targetHostId === current.targetHostId ? current : { ...current, sourceHostId, targetHostId };
+    };
+    setVolumeForm(initializeHosts); setContainerForm(initializeHosts);
+  }, [hosts, apps, destinations]);
   const [activeMigrationJobId, setActiveMigrationJobId] = useState<string | null>(null);
 
   const volumes = resources.filter((resource) => resource.kind === "volume");
@@ -90,7 +113,10 @@ export function MoveAppPanel({
     options: currentOptions
   }) : false;
   const plan = plannedRun?.plan ?? null;
-  const targetHostLabel = hostName(hosts, form.targetHostId);
+  const otherHosts = destinations.filter((host) => host.id !== form.sourceHostId);
+  const inPlace = Boolean(form.sourceHostId && form.targetHostId === form.sourceHostId);
+  const hasTarget = destinations.some((host) => host.id === form.targetHostId);
+  const targetHostLabel = hasTarget ? hostName(destinations, form.targetHostId) : "Choose a destination";
   const activeMigrationJob = jobs.find((job) => job.id === activeMigrationJobId) ?? null;
   const activeDetail = activeProgressDetail(activeMigrationJob);
   const restore = restoreResult(activeMigrationJob);
@@ -111,7 +137,7 @@ export function MoveAppPanel({
         className="recoveryMoveForm"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!selectedApp) return;
+          if (!selectedApp || !hasTarget) return;
           void action.run(async () => {
             const result = await postJson<{ run: MigrationRun }>("/api/recovery/migrations/plan", {
               sourceHostId: form.sourceHostId,
@@ -121,20 +147,21 @@ export function MoveAppPanel({
               options: currentOptions
             });
             onPlanned(result.run);
-          });
+          }).catch(() => undefined);
         }}
       >
         <div className="recoveryRouteGrid">
           <CardSection title="Source">
             <Field label="Host">
-              <HostSelect hosts={hosts} value={form.sourceHostId} onChange={(sourceHostId) => setForm((current) => ({
+              <HostSelect disabled={fixedSource} hosts={hosts} value={form.sourceHostId} onChange={(sourceHostId) => setForm((current) => ({
                 ...current,
                 sourceHostId,
+                targetHostId: "",
                 appId: apps.find((app) => app.hostId === sourceHostId)?.id ?? ""
               }))} />
             </Field>
             <Field label="App">
-              <select value={form.appId} onChange={(event) => setForm((current) => ({ ...current, appId: event.target.value }))} required>
+              <select disabled={fixedSource} value={form.appId} onChange={(event) => setForm((current) => ({ ...current, appId: event.target.value }))} required>
                 <option value="">Select app</option>
                 {sourceApps.map((app) => <option key={app.id} value={app.id}>{app.name}</option>)}
               </select>
@@ -145,8 +172,15 @@ export function MoveAppPanel({
           </div>
           <CardSection title="Target">
             <Field label="Host">
-              <HostSelect hosts={hosts} value={form.targetHostId} onChange={(targetHostId) => setForm((current) => ({ ...current, targetHostId }))} />
+              <HostSelect ariaLabel="Migration destination" hosts={otherHosts} disabled={inPlace} value={inPlace ? "" : form.targetHostId} onChange={(targetHostId) => setForm((current) => ({ ...current, targetHostId }))} />
             </Field>
+            <label className="checkLine">
+              <input type="checkbox" checked={inPlace} onChange={() => setForm((current) => ({ ...current, targetHostId: inPlace ? "" : current.sourceHostId }))} />
+              Recreate on source host
+            </label>
+            <small className={inPlace ? "warning" : undefined}>
+              {!otherHosts.length && "Add another host to migrate. "}Recreating here can cause port and storage conflicts.
+            </small>
             <div className="recoveryRouteSummary">
               <span>{selectedApp?.name ?? "No app selected"}</span>
               <strong>{targetHostLabel}</strong>
@@ -174,7 +208,7 @@ export function MoveAppPanel({
         </CardSection>
 
         <ButtonRow className="recoveryActionRow">
-          <button type="submit" className="primary" disabled={action.busy || !selectedApp}>
+          <button type="submit" className="primary" disabled={action.busy || !selectedApp || !hasTarget}>
             <Search size={16} />
             Plan / check
           </button>
@@ -206,7 +240,7 @@ export function MoveAppPanel({
         </ButtonRow>
       </form>
 
-      <details className="advancedMigrationTools">
+      {!fixedSource && <details className="advancedMigrationTools">
         <summary>Advanced direct clone tools</summary>
         <div className="recoveryTaskGrid">
           <form className="recoveryTaskCard" onSubmit={(event) => { event.preventDefault(); void action.run(() => runJob(() => postJson<JobResult>("/api/migrations/volume-clone", volumeForm))); }}>
@@ -264,7 +298,7 @@ export function MoveAppPanel({
             </ButtonRow>
           </form>
         </div>
-      </details>
+      </details>}
 
       {action.error && <div className="notice error">{action.error}</div>}
 

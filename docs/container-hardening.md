@@ -100,8 +100,8 @@ the agent image or call its authenticated API as a host administrator.
 ## Container image-user scan policy
 
 Run `npm run check:container-config` during release qualification. It executes
-Trivy `0.72.0` from an immutable digest-pinned image and verifies the reported
-version. Pass `-- --local` only when an exact local Trivy `0.72.0` binary has
+Trivy `0.74.0` from an immutable digest-pinned image and verifies the reported
+version. Pass `-- --local` only when an exact local Trivy `0.74.0` binary has
 already been installed. The manager `Dockerfile` must pass the HIGH-severity
 DS-0002 non-root check. Two exact DS-0002 findings are reviewed operational
 exceptions:

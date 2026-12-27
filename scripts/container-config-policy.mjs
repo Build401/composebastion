@@ -1,6 +1,6 @@
 import path from "node:path";
 
-export const expectedTrivyVersion = "0.72.0";
+export const expectedTrivyVersion = "0.74.0";
 
 export const reviewedContainerConfigExceptions = new Map([
   [
@@ -14,6 +14,7 @@ export const reviewedContainerConfigExceptions = new Map([
 ]);
 
 const expectedUserChecks = new Map([
+  ["infra/dev/minio.Dockerfile", { status: "PASS", severity: "HIGH" }],
   ["Dockerfile", { status: "PASS", severity: "HIGH" }],
   ["Dockerfile.agent", { status: "FAIL", severity: "HIGH" }],
   ["infra/dev/sshhost.Dockerfile", { status: "FAIL", severity: "HIGH" }]

@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { createHmac, randomBytes } from "node:crypto";
 import { v4 as uuid } from "uuid";
 import { alertRuleCreateSchema, alertSilenceCreateSchema, hostMetricAlertConditionSchema, hostThresholdParamsSchema, notificationChannelCreateSchema, sanitizePlaintextHttpSourceUrl } from "@composebastion/shared";
 import type { HostMetricAlertCondition } from "@composebastion/shared";
@@ -6,6 +7,7 @@ import type { PoolClient } from "pg";
 import { env } from "../config/env.js";
 import { query, withTransaction } from "../db/pool.js";
 import { evaluateHostThreshold } from "./hostAlertEvaluation.js";
+import { decryptSecret, encryptSecret } from "./crypto.js";
 import { getFleetHostSnapshot } from "./hostMetrics.js";
 import { postJsonWebhook, shouldAllowPrivateWebhookUrls, validateWebhookUrl } from "./webhooks.js";
 
@@ -20,6 +22,9 @@ export function mapChannel(row: any) {
     // a safe destination label for display.
     webhookUrl: sanitizePlaintextHttpSourceUrl(row.webhook_url),
     enabled: row.enabled,
+    signingSecretConfigured: Boolean(row.signing_secret_encrypted),
+    lastTestedAt: row.last_tested_at ? new Date(row.last_tested_at).toISOString() : null,
+    lastTestStatus: row.last_test_status ?? null,
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString()
   };
@@ -98,7 +103,7 @@ export async function createChannel(
   ) => Promise<void>
 ) {
   const body = notificationChannelCreateSchema.parse(input);
-  if (body.type === "webhook" && body.webhookUrl) {
+  if (body.type !== "email" && body.webhookUrl) {
     const allowed = await validateWebhookUrl(body.webhookUrl, {
       allowPrivateNetwork: shouldAllowPrivateWebhookUrls(env.NODE_ENV, env.ALLOW_PRIVATE_WEBHOOK_URLS)
     });
@@ -106,14 +111,20 @@ export async function createChannel(
       throw Object.assign(new Error("Webhook URL resolves to a private network address, which is blocked by default in production to prevent request forgery. Set ALLOW_PRIVATE_WEBHOOK_URLS=true only when internal webhook targets are intentional."), { statusCode: 400 });
     }
   }
+  const signingSecret = body.type === "webhook"
+    ? body.signingSecret ?? randomBytes(32).toString("hex")
+    : null;
   return withTransaction(async (client) => {
     const result = await client.query(
-      `INSERT INTO notification_channels (id, name, type, email_to, webhook_url, enabled)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO notification_channels (id, name, type, email_to, webhook_url, enabled, signing_secret_encrypted)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING *`,
-      [uuid(), body.name, body.type, body.emailTo ?? null, body.webhookUrl ?? null, body.enabled]
+      [uuid(), body.name, body.type, body.emailTo ?? null, body.webhookUrl ?? null, body.enabled, signingSecret ? encryptSecret(signingSecret) : null]
     );
-    const channel = mapChannel(result.rows[0]);
+    const channel = {
+      ...mapChannel(result.rows[0]),
+      ...(signingSecret ? { signingSecret } : {})
+    };
     await onChanged?.(client, channel);
     return channel;
   });
@@ -256,9 +267,21 @@ export async function listAlertEvents(input: unknown = {}) {
 
 async function sendChannel(row: any, subject: string, message: string) {
   if (!row.enabled) return;
-  if (row.type === "webhook") {
-    const response = await postJsonWebhook(row.webhook_url, { subject, message, source: "ComposeBastion" }, {
-      allowPrivateNetwork: shouldAllowPrivateWebhookUrls(env.NODE_ENV, env.ALLOW_PRIVATE_WEBHOOK_URLS)
+  if (row.type !== "email") {
+    const text = `${subject}\n${message}`;
+    const payload = row.type === "slack"
+      ? { text }
+      : row.type === "discord"
+        ? { content: text.slice(0, 2000) }
+        : row.type === "teams_workflow"
+          ? { type: "message", attachments: [{ contentType: "application/vnd.microsoft.card.adaptive", contentUrl: null, content: { type: "AdaptiveCard", version: "1.4", body: [{ type: "TextBlock", text, wrap: true }] } }] }
+          : { subject, message, source: "ComposeBastion" };
+    const signingSecret = row.type === "webhook" && row.signing_secret_encrypted
+      ? decryptSecret(row.signing_secret_encrypted)
+      : null;
+    const response = await postJsonWebhook(row.webhook_url, payload, {
+      allowPrivateNetwork: shouldAllowPrivateWebhookUrls(env.NODE_ENV, env.ALLOW_PRIVATE_WEBHOOK_URLS),
+      ...(signingSecret ? { headers: { "X-ComposeBastion-Signature": `sha256=${createHmac("sha256", signingSecret).update(JSON.stringify(payload)).digest("hex")}` } } : {})
     });
     if (!response.ok) throw new Error(`Webhook failed with ${response.statusCode}`);
     return;

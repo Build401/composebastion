@@ -1,5 +1,66 @@
 # Changelog
 
+## [v1.3.0-beta.1] - 2026-08-31
+
+> Prepared beta candidate. Publication, tags, and moving image aliases still
+> require explicit release approval.
+
+### Added
+- Added recovery-backed Safe Deploy runs with immutable source, Compose,
+  environment, image-lock, recovery, health-gate, and rollback evidence.
+- Added service accounts, scoped API tokens, GitHub/GitLab/Gitea automation,
+  persisted fleet summaries, configurable worker concurrency, and a single
+  fleet dashboard projection.
+- Added NAT-friendly outbound agents, generic OIDC with scoped access grants,
+  durable multi-provider notifications, authenticated Prometheus metrics, and
+  managed or registered Traefik v3 ingress.
+- Added feature-specific browser suites, an integrated 1.3 control-plane smoke
+  workflow, and a resumable fault-soak runner covering worker restarts, agent
+  disconnects, duplicate webhooks, expired tokens, unhealthy workloads, and
+  notification failures.
+
+### Security and compatibility
+- Remote mutations remain fenced worker jobs, secrets remain encrypted or
+  one-time visible, bearer mutations require idempotency keys, and host/tag
+  scopes are enforced in service queries.
+- Managed Traefik discovery is isolated behind an exact-path-filtered,
+  read-only Docker socket proxy. User-owned Compose labels are preserved.
+- Migrations `039` through `045` are additive over the stable 1.2.1 database.
+  Browser sessions and existing route families remain available during beta.
+
+## [v1.2.1] - 2026-08-21
+
+### Added
+- Added checksummed, immutable release installers for the manager and optional
+  host agent, including protected persistent configuration, readiness checks,
+  and actionable recovery output.
+- Added deterministic documentation screenshot capture, documentation/image
+  integrity checks, installer recovery tests, and stable-release asset
+  publication gates.
+
+### Changed
+- Manager installation now resumes matching partial installs without replacing
+  secrets. Agent updates preserve their token and network settings unless an
+  operator explicitly requests token rotation.
+- Reworked installation, host connection, deployment, and in-app guidance around
+  the current Analyze, Review, Deploy, and My Library workflow.
+- Separated ordinary stop and removal commands from the irreversible
+  volume-deleting factory reset procedure.
+- Refreshed the complete product screenshot library from deterministic v1.2.1
+  demo fixtures and replaced maintainer-specific public examples.
+
+### Fixed
+- Replaced the unavailable raw-branch quick-install URL with immutable v1.2.1
+  release assets and documented manager/agent prerequisites, ports, retries,
+  logs, remote access, HTTPS, and checksum verification.
+- Removed retired Tracked GitHub and Clone/Build UI directions from public docs,
+  in-app guidance, and compatibility error messages.
+
+### Migration and compatibility
+- No database migration or `/api/v1` contract change is required. Existing
+  v1.2.0 installs continue to use the normal image upgrade workflow; the new
+  installer does not replace or overwrite existing different-version installs.
+
 ## [v1.2.0] - 2026-08-15
 
 ### Added
@@ -246,9 +307,9 @@
 ### Beta verification
 - Verify paste → analyze → review → deploy for Git, Compose, upload, and image
   sources; then verify redeploy from My Library and management from Services.
-- For the supplied Gitea repository, confirm root Compose discovery for
-  `linuxclitogui`, the explicit HTTP registry diagnosis for
-  `10.0.21.40:3000`, confirmed trust repair, and successful deployment.
+- For the supplied example repository, confirm root Compose discovery for
+  `example-app`, the explicit HTTP registry diagnosis for
+  `192.0.2.40:3000`, confirmed trust repair, and successful deployment.
 - Capture the analysis ID, job ID, Jobs progress, Audit event, compact review,
   and Services deployment drawer when reporting beta feedback.
 

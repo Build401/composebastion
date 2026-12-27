@@ -23,6 +23,9 @@ export const composeSentinels = Object.freeze({
   AGENT_RUN_RATE_LIMIT: "87",
   AGENT_FILE_RATE_LIMIT: "163",
   AGENT_STREAM_RATE_LIMIT: "29",
+  OUTBOUND_MANAGER_URL: "https://manager.contract.example",
+  OUTBOUND_ENROLLMENT_TOKEN: "cbe_00000000-0000-4000-8000-000000000001.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  OUTBOUND_RECONNECT_MAX_MS: "17000",
   CORS_ORIGINS: "https://console.contract.example",
   // Exercise the documented explicit opt-out while the separate default
   // render gate below proves production still defaults to secure cookies.
@@ -30,6 +33,8 @@ export const composeSentinels = Object.freeze({
   TRUST_PROXY: "2",
   ALLOW_PRIVATE_AGENT_URLS: "compose-contract-allow-private-agent-urls",
   ALLOW_PRIVATE_WEBHOOK_URLS: "compose-contract-allow-private-webhook-urls",
+  ALLOW_PRIVATE_OIDC_URLS: "compose-contract-allow-private-oidc-urls",
+  COMPOSE_PRIVATE_ORIGINS: "https://compose.contract.example:8443",
   BLOCK_PRIVATE_S3_ENDPOINTS: "compose-contract-block-private-s3-endpoints",
   BACKUP_ENCRYPTION_KEYS: "contract-key:contract-encryption-secret-0123456789",
   BACKUP_ENCRYPTION_ACTIVE_KEY_ID: "contract-key",
@@ -50,6 +55,8 @@ export const sharedServiceEnvironment = Object.freeze([
   "REDIS_URL",
   "ALLOW_PRIVATE_AGENT_URLS",
   "ALLOW_PRIVATE_WEBHOOK_URLS",
+  "ALLOW_PRIVATE_OIDC_URLS",
+  "COMPOSE_PRIVATE_ORIGINS",
   "BLOCK_PRIVATE_S3_ENDPOINTS",
   "BACKUP_ENCRYPTION_KEYS",
   "BACKUP_ENCRYPTION_ACTIVE_KEY_ID",
@@ -98,11 +105,16 @@ export const sentinelEnvironmentServices = Object.freeze({
   AGENT_RUN_RATE_LIMIT: Object.freeze(["composebastion-agent"]),
   AGENT_FILE_RATE_LIMIT: Object.freeze(["composebastion-agent"]),
   AGENT_STREAM_RATE_LIMIT: Object.freeze(["composebastion-agent"]),
+  OUTBOUND_MANAGER_URL: Object.freeze(["composebastion-agent"]),
+  OUTBOUND_ENROLLMENT_TOKEN: Object.freeze(["composebastion-agent"]),
+  OUTBOUND_RECONNECT_MAX_MS: Object.freeze(["composebastion-agent"]),
   CORS_ORIGINS: Object.freeze(["app"]),
   SECURE_COOKIES: Object.freeze(["app"]),
   TRUST_PROXY: Object.freeze(["app"]),
   ALLOW_PRIVATE_AGENT_URLS: Object.freeze(["app", "worker"]),
   ALLOW_PRIVATE_WEBHOOK_URLS: Object.freeze(["app", "worker"]),
+  ALLOW_PRIVATE_OIDC_URLS: Object.freeze(["app", "worker"]),
+  COMPOSE_PRIVATE_ORIGINS: Object.freeze(["app", "worker"]),
   BLOCK_PRIVATE_S3_ENDPOINTS: Object.freeze(["app", "worker"]),
   BACKUP_ENCRYPTION_KEYS: Object.freeze(["app", "worker"]),
   BACKUP_ENCRYPTION_ACTIVE_KEY_ID: Object.freeze(["app", "worker"]),
@@ -128,5 +140,6 @@ export const documentedRuntimeOnlyVariables = Object.freeze([
   "BACKUP_DIR",
   "API_HOST",
   "API_PORT",
-  "WEB_DIST_DIR"
+  "WEB_DIST_DIR",
+  "OUTBOUND_AGENT_STATE_DIR"
 ]);

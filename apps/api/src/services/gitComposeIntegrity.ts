@@ -47,7 +47,7 @@ function checkoutPath(base: string, value: unknown, label: string) {
     sourceIntegrityError(label, "cannot be absolute, interpolated, remote, or platform-dependent.");
   }
   const joined = path.posix.normalize(path.posix.join(base, candidate));
-  const normalized = joined === "./" ? "." : joined.replace(/\/+$/, "");
+  const normalized = joined.endsWith("/") ? joined.slice(0, -1) : joined;
   if (
     normalized === ".."
     || normalized.startsWith("../")

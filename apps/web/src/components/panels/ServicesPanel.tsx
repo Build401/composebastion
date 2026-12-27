@@ -878,7 +878,7 @@ export function ServicesPanel({
 
       {canOperate && hasGitServices && (
         <div className="formHint servicesSourceHint">
-          Private GitHub repositories use Deploy -&gt; Tracked GitHub repositories with one fine-grained token per repo and read-only Contents access.
+          For a private Git source, open Deploy, expand Source type &amp; private Git credentials, and analyze it with a host deploy key or read-only HTTPS credential.
         </div>
       )}
 
@@ -1078,7 +1078,7 @@ export function ServicesPanel({
                         <Tags size={15} />
                       </button>
                     )}
-                    {canOperate && app && (
+                    {canOperate && app && (group.kind !== "compose" || group.stack || app.repositoryId || app.sourceLink?.workingDir) && (
                       <button
                         type="button"
                         className={app.update.status === "update_available" ? "servicePrimaryAction" : undefined}

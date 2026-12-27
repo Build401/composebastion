@@ -30,7 +30,7 @@ function isDemoHost(host: DockerHost) {
 }
 
 function canBrowseFiles(host: DockerHost) {
-  return host.connectionMode === "ssh" || isDemoHost(host);
+  return ["ssh", "agent", "outbound_agent"].includes(host.connectionMode) || isDemoHost(host);
 }
 
 function isComposeFilePath(value: string) {

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { v4 as uuid } from "uuid";
-import { registryCreateSchema, type DockerActionRequest, type DockerHost, type ResourceKind } from "@composebastion/shared";
+import { logicalAppKey, registryCreateSchema, type DockerActionRequest, type DockerHost, type ResourceKind } from "@composebastion/shared";
 import type { PoolClient } from "pg";
 import { query, withTransaction } from "../db/pool.js";
 import { writeAuditEvent } from "./audit.js";
@@ -668,6 +668,14 @@ volumes:
       versionSource: "github",
       versionNote: "v0.9.6 showcase deployment with update policy enabled"
     });
+    // Both the API and the portal publish HTTP. Keep an operator's explicit
+    // choice on reseed, and point new demo workspaces at the browser UI.
+    await client.query(
+      `INSERT INTO app_access_settings (host_id, access_key, endpoint_id, protocol)
+       VALUES ($1, $2, 'web:80/tcp:*:8088', 'http')
+       ON CONFLICT (host_id, access_key) DO NOTHING`,
+      [primaryHostId, logicalAppKey("demo_showcase", "cb-portal-web", primaryHostId)]
+    );
     await insertStack({
       key: "observability",
       hostId: primaryHostId,

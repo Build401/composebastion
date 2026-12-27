@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
 import { Copy, Download, Play, RefreshCw, Search, ShieldAlert, Star, Trash2 } from "lucide-react";
 import type { DockerHost, FavoriteImage, ImageCleanupCandidate, ImageCleanupTarget, ImageScanResult, ImageUpdateCheck, ResourceSnapshot } from "@composebastion/shared";
 import { containerData, containerStateLabel, imageReference } from "@composebastion/shared";
@@ -85,8 +86,9 @@ export function ImagesPanel({
   favoriteImages,
   onAction,
   refresh,
-  listQuery,
-  listQueryKey = 0
+  hasActionHost = true,
+  selectedResourceId,
+  resourceHostId
 }: {
   host: DockerHost;
   hosts: DockerHost[];
@@ -96,8 +98,9 @@ export function ImagesPanel({
   favoriteImages: FavoriteImage[];
   onAction: (type: string, payload?: Record<string, unknown>, hostId?: string) => Promise<void>;
   refresh: () => Promise<void>;
-  listQuery?: string;
-  listQueryKey?: number;
+  hasActionHost?: boolean;
+  selectedResourceId?: string;
+  resourceHostId?: string;
 }) {
   const { canOperate } = useAuthorization();
   const { confirm } = useConfirm();
@@ -158,10 +161,8 @@ export function ImagesPanel({
 
   const runHost = hosts.find((item) => item.id === runPreset?.hostId) ?? host;
 
-  const imageHostIds = useMemo(
-    () => Array.from(new Set(images.map((item) => item.hostId ?? host.id))),
-    [host.id, images]
-  );
+  const imageHostKey = JSON.stringify([...new Set(images.map((item) => item.hostId ?? host.id))]);
+  const imageHostIds = useMemo<string[]>(() => JSON.parse(imageHostKey), [imageHostKey]);
 
   const loadScans = useCallback(async () => {
     const results = await Promise.all(
@@ -227,7 +228,18 @@ export function ImagesPanel({
     }
   }
 
+  const cleanupGeneration = useRef(0);
+  useEffect(() => {
+    setCleanupRows([]);
+    setSelectedCleanupIds(new Set());
+    setShowCleanupTools(false);
+    return () => { cleanupGeneration.current++; };
+  }, [host.id]);
+
   async function loadCleanupPreview() {
+    const generation = ++cleanupGeneration.current;
+    setCleanupRows([]);
+    setSelectedCleanupIds(new Set());
     setShowCleanupTools(true);
     setShowPullTools(false);
     setShowRunTools(false);
@@ -235,6 +247,7 @@ export function ImagesPanel({
     setCleanupLoading(true);
     try {
       const result = await api<{ candidates: ImageCleanupCandidate[] }>(`/api/hosts/${host.id}/image-cleanup`);
+      if (generation !== cleanupGeneration.current) return;
       const rows = result.candidates.map((candidate) => ({
         ...candidate,
         id: `${candidate.imageId}:${candidate.reference}`
@@ -242,13 +255,14 @@ export function ImagesPanel({
       setCleanupRows(rows);
       setSelectedCleanupIds(new Set(rows.filter((row) => row.eligible).map((row) => row.id)));
     } catch (err) {
-      pushToast(err instanceof Error ? err.message : String(err), "error");
+      if (generation === cleanupGeneration.current) pushToast(err instanceof Error ? err.message : String(err), "error");
     } finally {
-      setCleanupLoading(false);
+      if (generation === cleanupGeneration.current) setCleanupLoading(false);
     }
   }
 
   async function cleanSelectedImages() {
+    const generation = cleanupGeneration.current;
     const targets: ImageCleanupTarget[] = cleanupRows
       .filter((row) => row.eligible && selectedCleanupIds.has(row.id))
       .map((row) => ({ imageId: row.imageId, reference: row.reference }));
@@ -259,27 +273,26 @@ export function ImagesPanel({
       confirmLabel: "Delete selected",
       message: `Delete ${targets.length} unused image${targets.length === 1 ? "" : "s"} from ${host.name}? Images used by any container are blocked.`
     });
-    if (!ok) return;
+    if (!ok || generation !== cleanupGeneration.current || !hasActionHost) return;
     await onAction("image.cleanup", { targets }, host.id);
     await refreshImageInventory();
-    await loadCleanupPreview();
+    if (generation === cleanupGeneration.current) await loadCleanupPreview();
   }
-
-  useEffect(() => {
-    if (listQuery !== undefined) setImage(listQuery);
-  }, [listQuery, listQueryKey]);
 
   const hasImageInput = image.trim().length > 0;
   const danglingImageCount = useMemo(() => images.filter(isDanglingImage).length, [images]);
   const visibleImages = useMemo(
-    () => showDanglingImages ? images : images.filter((item) => !isDanglingImage(item)),
-    [images, showDanglingImages]
+    () => selectedResourceId
+      ? images.filter((item) => item.id === selectedResourceId && (!resourceHostId || item.hostId === resourceHostId))
+      : showDanglingImages ? images : images.filter((item) => !isDanglingImage(item)),
+    [images, showDanglingImages, selectedResourceId, resourceHostId]
   );
   const eligibleCleanupRows = cleanupRows.filter((row) => row.eligible);
   const selectedCleanupCount = eligibleCleanupRows.filter((row) => selectedCleanupIds.has(row.id)).length;
 
   return (
     <Panel title="Images" count={visibleImages.length}>
+      {selectedResourceId && <Link className="buttonLink" to="/images">All images</Link>}
       <div className="resourceHeader imagesPanelHeader">
         <div>
           <strong>{visibleImages.length} images</strong>
@@ -294,7 +307,7 @@ export function ImagesPanel({
             >
               {showDanglingImages ? "Hide dangling" : `Show dangling (${danglingImageCount})`}
             </button>
-            {canOperate && <>
+            {canOperate && hasActionHost && <>
             <button type="button" className="imagesPanelToolbarButton" onClick={() => {
               setShowPullTools((value) => !value);
               setShowFavorites(false);
@@ -318,7 +331,7 @@ export function ImagesPanel({
               type="button"
               className="imagesPanelToolbarButton"
               onClick={() => void (async () => {
-                if (await confirm({ title: "Prune dangling layers", tone: "danger", confirmLabel: "Prune", message: "Remove dangling image layers on this host? Tagged images are not removed." })) {
+                if (await confirm({ title: "Prune dangling layers", tone: "danger", confirmLabel: "Prune", message: `Remove dangling image layers on ${host.name}? Tagged images are not removed.` })) {
                   await onAction("image.prune", { all: false }, host.id);
                   await refreshImageInventory();
                 }
@@ -332,7 +345,7 @@ export function ImagesPanel({
           </div>
         )}
       </div>
-      {visibleImages.length === 0 ? (
+      {selectedResourceId && !visibleImages.length ? <p>This image is unavailable in the current scope.</p> : visibleImages.length === 0 ? (
         <EmptyState
           headline={images.length === 0 ? "No images found" : "Only dangling images hidden"}
           hint={images.length === 0 ? "Sync this host to discover local images. Then run image checks, vulnerability scans, and maintenance actions." : "Show dangling image layers if you need to inspect or remove the untagged entries."}
@@ -343,7 +356,7 @@ export function ImagesPanel({
         <VirtualDataTable
           rows={visibleImages}
           maxRows={300}
-          columns={["Image", "Tags", "Used by", "Update status", "Vulnerabilities", "Size", ...(canOperate ? ["Actions"] : [])]}
+          columns={[...(hosts.length > 1 ? ["Host"] : []), "Image", "Tags", "Used by", "Update status", "Vulnerabilities", "Size", ...(canOperate ? ["Actions"] : [])]}
           compact
           tableClassName="imagesTable"
           render={(imageRow) => {
@@ -361,6 +374,7 @@ export function ImagesPanel({
             const scan = scans.find((item) => item.hostId === rowHostId && normalizeImageId(item.imageReference) === lookupImage);
             const isScanning = scanningImages.has(lookupKey);
             return [
+              ...(hosts.length > 1 ? [hosts.find((candidate) => candidate.id === rowHostId)?.name ?? rowHostId] : []),
               <div key="image" className="copyContainer">
                 <span>{repository}</span>
                 <button className="copyButton" title="Copy image reference" onClick={() => void handleCopy(imageName)}>

@@ -54,6 +54,7 @@ export function AuditPanel() {
       </Toolbar>
       {action.error && <div className="notice error" role="alert">{action.error}</div>}
       <VirtualDataTable
+        tableLabel="Audit events"
         rows={filteredEvents}
         columns={["Time", "Action", "Target", "Details"]}
         render={(event) => [

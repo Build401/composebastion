@@ -7,6 +7,7 @@ const criticalWorkflow = /@critical/;
 
 export default defineConfig({
   testDir: "./e2e",
+  grepInvert: /@docs-screenshot/,
   timeout: 30_000,
   expect: { timeout: 5_000 },
   use: {

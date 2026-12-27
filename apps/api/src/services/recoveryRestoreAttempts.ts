@@ -321,7 +321,7 @@ async function runHostDockerCommand(
   host: Awaited<ReturnType<typeof getHostForWorker>>,
   command: string
 ) {
-  if (host.connectionMode === "agent") {
+  if (host.connectionMode !== "ssh") {
     if (!host.agent) throw new Error("Agent host is missing agent connection details");
     return runAgentDockerCommandResult(
       host.agent,

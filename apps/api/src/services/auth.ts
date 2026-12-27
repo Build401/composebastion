@@ -9,6 +9,17 @@ import { query, withTransaction } from "../db/pool.js";
 import { sendApiError } from "./apiError.js";
 import { seedDemoWorkspace } from "./demo.js";
 import { mapAdmin } from "./mappers.js";
+import { authenticateApiToken } from "./serviceAccounts.js";
+import {
+  effectiveAnyScopedRole,
+  effectiveGlobalRole,
+  effectiveHostRole,
+  getAuthorizationHost,
+  loadUserPrincipal,
+  roleRank,
+  roleIsAllowed,
+  type PlatformRole
+} from "./authorization.js";
 
 const SESSION_COOKIE = "cb_session";
 const SESSION_DAYS = 7;
@@ -74,6 +85,11 @@ async function insertInitialAdmin(
     ]
   );
   const user = mapAdmin(result.rows[0]);
+  await client.query(
+    `INSERT INTO access_grants (id, user_id, role, scope_type, created_by)
+     VALUES ($1, $2, 'owner', 'global', $2)`,
+    [uuid(), user.id]
+  );
   await onChanged?.(client, user);
   return user;
 }
@@ -104,7 +120,7 @@ export async function createAdmin(
 export async function verifyAdmin(identifier: string, password: string) {
   const normalized = identifier.trim().toLowerCase();
   const result = await query<any>(
-    "SELECT * FROM admin_users WHERE is_active = true AND (lower(email) = $1 OR lower(username) = $1)",
+    "SELECT * FROM admin_users WHERE is_active = true AND local_login_enabled = true AND (lower(email) = $1 OR lower(username) = $1)",
     [normalized]
   );
   const row = result.rows[0];
@@ -300,20 +316,158 @@ export async function touchLastLogin(userId: string) {
 }
 
 export async function requireAuth(request: FastifyRequest, reply: FastifyReply) {
+  const authorization = request.headers.authorization;
+  if (authorization?.startsWith("Bearer ")) {
+    if (!request.routeOptions.config.allowBearerAuth) {
+      sendApiError(reply, 403, "FORBIDDEN", "API tokens cannot call this endpoint");
+      return;
+    }
+    const authenticated = await authenticateApiToken(authorization.slice("Bearer ".length));
+    if (!authenticated) {
+      sendApiError(reply, 401, "AUTH_REQUIRED", "Invalid or expired API token");
+      return;
+    }
+    request.user = authenticated.user;
+    request.authPrincipal = authenticated.principal;
+    request.authMethod = "bearer";
+    request.apiTokenId = authenticated.token.id;
+    return;
+  }
   const user = await readSession(request);
   if (!user) {
     sendApiError(reply, 401, "AUTH_REQUIRED", "Authentication required");
     return;
   }
   request.user = user;
+  request.authPrincipal = await loadUserPrincipal(user);
+  request.authMethod = "session";
 }
 
-export function requireRole(roles: AdminUser["role"][]) {
+async function requestHostIds(request: FastifyRequest): Promise<string[]> {
+  const params = (request.params ?? {}) as Record<string, unknown>;
+  const body = request.body && typeof request.body === "object" ? request.body as Record<string, unknown> : {};
+  const queryInput = request.query && typeof request.query === "object" ? request.query as Record<string, unknown> : {};
+  const relatedHostIds = [body.sourceHostId, body.targetHostId, body.destinationHostId]
+    .filter((value): value is string => typeof value === "string");
+  const scoped = (hostIds: string[] = []) => [...new Set([...hostIds, ...relatedHostIds])];
+  if (typeof params.hostId === "string") return scoped([params.hostId]);
+  if (typeof body.hostId === "string") return scoped([body.hostId]);
+  if (typeof queryInput.hostId === "string") return scoped([queryInput.hostId]);
+  const route = request.routeOptions.url ?? "";
+  if (route.includes("/hosts/:id") && typeof params.id === "string") return scoped([params.id]);
+  if (typeof body.stackId === "string") {
+    const stack = await query<{ host_id: string }>("SELECT host_id FROM compose_stacks WHERE id = $1", [body.stackId]);
+    return scoped(stack.rows[0]?.host_id ? [stack.rows[0].host_id] : []);
+  }
+  if (route.includes("/deployment-runs/:id") && typeof params.id === "string") {
+    const run = await query<{ host_id: string }>("SELECT host_id FROM deployment_runs WHERE id = $1", [params.id]);
+    return scoped(run.rows[0]?.host_id ? [run.rows[0].host_id] : []);
+  }
+  if (route.includes("/deployment-sources/:id") && typeof params.id === "string") {
+    const source = await query<{ host_id: string }>(
+      "SELECT DISTINCT host_id FROM compose_stacks WHERE deployment_source_id = $1 ORDER BY host_id",
+      [params.id]
+    );
+    return scoped(source.rows.map((row) => row.host_id));
+  }
+  if (route.includes("/deployment-sources/:sourceId") && typeof params.sourceId === "string") {
+    const source = await query<{ host_id: string }>(
+      "SELECT DISTINCT host_id FROM compose_stacks WHERE deployment_source_id = $1 ORDER BY host_id",
+      [params.sourceId]
+    );
+    return scoped(source.rows.map((row) => row.host_id));
+  }
+  if (route.includes("/ingress/gateways/:id") && typeof params.id === "string") {
+    const gateway = await query<{ host_id: string }>("SELECT host_id FROM ingress_gateways WHERE id = $1", [params.id]);
+    return scoped(gateway.rows[0]?.host_id ? [gateway.rows[0].host_id] : []);
+  }
+  if (route.includes("/ingress/routes/:id") && typeof params.id === "string") {
+    const ingressRoute = await query<{ host_id: string }>("SELECT host_id FROM ingress_routes WHERE id = $1", [params.id]);
+    return scoped(ingressRoute.rows[0]?.host_id ? [ingressRoute.rows[0].host_id] : []);
+  }
+  if (route.includes("/jobs/:id") && typeof params.id === "string") {
+    const job = await query<{ host_id: string }>("SELECT host_id FROM operation_jobs WHERE id = $1", [params.id]);
+    return scoped(job.rows[0]?.host_id ? [job.rows[0].host_id] : []);
+  }
+  if (route.includes("/backups/:id") && typeof params.id === "string") {
+    const backup = await query<{ host_id: string }>("SELECT host_id FROM backups WHERE id = $1", [params.id]);
+    return scoped(backup.rows[0]?.host_id ? [backup.rows[0].host_id] : []);
+  }
+  if (route.includes("/apps/:appId") && typeof params.appId === "string") {
+    const [kind, identity] = decodeURIComponent(params.appId).split(":", 2);
+    if (!identity) return scoped();
+    if (kind === "stack") {
+      const stack = await query<{ host_id: string }>("SELECT host_id FROM compose_stacks WHERE id = $1", [identity]);
+      return scoped(stack.rows[0]?.host_id ? [stack.rows[0].host_id] : []);
+    }
+    if (kind === "container") {
+      const container = await query<{ host_id: string }>("SELECT host_id FROM resource_snapshots WHERE id = $1", [identity]);
+      return scoped(container.rows[0]?.host_id ? [container.rows[0].host_id] : []);
+    }
+    if (kind === "git") {
+      const repository = await query<{ default_host_id: string }>("SELECT default_host_id FROM github_repositories WHERE id = $1", [identity]);
+      return scoped(repository.rows[0]?.default_host_id ? [repository.rows[0].default_host_id] : []);
+    }
+  }
+  if (route.includes("/recovery/points/:id") && typeof params.id === "string") {
+    const point = await query<{ host_id: string }>("SELECT host_id FROM recovery_points WHERE id = $1", [params.id]);
+    return scoped(point.rows[0]?.host_id ? [point.rows[0].host_id] : []);
+  }
+  return scoped();
+}
+
+function applyEffectiveRole(request: FastifyRequest, role: PlatformRole) {
+  if (request.user) request.user = { ...request.user, role };
+}
+
+export function requireRole(
+  roles: AdminUser["role"][],
+  options: { allowAnyScoped?: boolean; includeDeletedHosts?: boolean } = {}
+) {
   return async (request: FastifyRequest, reply: FastifyReply) => {
     await requireAuth(request, reply);
     if (reply.sent) return;
-    if (!request.user || !roles.includes(request.user.role)) {
+    const principal = request.authPrincipal!;
+    const hostIds = [...new Set(await requestHostIds(request))];
+    const hosts = await Promise.all(hostIds.map((hostId) => getAuthorizationHost(hostId, {
+      includeDeleted: options.includeDeletedHosts
+    })));
+    const hostRoles = hosts.map((host) => host ? effectiveHostRole(principal, host) : null);
+    const effectiveRole = hostIds.length > 0
+      ? hostRoles.reduce<PlatformRole | null>((lowest, role) => (
+          !role || (lowest && roleRank[lowest] <= roleRank[role]) ? lowest : role
+        ), null)
+      : options.allowAnyScoped
+        ? effectiveAnyScopedRole(principal)
+        : effectiveGlobalRole(principal);
+    if (!request.user || hosts.some((host) => !host) || hostRoles.some((role) => !roleIsAllowed(role, roles)) || !roleIsAllowed(effectiveRole, roles)) {
       sendApiError(reply, 403, "FORBIDDEN", "Insufficient permissions");
+      return;
     }
+    applyEffectiveRole(request, effectiveRole!);
   };
+}
+
+/** Allow a scoped principal into a list endpoint whose service query applies a host predicate. */
+export function requireAnyScopedRole(roles: AdminUser["role"][]) {
+  return async (request: FastifyRequest, reply: FastifyReply) => {
+    await requireAuth(request, reply);
+    if (reply.sent) return;
+    const effectiveRole = effectiveAnyScopedRole(request.authPrincipal!);
+    if (!request.user || !roleIsAllowed(effectiveRole, roles)) {
+      sendApiError(reply, 403, "FORBIDDEN", "Insufficient permissions");
+      return;
+    }
+    applyEffectiveRole(request, effectiveRole!);
+  };
+}
+
+export function bearerIdempotencyKey(request: FastifyRequest, reply: FastifyReply) {
+  if (request.authMethod !== "bearer") return null;
+  const value = request.headers["idempotency-key"];
+  if (typeof value !== "string" || !value.trim() || value.trim().length > 255) {
+    sendApiError(reply, 400, "VALIDATION_FAILED", "Bearer-authenticated work requests require an Idempotency-Key header");
+    return undefined;
+  }
+  return value.trim();
 }

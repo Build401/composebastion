@@ -6,7 +6,7 @@ gate and applicable manual gate has passed.
 
 ## V1 Stability Model
 
-- Core host management, Compose operations, GitHub deploys, alerts, RBAC, audit,
+- Core host management, Compose operations, guided source deploys, alerts, RBAC, audit,
   config backup/restore, and the `/api/v1` compatibility boundary are V1-stable.
 - Backups, restores, restore drills, recovery points, and migration runs are part
   of V1 verification.
@@ -27,13 +27,17 @@ gate and applicable manual gate has passed.
 
 ## Automated Gates
 
-- formatting and type checking;
+- type checking and documentation/image integrity;
 - migration lint and PostgreSQL upgrade/integration/concurrency tests;
 - OpenAPI generation check and release-version alignment;
 - public-hygiene, notices, action-pinning, release-workflow, Compose environment,
   and exact Docker-context checks;
+- retryable manager/agent installer tests, shell safety, immutable release-asset
+  packaging, and documentation link/image integrity;
 - unit tests and per-workspace coverage thresholds;
 - mocked web smoke and the separate live web smoke suite;
+- deterministic v1.2.1 documentation screenshot comparison in the pinned Linux
+  Playwright environment;
 - acceptance configuration and a qualifying full local acceptance run;
 - ephemeral SSH Docker-host integration;
 - `npm audit --audit-level=high`, Gitleaks, CodeQL, dependency review, secret
@@ -103,6 +107,9 @@ systems were separately tested.
 ## Post-Publication Verification
 
 - Verify `gh release verify vX.Y.Z` for the published immutable release.
+- Verify the stable release contains exactly the manager installer, agent
+  installer, manager/agent image Compose definitions, environment example, and
+  `SHA256SUMS`; download them without authentication and verify every checksum.
 - Compare all remote platform and multi-architecture digests with the locally
   scanned evidence before accepting public aliases.
 - Confirm version/revision labels and anonymous pulls for app and agent.

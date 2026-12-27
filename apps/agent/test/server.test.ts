@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import { constants as fsConstants } from "node:fs";
 import {
   chmod,
+  link,
   mkdir,
   mkdtemp,
   open,
@@ -18,6 +19,8 @@ import packageJson from "../package.json";
 import { AGENT_STACK_ROOT } from "../src/paths.js";
 
 type ExecResult = {
+  delayMs?: number;
+  kill?: (signal: string) => void;
   stdout?: string;
   stderr?: string;
   error?: Error & {
@@ -66,8 +69,10 @@ vi.mock("node:child_process", () => ({
     const result = state.execResults.get(args.join("\0")) ?? {
       error: Object.assign(new Error(`Unexpected docker command: ${args.join(" ")}`), { code: 1 })
     };
-    queueMicrotask(() => callback(result.error ?? null, result.stdout ?? "", result.stderr ?? ""));
-    return { stdin: { end: state.stdinEnd } };
+    const complete = () => callback(result.error ?? null, result.stdout ?? "", result.stderr ?? "");
+    if (result.delayMs) setTimeout(complete, result.delayMs);
+    else queueMicrotask(complete);
+    return { stdin: { end: state.stdinEnd }, kill: result.kill };
   }),
   spawn: state.spawn
 }));
@@ -209,6 +214,13 @@ describe("agent server", () => {
     }, "Agent rate limits configured");
   });
 
+  it.each([999, 600_001, 1_000.5])("rejects timeout %d before spawning Docker", async (timeoutMs) => {
+    await expect(route("POST", "/api/run")({
+      body: { command: "docker pull registry.example.test/app:1", timeoutMs }
+    }, createReply())).rejects.toThrow();
+    expect(state.execOptions).toHaveLength(0);
+  });
+
   it("honors the requested bounded timeout and exposes terminal operation proof", async () => {
     const operationId = "a".repeat(64);
     setExecResult(["pull", "registry.example.test/app:1"], {
@@ -246,6 +258,38 @@ describe("agent server", () => {
       status: "completed",
       timeoutMs: 5 * 60_000
     });
+  });
+
+  it("shares one deadline timer, removes finished commands and tears down a stuck child", async () => {
+    vi.useFakeTimers();
+    const stuck = vi.fn();
+    const finished = vi.fn();
+    try {
+      setExecResult(["pull", "registry.example.test/app:1"], {
+        delayMs: 6_500, kill: stuck, error: new Error("timed out")
+      });
+      setExecResult(["pull", "registry.example.test/app:2"], { delayMs: 500, kill: finished });
+      const run = (tag: string) => route("POST", "/api/run")({
+        body: { command: "docker pull registry.example.test/app:" + tag, timeoutMs: 1_000 }
+      }, createReply());
+      const first = run("1");
+      const second = run("2");
+      // Two simulated completions and one shared process-group timer.
+      expect(vi.getTimerCount()).toBe(3);
+      await vi.advanceTimersByTimeAsync(750);
+      await expect(second).resolves.toMatchObject({ outcome: "completed" });
+      expect(stuck).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(250);
+      expect(stuck).toHaveBeenCalledWith("SIGTERM");
+      expect(finished).not.toHaveBeenCalledWith("SIGTERM");
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(stuck).toHaveBeenCalledWith("SIGKILL");
+      await vi.advanceTimersByTimeAsync(500);
+      await expect(first).resolves.toMatchObject({ outcome: "timed_out" });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("returns structured ambiguity on a server-side timeout without replaying the operation id", async () => {
@@ -286,6 +330,13 @@ describe("agent server", () => {
     });
     expect(duplicateReply.statusCode).toBe(504);
     expect(state.execOptions).toHaveLength(executions);
+  });
+
+  it("stats a directory with a trailing slash without accepting the stack root", async () => {
+    await expect(route("GET", "/api/files/stat")({ query: { path: agentFileFixtureRoot + "/" } }, createReply()))
+      .resolves.toMatchObject({ exists: true, type: "directory" });
+    await expect(route("GET", "/api/files/stat")({ query: { path: AGENT_STACK_ROOT + "/" } }, createReply()))
+      .rejects.toThrow(/limited/);
   });
 
   it("atomically receipts and deduplicates an exact agent file write", async () => {
@@ -402,6 +453,42 @@ describe("agent server", () => {
       await targetFile.close();
     }
     expect(await readFile(sentinel, "utf8")).toBe("sentinel");
+  });
+
+  it.each([0o770, 0o707])("rejects writable shared ancestors (mode %i) on every file route", async (mode) => {
+    const parent = await mkdtemp(path.join(agentFileFixtureRoot, "permissions-"));
+    const nested = path.join(parent, "stack");
+    await mkdir(nested, { mode: 0o700 });
+    const target = path.join(nested, "compose.yml");
+    await writeFile(target, "original");
+    await chmod(parent, mode);
+    try {
+      const reply = createReply();
+      await expect(route("POST", "/api/files/write")(
+        { body: { path: target, content: "replacement" } }, reply
+      )).resolves.toMatchObject({ code: "AGENT_PATH_CONFINEMENT" });
+      expect(reply.statusCode).toBe(400);
+      for (const action of ["read", "stat"]) {
+        await expect(route("GET", `/api/files/${action}`)(
+          { query: { path: target } }, createReply()
+        )).rejects.toMatchObject({ code: "AGENT_PATH_CONFINEMENT" });
+      }
+      expect(await readFile(target, "utf8")).toBe("original");
+    } finally {
+      await chmod(parent, 0o700);
+    }
+    await expect(route("GET", "/api/files/read")(
+      { query: { path: target } }, createReply()
+    )).resolves.toMatchObject({ content: "original" });
+  });
+
+  it("does not read a file with an additional name outside the managed directory", async () => {
+    const source = path.join(agentFileOutsideRoot, "outside.txt");
+    const target = path.join(agentFileFixtureRoot, "second-name.txt");
+    await writeFile(source, "original");
+    await link(source, target);
+    await expect(route("GET", "/api/files/read")({ query: { path: target } }, createReply()))
+      .rejects.toMatchObject({ code: "AGENT_PATH_CONFINEMENT" });
   });
 
   it("rejects symlinked parents and final file links for every file route", async () => {

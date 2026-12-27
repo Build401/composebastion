@@ -15,11 +15,14 @@ const allowedGhcrOwners = new Set([
   "example",
   // Digest-pinned upstream release and security tooling.
   "anchore",
+  "aquasecurity",
   "gitleaks",
   // Reviewed upstream images used by the built-in application catalog.
   "home-assistant",
   "open-webui"
 ]);
+// Only the versioned socket proxy used by managed ingress is approved for this owner.
+const managedIngressProxy = "tecnativa/docker-socket-proxy:v0.5.0";
 const failures = [];
 for (const file of tracked.stdout.toString("utf8").split("\0").filter(Boolean)) {
   // A release-policy change can remove a tracked file before the replacement
@@ -35,7 +38,11 @@ for (const file of tracked.stdout.toString("utf8").split("\0").filter(Boolean)) 
 
   for (const match of contents.matchAll(/ghcr\.io\/([a-z0-9_.-]+)/gi)) {
     const owner = match[1].toLowerCase();
-    if (!allowedGhcrOwners.has(owner)) failures.push(`${file}: unapproved GHCR fixture or image owner ${match[1]}`);
+    const isManagedIngressProxy = file === "apps/api/src/services/ingress.ts"
+      && contents.startsWith(`"ghcr.io/${managedIngressProxy}"`, match.index - 1);
+    if (!allowedGhcrOwners.has(owner) && !isManagedIngressProxy) {
+      failures.push(`${file}: unapproved GHCR fixture or image owner ${match[1]}`);
+    }
   }
 
   if (/\/Users\/(?!<)[^/\s]+\//.test(contents) || /[A-Za-z]:\\Users\\(?!<)[^\\\s]+\\/.test(contents)) {
@@ -45,6 +52,20 @@ for (const file of tracked.stdout.toString("utf8").split("\0").filter(Boolean)) 
   for (const match of contents.matchAll(/\bsupport@[a-z0-9.-]+\.[a-z]{2,}\b/gi)) {
     if (match[0].toLowerCase() !== "support@composebastion.com") {
       failures.push(`${file}: project support contact must use support@composebastion.com`);
+    }
+  }
+
+  const publicSurface = file === "README.md"
+    || file === "CHANGELOG.md"
+    || file.startsWith("docs/")
+    || (file.startsWith("apps/web/src/") && /\.tsx?$/.test(file) && !file.includes(".test."))
+    || (file.startsWith("apps/api/src/") && /\.tsx?$/.test(file) && !file.includes("/test/") && !file.includes(".test."))
+    || /(?:^|\/)(?:docker-compose|agent-compose|\.env).*example/.test(file);
+  if (publicSurface) {
+    const privateIpv4 = /\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})\b/;
+    if (privateIpv4.test(contents)) failures.push(`${file}: public guidance contains an RFC1918 address; use an RFC 5737 example address`);
+    if (/\b(?:kobuslabs|linuxclitogui|Docker Prod 1)\b/i.test(contents)) {
+      failures.push(`${file}: public guidance contains a private or maintainer-specific fixture`);
     }
   }
 }

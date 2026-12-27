@@ -232,6 +232,7 @@ describe("ambiguous remote outcome reconciliation", () => {
       "compose.remove",
       "deploy.analyze",
       "deploy.execute",
+      "deployment.run",
       "host.configureRegistryTrust"
     ]));
   });

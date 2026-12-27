@@ -31,8 +31,8 @@ const safeResultPath = (name, label) => assertSafeTestResultsPath({
 const reportDirectory = safeResultPath("release-images", "Release-image report directory");
 const trivyCacheDirectory = safeResultPath("release-image-trivy-cache", "Release-image Trivy cache directory");
 const buildContextDirectory = safeResultPath("release-image-git-context", "Release-image Git context directory");
-const trivyImage = "aquasec/trivy:0.72.0@sha256:cffe3f5161a47a6823fbd23d985795b3ed72a4c806da4c4df16266c02accdd6f";
-const expectedTrivyVersion = "0.72.0";
+const trivyImage = "ghcr.io/aquasecurity/trivy:0.74.0@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969";
+const expectedTrivyVersion = "0.74.0";
 const expectedSourceUrl =
   "https://github.com/composebastion-admin/composebastion";
 const expectedLicense =

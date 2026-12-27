@@ -16,6 +16,11 @@ import {
 } from "../src/services/gitComposeIntegrity.js";
 
 describe("qualified Git Compose source integrity", () => {
+  it("canonicalizes trailing separators in a build context", () => {
+    const yaml = "services:\n  app:\n    build: ./app" + "/".repeat(1024);
+    expect(inspectGitComposeSourceIntegrity(yaml, "compose.yaml").buildContexts).toEqual(["app"]);
+  });
+
   it("binds literal checkout-contained build and file inputs", () => {
     expect(inspectGitComposeSourceIntegrity(
       [

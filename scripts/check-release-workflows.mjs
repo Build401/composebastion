@@ -205,6 +205,21 @@ if (releaseAliasPolicyTests.length !== 1) {
   fail(`${ciFile}:quality: must run the public alias transaction behavioral tests once`);
 }
 const qualitySteps = quality?.steps ?? [];
+for (const requiredRun of [
+  "npm run check:docs-assets",
+  "npm run test:image-install && npm run test:agent-install",
+  "shellcheck install.sh install-agent.sh scripts/upgrade-image.sh scripts/docs-screenshots.sh"
+]) {
+  if (!qualitySteps.some((step) => String(step.run ?? "").trim() === requiredRun)) {
+    fail(`${ciFile}:quality: missing installer/documentation gate ${requiredRun}`);
+  }
+}
+const browserSmoke = ciJobs["browser-smoke"];
+if (!(browserSmoke?.steps ?? []).some(
+  (step) => String(step.run ?? "").trim() === "npm run screenshots:docs:check"
+)) {
+  fail(`${ciFile}:browser-smoke: must compare documentation screenshots in the pinned Linux environment`);
+}
 const npmInstallIndex = qualitySteps.findIndex(
   (step) => String(step.run ?? "").trim().startsWith("npm ci ")
 );
@@ -303,9 +318,19 @@ if (liveAcceptanceCheckout?.with?.["fetch-depth"] !== 0) {
 }
 const installBrowser = (liveAcceptance?.steps ?? []).find((step) => String(step.run ?? "").includes("playwright install --with-deps chromium"));
 if (!installBrowser) fail(`${ciFile}:live-acceptance: live Playwright requires an explicit Chromium installation`);
-if (!(liveAcceptance?.steps ?? []).some((step) => String(step.run ?? "").trim() === "npm run acceptance:local")
-    || !(liveAcceptance?.steps ?? []).some((step) => String(step.run ?? "").includes("acceptance:assert-report"))) {
-  fail(`${ciFile}:live-acceptance: full release acceptance and its qualifying-report assertion are both required`);
+const upgradeSelector = liveAcceptance.steps.find((step) => step.id === "upgrades");
+if (!upgradeSelector?.run?.includes('[[ "$version" == *-* && ("$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_REF" == refs/heads/main) ]]')
+    || !upgradeSelector.run.includes("require('./package.json').version")) {
+  fail(`${ciFile}:live-acceptance: source upgrades are restricted to prerelease PRs and main`);
+}
+for (const [args, condition] of [
+  ["", "steps.upgrades.outputs.source != 'true'"],
+  [" -- --source-upgrades", "steps.upgrades.outputs.source == 'true'"]
+]) {
+  for (const [command, guard] of [["local", condition], ["assert-report", `always() && ${condition}`]]) {
+    const step = liveAcceptance.steps.find((item) => item.run === `npm run acceptance:${command}${args}`);
+    if (step?.if !== guard) fail(`${ciFile}:live-acceptance: missing required acceptance:${command}${args} with its matching guard`);
+  }
 }
 const ciGateNeeds = Array.isArray(ciGate?.needs) ? ciGate.needs : [ciGate?.needs].filter(Boolean);
 for (const dependency of ["browser-smoke", "production-build", "live-acceptance"]) {
@@ -337,7 +362,7 @@ function requireTrivy(file, jobName, job) {
     fail(`${file}:${jobName}: missing Trivy scan`);
     return;
   }
-  if (step.with?.version !== "v0.72.0") fail(`${file}:${jobName}: Trivy must be v0.72.0`);
+  if (step.with?.version !== "v0.74.0") fail(`${file}:${jobName}: Trivy must be v0.74.0`);
   if (String(step.with?.["exit-code"]) !== "1") fail(`${file}:${jobName}: Trivy must fail the job on findings`);
   if (String(step.with?.["ignore-unfixed"]) !== "false") fail(`${file}:${jobName}: unfixed findings must not be ignored`);
   if (step.with?.severity !== "HIGH,CRITICAL") fail(`${file}:${jobName}: scan severity must be HIGH,CRITICAL`);
@@ -360,9 +385,9 @@ const stableTagStep = metadataSteps.find((step) => step.id === "stable-tag");
 if (!String(stableTagStep?.run ?? "").includes('echo "stable=true" >> "${GITHUB_OUTPUT}"')) {
   fail(`${publishFile}:metadata: stable tag validation must expose a successful stable-tag output`);
 }
-if (!String(releaseMetadataStep?.run ?? "").includes("refs/heads/main")
-    || !String(releaseMetadataStep?.run ?? "").includes("cannot publish prerelease version")) {
-  fail(`${publishFile}:metadata: the main image alias must reject prerelease package versions`);
+if (publishJobs.metadata?.outputs?.version !== "${{ steps.release.outputs.version }}"
+    || !String(releaseMetadataStep?.run ?? "").includes('echo "version=${version}" >> "${GITHUB_OUTPUT}"')) {
+  fail(`${publishFile}:metadata: branch publication must use the validated package version`);
 }
 if (!String(releaseMetadataStep?.run ?? "").includes("refs/heads/beta")
     || !String(releaseMetadataStep?.run ?? "").includes("requires an explicit prerelease version")) {
@@ -554,10 +579,11 @@ for (const successGate of [
     fail(`${publishFile}:publish-branch: condition must require ${successGate}`);
   }
 }
-for (const branchRef of ["refs/heads/main", "refs/heads/beta"]) {
-  if (!publishBranchCondition.includes(branchRef)) {
-    fail(`${publishFile}:publish-branch: condition must explicitly allow ${branchRef}`);
-  }
+const branchEligibility = "&& needs.metadata.outputs.version != '' "
+  + "&& ((github.ref == 'refs/heads/main' && !contains(needs.metadata.outputs.version, '-')) "
+  + "|| github.ref == 'refs/heads/beta') &&";
+if (!publishBranchCondition.replace(/\s+/g, " ").includes(branchEligibility)) {
+  fail(`${publishFile}:publish-branch: require a version and block prerelease image publication on main`);
 }
 const copyRun = (publishBranch?.steps ?? []).find((step) => step.name === "Copy the scanned platform manifests")?.run ?? "";
 if (!copyRun.includes('platform_tag="sha-${GITHUB_SHA}-${arch}"')) {
@@ -792,6 +818,83 @@ if (String(stableReconciliationUpload?.if ?? "") !== "always()"
   fail(`${publishFile}:promote-tag: paired stable-alias evidence must upload after every outcome`);
 }
 
+const publishRelease = publishJobs["publish-release"];
+for (const [jobName, job] of Object.entries(publishJobs)) {
+  if (jobName !== "publish-release" && job?.permissions?.contents === "write") {
+    fail(`${publishFile}:${jobName}: only publish-release may receive contents: write`);
+  }
+}
+const publishReleaseNeeds = Array.isArray(publishRelease?.needs) ? publishRelease.needs : [publishRelease?.needs].filter(Boolean);
+if (!publishReleaseNeeds.includes("promote-tag") || !publishReleaseNeeds.includes("metadata")) {
+  fail(`${publishFile}:publish-release: installer publication must depend on metadata and successful stable promotion`);
+}
+if (publishRelease?.permissions?.contents !== "write" || publishRelease?.permissions?.packages !== "read") {
+  fail(`${publishFile}:publish-release: only release contents may be written and promoted packages must be read-only`);
+}
+const publishReleaseCondition = String(publishRelease?.if ?? "");
+for (const invariant of ["always()", "startsWith(github.ref, 'refs/tags/')", "needs.promote-tag.result == 'success'"]) {
+  if (!publishReleaseCondition.includes(invariant)) fail(`${publishFile}:publish-release: condition is missing ${invariant}`);
+}
+const releaseSteps = publishRelease?.steps ?? [];
+const packageIndex = releaseSteps.findIndex((step) => step.name === "Package checksummed installer assets and release notes");
+const draftIndex = releaseSteps.findIndex((step) => step.name === "Create or resume the draft release and verify every asset");
+const smokeIndex = releaseSteps.findIndex((step) => step.name === "Smoke test the exact manager and agent release assets");
+const publishIndex = releaseSteps.findIndex((step) => step.name === "Publish the fully verified draft");
+const publicIndex = releaseSteps.findIndex((step) => step.name === "Verify the immutable public release");
+if (packageIndex < 0 || draftIndex <= packageIndex || smokeIndex <= draftIndex || publishIndex <= smokeIndex || publicIndex <= publishIndex) {
+  fail(`${publishFile}:publish-release: package, draft verification, smoke, publication, and public verification must remain ordered`);
+}
+const packageRun = String(releaseSteps[packageIndex]?.run ?? "");
+for (const invariant of ["scripts/package-release-assets.mjs", "scripts/extract-release-notes.mjs"]) {
+  if (!packageRun.includes(invariant)) fail(`${publishFile}:publish-release: missing ${invariant}`);
+}
+const smokeRun = String(releaseSteps[smokeIndex]?.run ?? "");
+for (const invariant of [
+  "composebastion-install.sh",
+  "composebastion-agent-install.sh",
+  "api/health/ready",
+  "Authorization: Bearer",
+  "stat -c '%a'",
+  'manager_secret="$(sed -n',
+  'agent_token="$(sed -n',
+  "down -v --remove-orphans",
+  "trap cleanup EXIT"
+]) {
+  if (!smokeRun.includes(invariant)) fail(`${publishFile}:publish-release: smoke test is missing ${invariant}`);
+}
+const draftRun = String(releaseSteps[draftIndex]?.run ?? "");
+for (const invariant of [
+  "gh release create",
+  "--draft",
+  "gh release upload",
+  "cmp",
+  "sha256sum --check",
+  "composebastion-install.sh",
+  "docker-compose.image.yml",
+  "composebastion.env.example",
+  "composebastion-agent-install.sh",
+  "agent-compose.image.yml",
+  "agent-compose.outbound.image.yml",
+  "SHA256SUMS"
+]) {
+  if (!draftRun.includes(invariant)) fail(`${publishFile}:publish-release: atomic draft publication is missing ${invariant}`);
+}
+if (draftRun.includes("--draft=false")) {
+  fail(`${publishFile}:publish-release: the asset-assembly step must leave the release as a draft until smoke tests pass`);
+}
+const finalPublishRun = String(releaseSteps[publishIndex]?.run ?? "");
+for (const invariant of ["gh release download", "cmp", "sha256sum --check", "gh release edit", "--draft=false"]) {
+  if (!finalPublishRun.includes(invariant)) fail(`${publishFile}:publish-release: final draft publication is missing ${invariant}`);
+}
+const publicRun = String(releaseSteps[publicIndex]?.run ?? "");
+if (!publicRun.includes("gh release verify")
+    || !publicRun.includes("releases/download")
+    || !publicRun.includes("sha256sum --check")
+    || !publicRun.includes("docker buildx imagetools inspect")
+    || !publicRun.includes('sort == ["linux/amd64", "linux/arm64"]')) {
+  fail(`${publishFile}:publish-release: immutable public release verification is incomplete`);
+}
+
 const scanFile = ".github/workflows/container-scan.yml";
 const scan = workflows[scanFile];
 const containerConfig = scan?.jobs?.["container-config"];
@@ -869,7 +972,7 @@ if (rootPackage?.scripts?.["check:container-config"] !== "node scripts/check-con
 }
 const containerConfigSource = readFileSync("scripts/check-container-config.mjs", "utf8");
 for (const invariant of [
-  "aquasec/trivy:0.72.0@sha256:cffe3f5161a47a6823fbd23d985795b3ed72a4c806da4c4df16266c02accdd6f",
+  "ghcr.io/aquasecurity/trivy:0.74.0@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969",
   'const useDocker = !cliOptions.has("--local")',
   '"--ignorefile", "/dev/null"',
   "actualVersion !== expectedTrivyVersion",
@@ -881,7 +984,7 @@ for (const invariant of [
 }
 const containerPolicySource = readFileSync("scripts/container-config-policy.mjs", "utf8");
 for (const invariant of [
-  'export const expectedTrivyVersion = "0.72.0"',
+  'export const expectedTrivyVersion = "0.74.0"',
   '"Dockerfile.agent:DS-0002"',
   '"infra/dev/sshhost.Dockerfile:DS-0002"',
   "userChecks.length !== 1",
@@ -1018,7 +1121,9 @@ if (legacyAliasBootstrap?.schemaVersion !== 1
 const appDockerfile = readFileSync("Dockerfile", "utf8");
 const agentDockerfile = readFileSync("Dockerfile.agent", "utf8");
 const nodeBase = "node:24-alpine3.22@sha256:191c9f0080fcbbc6547a85dc0ff7988072214a355aabdc1d2ec55a7dae5eea8a";
-const goBuilder = "golang:1.26.6-alpine@sha256:af8d6740070b8906d12eae1c3e3ea0957fb63f492051ea05e354c38ef9fe88df";
+const goBuilder = "golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe";
+
+const trivyBuilder = "golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa";
 
 function requirePinnedExternalImages(file, dockerfile) {
   const stageAliases = new Set(
@@ -1029,50 +1134,62 @@ function requirePinnedExternalImages(file, dockerfile) {
     if (stageAliases.has(reference) || reference === "scratch") continue;
     if (!reference.includes("@sha256:")) fail(`${file}: external base image ${reference} must be digest-pinned`);
     if (reference.startsWith("node:") && reference !== nodeBase) fail(`${file}: unexpected Node base ${reference}`);
-    if (reference.startsWith("golang:") && reference !== goBuilder) fail(`${file}: unexpected Go builder ${reference}`);
+    if (reference.startsWith("golang:") && reference !== goBuilder && !(file === "Dockerfile" && reference === trivyBuilder)) fail(`${file}: unexpected Go builder ${reference}`);
   }
 }
 
 requirePinnedExternalImages("Dockerfile", appDockerfile);
 requirePinnedExternalImages("Dockerfile.agent", agentDockerfile);
-if (!/^ARG TRIVY_VERSION=0\.72\.0$/m.test(appDockerfile)) fail("Dockerfile: embedded Trivy must be 0.72.0");
-if (!/^ARG TRIVY_SOURCE_COMMIT=8a32853686209a428179bb3a1688802b25691564$/m.test(appDockerfile)
-    || !/^ARG TRIVY_SOURCE_SHA256=5a922c388846d11345ce8283e4373be312458f002abc667c3cd1f77c43163725$/m.test(appDockerfile)) {
-  fail("Dockerfile: embedded Trivy source must be pinned to the reviewed v0.72.0 commit and archive checksum");
+if (!/^ARG TRIVY_VERSION=0\.77\.0$/m.test(appDockerfile)) fail("Dockerfile: embedded Trivy must be 0.77.0");
+if (!/^ARG TRIVY_SOURCE_COMMIT=4443afacf0ed5869ea54462418ba06d9aaecdc0d$/m.test(appDockerfile)
+    || !/^ARG TRIVY_SOURCE_SHA256=ddcc9afd174672a7eabb56c2233f374faffdf1af8800ee4e2cf8dcc38a16501b$/m.test(appDockerfile)
+    || !/^ARG TRIVY_AMD64_SHA256=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6$/m.test(appDockerfile)
+    || !/^ARG TRIVY_ARM64_SHA256=fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595$/m.test(appDockerfile)) {
+  fail("Dockerfile: embedded Trivy release and source assets must be pinned to the reviewed v0.77.0 checksums");
 }
-if (!/^ARG TRIVY_ORAS_VERSION=v2\.6\.2$/m.test(appDockerfile)
-    || !/^ARG TRIVY_GO_GIT_VERSION=v5\.19\.2$/m.test(appDockerfile)
-    || !appDockerfile.includes('go get "oras.land/oras-go/v2@${TRIVY_ORAS_VERSION}"')
-    || !appDockerfile.includes('go get "github.com/go-git/go-git/v5@${TRIVY_GO_GIT_VERSION}"')
-    || !appDockerfile.includes("go test oras.land/oras-go/v2/content/file -run '^Test_extractTarDirectory_HardLink$'")
+if (!/^ARG TRIVY_ORAS_VERSION=v2\.7\.0$/m.test(appDockerfile)
+    || !/^ARG TRIVY_GO_GIT_VERSION=v5\.19\.3$/m.test(appDockerfile)
     || !appDockerfile.includes(goBuilder)) {
-  fail("Dockerfile: embedded Trivy must retain the reviewed ORAS, go-git, and patched Go toolchain rebuild");
+  fail("Dockerfile: embedded Trivy must retain the reviewed ORAS, go-git, and patched Go build inventory");
 }
 for (const [invariant, message] of [
   [nodeBase, "pinned multi-architecture Node base"],
-  ["apk add --no-cache 'libcrypto3=3.5.7-r0' 'libssl3=3.5.7-r0'", "exact fixed Alpine OpenSSL packages"],
+  ["apk add --no-cache 'libcrypto3=3.5.10-r0' 'libssl3=3.5.10-r0'", "exact fixed Alpine OpenSSL packages"],
+  ["'busybox=1.37.0-r24' 'busybox-binsh=1.37.0-r24' 'ssl_client=1.37.0-r24'", "exact BusyBox packages"],
+  ["'musl=1.2.5-r13' 'musl-utils=1.2.5-r13' 'zlib=1.4-r0'", "exact musl and zlib packages"],
+  ['go get "github.com/klauspost/compress@v1.20.3" "golang.org/x/net@v0.64.0" "golang.org/x/crypto@v0.60.0"', "patched compression and networking modules"],
   ["ENV GOTOOLCHAIN=local", "local-only pinned Go toolchain"],
+  ['trivy_${TRIVY_VERSION}_Linux-${trivy_asset_arch}.tar.gz', "official architecture-specific Trivy release asset"],
+  ['echo "${trivy_asset_sha256}  /tmp/trivy-release.tar.gz" | sha256sum -c -', "Trivy release checksum verification"],
   ['echo "${TRIVY_SOURCE_SHA256}  /tmp/trivy-source.tar.gz" | sha256sum -c -', "Trivy source checksum verification"],
-  ["go build -mod=readonly -buildvcs=false -trimpath", "read-only deterministic Trivy module build"],
+  [`${trivyBuilder} AS trivy-builder`, "pinned Trivy Go toolchain"],
+  ['go version -m /release/trivy | grep -F "go1.27.4"', "official Trivy build metadata verification"],
+  ['go get "golang.org/x/net@v0.64.0" "golang.org/x/crypto@v0.60.0"', "patched Trivy networking dependencies"],
+  ["-o /out/trivy ./cmd/trivy", "Trivy built from the pinned source"],
+  ['go version -m /out/trivy | grep -F "golang.org/x/net" | grep -F "v0.64.0"', "Trivy network module verification"],
+  ['-e "s#v${TRIVY_VERSION}+dirty#v${TRIVY_VERSION}#"', "normalized official Trivy build metadata"],
   ['go version -m /out/trivy | grep -F "oras.land/oras-go/v2"', "embedded ORAS version verification"],
   ['go version -m /out/trivy | grep -F "github.com/go-git/go-git/v5"', "embedded go-git version verification"],
+  ['if go version -m /out/trivy | grep -F "github.com/moby/go-archive"', "vulnerable go-archive dependency exclusion"],
+  ['"github.com/go-chi/chi/v5@v5.3.0" "golang.org/x/image@v0.45.0"', "patched rclone router and image modules"],
   ["ARG RCLONE_VERSION=1.74.4", "reviewed rclone version"],
   ["ARG RCLONE_SOURCE_COMMIT=5bc93a2a7ab0ebd0a11352bc4968eabeffb18027", "reviewed rclone source commit"],
   ["ARG RCLONE_SOURCE_SHA256=1d604c49673ddbb8829563c6768d3d69cd0a8ddc4a0beec3b42a9dae3ea34a63", "rclone source checksum"],
   ["ARG RCLONE_LICENSE_SHA256=8cd2e9e750b90a04b7d82dbbca3930c696ae0309d7c10464f90a44f45754cd04", "rclone license checksum"],
-  ["ARG GO_GRPC_VERSION=1.82.1", "reviewed patched gRPC version"],
-  ["ARG GO_TEXT_VERSION=0.39.0", "reviewed patched Go text version"],
+  ["ARG GO_GRPC_VERSION=1.85.0", "reviewed patched gRPC version"],
+  ["ARG GO_TEXT_VERSION=0.44.0", "reviewed patched Go text version"],
   ['echo "${RCLONE_SOURCE_SHA256}  /tmp/rclone-source.tar.gz" | sha256sum -c -', "rclone source verification"],
   ['echo "${RCLONE_LICENSE_SHA256}  /src/COPYING" | sha256sum -c -', "rclone license verification"],
   ['go get "google.golang.org/grpc@v${GO_GRPC_VERSION}"', "patched manager-tool gRPC dependency"],
   ['go get "golang.org/x/text@v${GO_TEXT_VERSION}"', "patched manager-tool text dependency"],
   ["go build -mod=readonly -buildvcs=false -trimpath", "read-only deterministic manager-tool builds"],
-  ["go version -m /out/trivy | grep -F \"go1.26.6\"", "Trivy Go version verification"],
-  ["go version -m /out/rclone | grep -F \"go1.26.6\"", "rclone Go version verification"],
+  ["go version -m /out/trivy | grep -F \"go1.27.5\"", "Trivy Go version verification"],
+  ["go version -m /out/rclone | grep -F \"go1.26.12\"", "rclone Go version verification"],
   ["COPY --from=trivy-builder /out/licenses/ /licenses/third-party/", "Trivy/ORAS/Go licenses"],
   ["COPY --from=rclone-builder /out/licenses/ /licenses/third-party/", "rclone license and linked-module evidence"],
   ["node -e \"Promise.all([import('@composebastion/shared'), import('semver')])\"", "runtime workspace dependency resolution check"],
   ["go-buildinfo/trivy.modules.tsv", "Trivy linked-module inventory"],
+  ['go version -m /out/trivy | grep -F "golang.org/x/mod" | grep -F "${TRIVY_X_MOD_VERSION}"', "fixed Trivy x/mod verification"],
   ["go-buildinfo/rclone.modules.tsv", "rclone linked-module inventory"],
   ["go-buildinfo/trivy.artifacts.sha256", "Trivy legal-artifact checksums"],
   ["go-buildinfo/rclone.artifacts.sha256", "rclone legal-artifact checksums"],
@@ -1086,26 +1203,39 @@ for (const [invariant, message] of [
 if (appDockerfile.includes("apk upgrade")) fail("Dockerfile: broad mutable runtime apk upgrades are forbidden; pin required security packages exactly");
 
 for (const [pattern, message] of [
-  [/^ARG DOCKER_CLI_VERSION=29\.6\.1$/m, "Docker CLI version"],
-  [/^ARG DOCKER_CLI_SOURCE_COMMIT=8900f1d330cb39e93e16d780a26bff1d7e07ba03$/m, "Docker CLI source commit"],
-  [/^ARG DOCKER_CLI_SOURCE_SHA256=41540b35a1157e76eb1a3c3e87dd196896a8e76b27c4bfcafb826dbc15b0acd9$/m, "Docker CLI source checksum"],
-  [/^ARG COMPOSE_VERSION=5\.3\.1$/m, "Docker Compose version"],
-  [/^ARG COMPOSE_SOURCE_COMMIT=f32009d4a2c687dd405398cc7975d12dccaf8dff$/m, "Docker Compose source commit"],
-  [/^ARG COMPOSE_SOURCE_SHA256=34387f32377bffac7ee0a70d78435af3b59a075b6f29409172c6d6346ca0340d$/m, "Docker Compose source checksum"],
-  [/^ARG COMPOSE_GRPC_VERSION=1\.82\.1$/m, "patched Docker Compose gRPC version"],
-  [/^ARG GO_TEXT_VERSION=0\.39\.0$/m, "patched Docker Compose text version"]
+  [/^ARG DOCKER_CLI_VERSION=29\.7\.2$/m, "Docker CLI version"],
+  [/^ARG DOCKER_CLI_SOURCE_COMMIT=a7dcaa6fdb6ed04aacbfdc76357fdae01605609e$/m, "Docker CLI source commit"],
+  [/^ARG DOCKER_CLI_SOURCE_SHA256=6e5c91d3a5a79db78cf989d07727d00e757aa0da4d135a3ce4b86061b83fb511$/m, "Docker CLI source checksum"],
+  [/^ARG COMPOSE_VERSION=5\.5\.0$/m, "Docker Compose version"],
+  [/^ARG COMPOSE_SOURCE_COMMIT=870908cc8f07f5e90acdf5d34dd1b96a4fe51d16$/m, "Docker Compose source commit"],
+  [/^ARG COMPOSE_SOURCE_SHA256=837b4f1b3c86db76c144d6e4cc558cb00e1faad5433c6a5587eb31752ec4d280$/m, "Docker Compose source checksum"],
+  [/^ARG COMPOSE_GRPC_VERSION=1\.85\.0$/m, "patched Docker Compose gRPC version"],
+  [/^ARG GO_TEXT_VERSION=0\.44\.0$/m, "patched Docker Compose text version"],
+  [/^ARG COMPOSE_X_MOD_VERSION=v0\.43\.0$/m, "patched Docker Compose x/mod version"],
+  [/^ARG COMPOSE_DOCKER_MODULE_VERSION=v28\.5\.2\+incompatible$/m, "isolated Docker names-generator source version"],
+  [/^ARG COMPOSE_DOCKER_MODULE_SUM=h1:DBX0Y0zAjZbSrm1uzOkdr1onVghKaftjlSWt4AFexzM=$/m, "isolated Docker names-generator module checksum"],
+  [/^ARG COMPOSE_DOCKER_NAMESGENERATOR_SHA256=cd2f9528ad47ae7519d78e6381e0b2313fa9b5ff541814e95e06ebb187aa9b64$/m, "isolated Docker names-generator source checksum"]
 ]) {
   if (!pattern.test(agentDockerfile)) fail(`Dockerfile.agent: missing reviewed ${message}`);
 }
 for (const [invariant, message] of [
   [nodeBase, "pinned multi-architecture Node base"],
   [goBuilder, "pinned multi-architecture Go builder"],
+  ["'busybox=1.37.0-r24' 'busybox-binsh=1.37.0-r24' 'ssl_client=1.37.0-r24'", "exact BusyBox packages"],
+  ["'musl=1.2.5-r13' 'musl-utils=1.2.5-r13' 'zlib=1.4-r0'", "exact musl and zlib packages"],
+  ['go get "github.com/klauspost/compress@v1.20.3" "golang.org/x/net@v0.64.0" "golang.org/x/crypto@v0.60.0"', "patched compression and networking modules"],
   ["ENV GOTOOLCHAIN=local", "local-only pinned Go toolchain"],
-  ["apk add --no-cache 'libcrypto3=3.5.7-r0' 'libssl3=3.5.7-r0'", "exact fixed Alpine OpenSSL packages"],
+  ["apk add --no-cache 'libcrypto3=3.5.10-r0' 'libssl3=3.5.10-r0'", "exact fixed Alpine OpenSSL packages"],
   ['echo "${DOCKER_CLI_SOURCE_SHA256}  /tmp/docker-cli.tar.gz" | sha256sum -c -', "Docker CLI source checksum verification"],
   ['echo "${COMPOSE_SOURCE_SHA256}  /tmp/compose.tar.gz" | sha256sum -c -', "Docker Compose source checksum verification"],
-  ['go mod edit -require="google.golang.org/grpc@v${COMPOSE_GRPC_VERSION}"', "patched Docker Compose gRPC dependency"],
-  ['go mod edit -require="golang.org/x/text@v${GO_TEXT_VERSION}"', "patched Docker Compose text dependency"],
+  ['"github.com/containerd/containerd/v2@v2.3.7" "github.com/go-openapi/swag/yamlutils@v0.27.1"', "patched Compose containerd and YAML modules"],
+  ['go get "google.golang.org/grpc@v${COMPOSE_GRPC_VERSION}"', "patched Docker Compose gRPC dependency"],
+  ['go get "golang.org/x/text@v${GO_TEXT_VERSION}"', "patched Docker Compose text dependency"],
+  ['go get "golang.org/x/mod@${COMPOSE_X_MOD_VERSION}"', "patched Docker Compose x/mod dependency"],
+  ['go mod edit -replace "github.com/docker/docker=/src/docker-namesgenerator"', "isolated names-generator-only Docker module replacement"],
+  ['go mod download -json "github.com/docker/docker@${COMPOSE_DOCKER_MODULE_VERSION}" | grep -F "\\\"Sum\\\": \\\"${COMPOSE_DOCKER_MODULE_SUM}\\\""', "Docker names-generator module checksum verification"],
+  ['echo "${COMPOSE_DOCKER_NAMESGENERATOR_SHA256}  ${docker_names_source}" | sha256sum -c -', "Docker names-generator source verification"],
+  ['-v module_sum="${COMPOSE_DOCKER_MODULE_SUM}"', "normalized Docker names-generator attribution checksum"],
   ["mkdir -p /go/src/github.com/docker/cli", "Docker CLI GOPATH source layout"],
   ["GO111MODULE=off CGO_ENABLED=0", "vendored GOPATH-mode Docker CLI build"],
   ["go build -buildvcs=false -trimpath", "deterministic Docker CLI build"],
@@ -1113,10 +1243,14 @@ for (const [invariant, message] of [
   ["go build -mod=readonly -buildvcs=false -trimpath", "read-only deterministic Compose build"],
   ["go list -mod=readonly -tags \"e2e\" -deps ./cmd | LC_ALL=C sort -u", "e2e-tagged Compose dependency reachability evidence"],
   ['test "$(grep \'^github.com/docker/docker/\' /out/evidence/docker-compose-go-dependencies.txt)" = "github.com/docker/docker/pkg/namesgenerator"', "Docker daemon package exclusion"],
-  ["go version -m /out/docker | grep -F \"go1.26.6\"", "Docker CLI Go version verification"],
-  ["go version -m /out/docker-compose | grep -F \"go1.26.6\"", "Compose Go version verification"],
+  ["go version -m /out/docker | grep -F \"go1.26.12\"", "Docker CLI Go version verification"],
+  ["go version -m /out/docker-compose | grep -F \"go1.26.12\"", "Compose Go version verification"],
+  ['go version -m /out/docker-compose | grep -F "golang.org/x/mod" | grep -F "${COMPOSE_X_MOD_VERSION}"', "Compose x/mod verification"],
+  ["go version -m /out/docker-compose | grep -F $'=>\\t/src/docker-namesgenerator\\t(devel)'", "Compose isolated Docker-module replacement verification"],
   ["go-buildinfo/docker-cli.modules.tsv", "Docker CLI linked-module inventory"],
   ["go-buildinfo/docker-compose.modules.tsv", "Compose linked-module inventory"],
+  ["grep -F $'dep\\tgithub.com/moby/go-archive\\tv0.3.3' /out/licenses/go-buildinfo/docker-cli.modules.tsv", "fixed Docker CLI go-archive verification"],
+  ["grep -F $'dep\\tgithub.com/moby/go-archive\\tv0.3.3' /out/licenses/go-buildinfo/docker-compose.modules.tsv", "fixed Compose go-archive verification"],
   ["go-buildinfo/agent.artifacts.sha256", "agent tool legal-artifact checksums"],
   ["COPY --from=docker-tools-builder /out/licenses/ /licenses/third-party/", "Docker/Compose/Go licenses"],
   ["node -e \"import('@composebastion/shared')\"", "agent runtime workspace dependency resolution check"],

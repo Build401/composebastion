@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useState } from "react";
 import { Plus, ShieldCheck, Trash2 } from "lucide-react";
 import type { DockerHost, ResourceSnapshot } from "@composebastion/shared";
@@ -14,9 +15,11 @@ export function VolumesPanel({
   hosts,
   volumes,
   onAction,
-  runJob
+  runJob,
+  selectedResourceId
 }: {
-  host: DockerHost;
+  selectedResourceId?: string;
+  host?: DockerHost;
   hosts: DockerHost[];
   volumes: ResourceSnapshot[];
   onAction: (type: string, payload?: Record<string, unknown>, hostId?: string) => Promise<void>;
@@ -32,9 +35,11 @@ export function VolumesPanel({
     await action.run(() => runJob(() => postJson<JobResult>("/api/backups", { hostId: volume.hostId, volumeName: volume.name })));
   }
 
+  const visibleVolumes = selectedResourceId ? volumes.filter((volume) => volume.id === selectedResourceId) : volumes;
   return (
-    <Panel title="Volumes" count={volumes.length}>
-      {canOperate && <InlineForm onSubmit={() => onAction("volume.create", { name, labels: {} }, host.id)}>
+    <Panel title="Volumes" count={visibleVolumes.length}>
+      {selectedResourceId && <Link className="buttonLink" to="/volumes">All volumes</Link>}
+      {canOperate && host && <InlineForm onSubmit={() => onAction("volume.create", { name, labels: {} }, host.id)}>
         <input placeholder="Volume name" value={name} onChange={(event) => setName(event.target.value)} required />
         <button className="primary"><Plus size={18} />Create</button>
         <button
@@ -57,7 +62,7 @@ export function VolumesPanel({
       </InlineForm>}
       {action.error && <div className="notice error" role="alert">{action.error}</div>}
       <DataTable
-        rows={volumes}
+        rows={visibleVolumes}
         columns={showHostColumn
           ? ["Host", "Name", "Driver", "Scope", ...(canOperate ? ["Actions"] : [])]
           : ["Name", "Driver", "Scope", ...(canOperate ? ["Actions"] : [])]}

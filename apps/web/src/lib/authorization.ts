@@ -10,6 +10,8 @@ export type AdminSection =
   | "users"
   | "jobs"
   | "audit"
+  | "agents"
+  | "access"
   | "about";
 
 export type Authorization = {
@@ -22,9 +24,13 @@ export type Authorization = {
 };
 
 const viewerTabs = new Set<Tab>([
+  "home",
   "overview",
   "apps",
   "services",
+  "deployments",
+  "ingress",
+  "agents",
   "containers",
   "images",
   "hosts",
@@ -65,6 +71,7 @@ const viewerAdminSections: readonly AdminSection[] = [
   "appearance",
   "alerts",
   "jobs",
+  "agents",
   "about"
 ];
 const operatorAdminSections: readonly AdminSection[] = [
@@ -80,6 +87,8 @@ const administratorAdminSections: readonly AdminSection[] = [
   "users",
   "jobs",
   "audit",
+  "agents",
+  "access",
   "about"
 ];
 
@@ -122,7 +131,7 @@ export function authorizationForRole(role: AdminUser["role"]): Authorization {
   return authorizations[role];
 }
 
-export function resolveAuthorizedTab(requested: Tab, allowedTabs: ReadonlySet<Tab>, fallback: Tab = "overview") {
+export function resolveAuthorizedTab(requested: Tab, allowedTabs: ReadonlySet<Tab>, fallback: Tab = "home") {
   return allowedTabs.has(requested) ? requested : fallback;
 }
 

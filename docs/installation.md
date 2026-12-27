@@ -7,8 +7,10 @@ server deployment.
 
 - Linux host, VM, NAS app platform, or Proxmox Docker guest for the
   ComposeBastion manager.
-- Docker Engine and Docker Compose v2.
-- OpenSSL for generating secrets.
+- Docker Engine and Docker Compose v2, with the current user able to run
+  `docker info` without an interactive password prompt.
+- `curl`, OpenSSL, and `sed` for the image installer. The optional manual
+  verification procedure also uses `sha256sum`.
 - Network access from the manager to each Docker host you plan to manage.
 - Git only when building from source.
 - Node.js 24 and npm 11.19 or newer within npm 11 when running source or
@@ -31,14 +33,15 @@ the base images all support the device.
 
 ## Current Published Release
 
-The most recent published stable release is `v1.2.0`.
+The most recent published stable release is `v1.2.1`.
 
 - App image: `ghcr.io/composebastion-admin/composebastion-app`
 - Agent image: `ghcr.io/composebastion-admin/composebastion-agent`
-- Exact release tags: `1.2.0` and `v1.2.0`
+- Exact release tags: `1.2.1` and `v1.2.1`
 - The `beta` tag remains a prerelease channel for both app and agent; the
   [archived 1.2 beta notes](beta-release.md) describe the promotion candidate.
-- Moving `main` alias, stable-only `latest`, and full-commit `sha-*` indexes
+- Moving `main`, stable-only `latest`, and full-commit `sha-*` indexes are
+  available for explicitly selected update and verification workflows.
 
 Use `main` only when you intentionally test protected-branch candidates.
 
@@ -50,40 +53,116 @@ and third-party notice files under `/licenses`.
 Use this path when you want to run ComposeBastion without cloning or building the
 full repository.
 
-Download the image Compose file and environment template:
+Install and start ComposeBastion:
 
 ```bash
-mkdir -p composebastion
-cd composebastion
-curl -fsSLO https://raw.githubusercontent.com/composebastion-admin/composebastion/main/docker-compose.image.yml
-curl -fsSLO https://raw.githubusercontent.com/composebastion-admin/composebastion/main/.env.example
-cp .env.example .env
+curl -fsSL https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh | sh
 ```
 
-Generate secrets:
+The installer creates a private `~/composebastion` directory, verifies the
+release assets against `SHA256SUMS`, generates unique `APP_SECRET` and URL-safe
+`POSTGRES_PASSWORD` values, writes a mode-`0600` environment, uses
+`~/composebastion/backups`, pulls the images, and waits up to three minutes for
+the readiness endpoint. No Node.js, npm, Git checkout, or manual environment
+editing is required.
+
+The installer records its completed stage without storing secrets in the state
+file. If a pull, startup, or readiness check fails, fix the reported problem and
+run the same command again. Matching partial installs resume without replacing
+the database password or app secret. Customized, corrupt, manual, and
+different-version installs fail closed and are never overwritten.
+
+It defaults to `SECURE_COOKIES=false` for a trusted direct-HTTP homelab install.
+When HTTPS is already configured, enable secure cookies in the same command:
 
 ```bash
-openssl rand -base64 48 # APP_SECRET
-openssl rand -hex 32    # POSTGRES_PASSWORD, URL-safe for DATABASE_URL
+curl -fsSL https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh \
+  | COMPOSEBASTION_SECURE_COOKIES=true sh
 ```
 
-Edit `.env`:
+Optional first-install settings can be placed before `sh` in the pipeline:
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `COMPOSEBASTION_INSTALL_DIR` | `~/composebastion` | Private installation and backup directory. |
+| `COMPOSEBASTION_HTTP_PORT` | `8080` | Manager port published by Docker. |
+| `COMPOSEBASTION_HTTP_BIND_ADDRESS` | `0.0.0.0` | Host IPv4 address that receives the published port. |
+| `COMPOSEBASTION_SECURE_COOKIES` | `false` | Set `true` when the browser-facing URL already uses HTTPS. |
+
+Normal installations should use the pinned command above. Release engineering
+and installer tests may override `COMPOSEBASTION_RELEASE_REF`,
+`COMPOSEBASTION_IMAGE_VERSION`, `COMPOSEBASTION_DOWNLOAD_BASE`, or
+`COMPOSEBASTION_START_TIMEOUT_SECONDS`; these are advanced test controls, not
+an upgrade path. A normal user must follow the [upgrade guide](upgrade-guide.md)
+instead of pointing the installer at another release.
+
+For example, bind a reverse-proxied install to loopback on port 9080:
 
 ```bash
-APP_SECRET=<first generated value>
-POSTGRES_PASSWORD=<second generated value>
-DATABASE_URL=
-COMPOSEBASTION_VERSION=latest
-COMPOSEBASTION_BACKUP_DIR=/srv/composebastion/backups
-# Trusted direct-HTTP evaluation only; keep true when using HTTPS.
-SECURE_COOKIES=false
+curl -fsSL https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh \
+  | COMPOSEBASTION_HTTP_BIND_ADDRESS=127.0.0.1 \
+    COMPOSEBASTION_HTTP_PORT=9080 \
+    COMPOSEBASTION_SECURE_COOKIES=true sh
 ```
 
-The literal placeholder copied from `.env.example` is intentionally rejected
-in production; replace it with the generated `APP_SECRET` before starting.
-Leave `DATABASE_URL` blank for a new Compose-managed database. A non-empty value
-is an advanced/external-database or existing-install compatibility override and
-takes precedence for `app` and `worker`.
+For a checksum-verified manual bootstrap:
+
+```bash
+mkdir composebastion-installer && cd composebastion-installer
+curl -fsSLO https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh
+curl -fsSLO https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/SHA256SUMS
+grep ' composebastion-install.sh$' SHA256SUMS | sha256sum --check
+sh composebastion-install.sh
+```
+
+### Start, Stop, Logs, And Removal
+
+Stop services without removing containers or persistent data:
+
+```bash
+cd ~/composebastion
+docker compose --env-file .env -f docker-compose.image.yml stop
+```
+
+Start or recreate the release definition:
+
+```bash
+cd ~/composebastion
+docker compose --env-file .env -f docker-compose.image.yml up -d
+```
+
+Remove application containers while preserving the PostgreSQL, Redis, and
+upgrade-state volumes:
+
+```bash
+cd ~/composebastion
+docker compose --env-file .env -f docker-compose.image.yml down --remove-orphans
+```
+
+Inspect startup and service health:
+
+```bash
+cd ~/composebastion
+docker compose --env-file .env -f docker-compose.image.yml ps
+docker compose --env-file .env -f docker-compose.image.yml logs --tail=100 app worker postgres
+curl -fsS http://127.0.0.1:8080/api/health/ready
+```
+
+### Irreversible Factory Reset
+
+The following command permanently deletes the Compose-managed PostgreSQL,
+Redis, and upgrade-state volumes. Export any required configuration and verify
+backups before running it. Never use it for an ordinary stop, update, or
+rollback:
+
+```bash
+cd ~/composebastion
+docker compose --env-file .env -f docker-compose.image.yml down -v --remove-orphans
+```
+
+The installer-managed `~/composebastion/backups` bind directory is retained by
+that command. Remove it separately only when those archives are no longer
+needed.
 
 The app and worker images run as numeric UID/GID `1000:1000`. The one-shot
 `storage-init` service runs before both services and safely brings an existing
@@ -104,14 +183,8 @@ For only the exact repository-managed legacy URL, it verifies
 `POSTGRES_PASSWORD` and rotates the old managed role credential when required
 before the app and worker start.
 
-Start the stack:
-
-```bash
-docker compose -f docker-compose.image.yml pull
-docker compose -f docker-compose.image.yml up -d
-```
-
-Open `http://<manager-ip>:8080`, create the first owner account, then add a
+Open `http://<Docker-host-IP>:8080` from another machine, or
+`http://localhost:8080` on the Docker host, create the first owner account, then add a
 Docker host. The `SECURE_COOKIES=false` setting is only for this trusted
 direct-HTTP evaluation path; do not expose it to an untrusted network, and set
 it back to `true` when HTTPS is configured. For production change control,
@@ -121,6 +194,12 @@ resolve one reviewed release record to its full commit and pin
 For a deployment that also runs the agent, pin both images to that same
 revision. App and agent moving aliases live in separate GHCR repositories and
 cannot change atomically.
+
+Firewall the manager's published TCP port (default `8080`) to trusted browser
+clients or to the reverse proxy only. The manager also needs outbound HTTPS for
+release, registry, and public source checks, plus SSH TCP `22` or the chosen
+agent TCP port toward each managed host. An agent port must accept traffic only
+from the manager; do not expose it to the public Internet.
 
 ## Source Build Install
 
@@ -300,7 +379,7 @@ names and run the target release's wrapper:
 ```bash
 cd ~/composebastion
 chmod 755 upgrade-image.target.sh
-./upgrade-image.target.sh --version 1.2.0 \
+./upgrade-image.target.sh --version 1.2.1 \
   --compose docker-compose.image.yml docker-compose.image.target.yml
 ```
 

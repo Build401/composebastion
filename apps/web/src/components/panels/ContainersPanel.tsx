@@ -16,7 +16,8 @@ import {
   Copy
 } from "lucide-react";
 import type { DockerHost, ResourceSnapshot } from "@composebastion/shared";
-import { publishedWebLinks } from "@composebastion/shared";
+import { captureFocusReturn, scheduleFocusRestoration, type FocusReturnContext } from "../../lib/focusRestoration.js";
+import { containerConnection } from "@composebastion/shared";
 import { postJson } from "../../api.js";
 import { useConfirm } from "../ConfirmProvider.js";
 import { useToast } from "../ToastProvider.js";
@@ -54,12 +55,25 @@ export function ContainersPanel({
   onAction,
   refresh,
   runJob,
+  hasActionHost = true,
   listQuery,
   listQueryKey = 0,
   transitioningContainerIds = new Set(),
   optimisticContainerStates = {},
-  onSetOptimisticStates
+  onSetOptimisticStates,
+  selectedContainerId,
+  selectedResourceId,
+  initialDetailSection = "overview",
+  apps = [],
+  onAppOpened,
+  onCloseDetails
 }: {
+  apps?: import("@composebastion/shared").DockerApp[];
+  onCloseDetails?: () => void;
+  onAppOpened?: (app: import("@composebastion/shared").DockerApp) => void;
+  selectedContainerId?: string;
+  selectedResourceId?: string;
+  initialDetailSection?: "overview" | "logs" | "exec";
   host: DockerHost;
   hosts: DockerHost[];
   containers: ResourceSnapshot[];
@@ -69,6 +83,7 @@ export function ContainersPanel({
   onAction: (type: string, payload?: Record<string, unknown>, hostId?: string) => Promise<void>;
   refresh: () => Promise<void>;
   runJob: <T extends Jobish>(request: () => Promise<T>) => Promise<T>;
+  hasActionHost?: boolean;
   listQuery?: string;
   listQueryKey?: number;
   transitioningContainerIds?: Set<string>;
@@ -95,15 +110,21 @@ export function ContainersPanel({
     setLastContainerUpdate(null);
   }, [host.id]);
 
+  const [showMetrics, setShowMetrics] = useState(false);
   const [stateFilter, setStateFilter] = useState<ContainerStateFilter>("all");
   const [sortKey, setSortKey] = useState<ContainerSortKey>("name");
   const [sortDesc, setSortDesc] = useState(false);
+  const detailFocusReturn = useRef<FocusReturnContext | null>(null);
   const [selected, setSelected] = useState<ResourceSnapshot | null>(null);
   const [updateTarget, setUpdateTarget] = useState<ResourceSnapshot | null>(null);
   const [auditTarget, setAuditTarget] = useState<ResourceSnapshot | null>(null);
   const [metricHistory, setMetricHistory] = useState<ContainerMetricHistory>({});
   const lastUsageSamples = useRef<Record<string, Record<string, unknown>>>({});
   const action = useAsyncAction();
+  useEffect(() => {
+    const target = containers.find((container) => selectedContainerId ? container.externalId === selectedContainerId : selectedResourceId ? container.id === selectedResourceId : false);
+    if (target) setSelected(target);
+  }, [selectedContainerId, selectedResourceId, containers]);
   const networkOptions = networks.filter((network) => network.hostId === host.id);
   const showHostColumn = new Set(containers.map((container) => container.hostId)).size > 1;
   const visibleContainers = useMemo(
@@ -130,6 +151,21 @@ export function ContainersPanel({
       return next;
     });
   }, [containers, usage]);
+
+  function openDetails(container: ResourceSnapshot, trigger: HTMLElement) {
+    detailFocusReturn.current = captureFocusReturn(trigger);
+    setSelected(container);
+  }
+  function closeDetails() {
+    const context = detailFocusReturn.current ?? captureFocusReturn(null);
+    setSelected(null);
+    onCloseDetails?.();
+    scheduleFocusRestoration(context, { afterRender: true });
+  }
+  function recordOpen(container: ResourceSnapshot) {
+    const app = apps.find((app) => app.hostId === container.hostId && app.containerIds.includes(container.externalId));
+    if (app) onAppOpened?.(app);
+  }
 
   function usageFor(container: ResourceSnapshot) {
     return findUsageRow(container, usage[container.hostId] ?? []) ?? {};
@@ -270,12 +306,6 @@ export function ContainersPanel({
     return text.length <= maxLength ? text : `${text.slice(0, maxLength - 1)}…`;
   };
 
-  const compactPorts = (rawPorts: unknown, links: Array<{ port: string }>) => {
-    const primaryLink = links[0];
-    if (!primaryLink) return compactMetric(rawPorts, 26);
-    return links.length === 1 ? primaryLink.port : `${primaryLink.port} (+${links.length - 1})`;
-  };
-
   return (
     <Panel title="Containers" count={visibleContainers.length}>
       <div className="containerFilterToolbar">
@@ -303,12 +333,14 @@ export function ContainersPanel({
           <input type="checkbox" checked={sortDesc} onChange={(event) => setSortDesc(event.target.checked)} />
           Descending
         </label>
-        {canOperate && <button type="button" className="primary" onClick={() => setShowRunForm((value) => !value)}>
+        {canOperate && hasActionHost && <button type="button" className="primary" onClick={() => setShowRunForm((value) => !value)}>
           <Plus size={16} />
           Run container
         </button>}
       </div>
-      {canOperate && showRunForm && (
+      <details className="containerMobileOptions"><summary>Filters and actions</summary><label className="checkLine"><input type="checkbox" aria-label="Show mobile usage metrics" checked={showMetrics} onChange={(event) => setShowMetrics(event.target.checked)} />Show usage metrics</label>{canOperate && <label className="checkLine"><input type="checkbox" aria-label="Select all mobile containers" checked={visibleContainers.length > 0 && visibleContainers.every((container) => selectedIds.has(container.id))} onChange={handleSelectAllToggle} />Select all</label>}<select aria-label="Mobile state filter" value={stateFilter} onChange={(event) => setStateFilter(event.target.value as ContainerStateFilter)}><option value="all">All states</option><option value="running">Running</option><option value="stopped">Stopped</option></select><select aria-label="Mobile sort" value={sortKey} onChange={(event) => setSortKey(event.target.value as ContainerSortKey)}><option value="name">Name</option><option value="state">State</option><option value="image">Image</option></select>{canOperate && hasActionHost && <button onClick={() => setShowRunForm((value) => !value)}>Run container on {host.name}</button>}</details>
+      <label className="containerMetricsOption checkLine"><input type="checkbox" checked={showMetrics} onChange={(event) => setShowMetrics(event.target.checked)} />Show usage metrics</label>
+      {canOperate && hasActionHost && showRunForm && (
         <ContainerRunForm
           host={host}
           networks={networkOptions}
@@ -322,12 +354,12 @@ export function ContainersPanel({
           Container update successful for <strong>{lastContainerUpdate.containerName}</strong>. Now using <code>{lastContainerUpdate.targetImage}</code> as of {formatDate(lastContainerUpdate.completedAt)}.
         </div>
       )}
-      <VirtualDataTable
+      <div className="desktopContainers"><VirtualDataTable
         rows={visibleContainers}
         maxRows={300}
         columns={showHostColumn
-          ? ["Host", "Name", "Image", "State", "CPU", "Memory", "Disk", "Web", "Ports", "Console", ...(canOperate ? ["Actions"] : [])]
-          : ["Name", "Image", "State", "CPU", "Memory", "Disk", "Web", "Ports", "Console", ...(canOperate ? ["Actions"] : [])]}
+          ? ["Host", "Name", "Image", "State", ...(showMetrics ? ["CPU", "Memory", "Disk"] : []), "Address", "Details", ...(canOperate ? ["Actions"] : [])]
+          : ["Name", "Image", "State", ...(showMetrics ? ["CPU", "Memory", "Disk"] : []), "Address", "Details", ...(canOperate ? ["Actions"] : [])]}
         compact={true}
         tableClassName="containerTable"
         selectable={canOperate}
@@ -338,16 +370,16 @@ export function ContainersPanel({
           const data = container.data as any;
           const stats = usageFor(container);
           const rowHost = hosts.find((item) => item.id === container.hostId) ?? host;
-          const links = publishedWebLinks(rowHost.hostname, String(data.Ports ?? ""));
-          const primaryLink = links[0];
-          const portsSummary = compactPorts(data.Ports, links);
+          const connection = containerConnection(rowHost, container, apps.find((app) => app.hostId === container.hostId && app.containerIds.includes(container.externalId)));
+          const links = connection.endpoints.filter((endpoint) => endpoint.url && endpoint.category !== "loopback" && endpoint.category !== "internal").map((endpoint) => ({ port: String(endpoint.hostPort ?? endpoint.serviceName), url: endpoint.url! }));
+          const primaryLink = connection.primary?.url ? { port: String(connection.primary.hostPort ?? connection.primary.serviceName), url: connection.primary.url } : links[0];
           const history = metricHistory[containerMetricKey(container)] ?? { cpu: [], memory: [] };
           const optimisticRecord = optimisticContainerStates[container.externalId];
           const isTransitioning = transitioningContainerIds.has(container.externalId) || !!optimisticRecord;
           const displayState = optimisticRecord ? optimisticRecord.state : String(data.State ?? "");
           const cells: React.ReactNode[] = [
             <div key="name" className="copyContainer">
-              <span>{data.Names ?? container.name}</span>
+              <button className="linkButton" onClick={(event) => openDetails(container, event.currentTarget)}>{data.Names ?? container.name}</button>
               <button className="copyButton" title="Copy container ID" onClick={() => void handleCopy(container.externalId)}><Copy size={12} /></button>
             </div>,
             <div key="image" className="copyContainer">
@@ -360,24 +392,24 @@ export function ContainersPanel({
                 <RefreshCw className="spin" size={14} style={{ color: "var(--warning)" }} />
               )}
             </div>,
-            <UsageSparkCell key="cpu" compact label={String(stats.CPUPerc ?? "0.00%")} values={history.cpu} tone={parsePercent(stats.CPUPerc) > 80 ? "danger" : parsePercent(stats.CPUPerc) > 60 ? "warning" : "ok"} />,
-            <UsageSparkCell key="memory" compact label={`${String(stats.MemPerc ?? "0.00%")} ${stats.MemUsage ? `(${stats.MemUsage})` : ""}`} values={history.memory} tone={parsePercent(stats.MemPerc) > 85 ? "danger" : parsePercent(stats.MemPerc) > 70 ? "warning" : "ok"} />,
+            ...(showMetrics ? [
+            <UsageSparkCell key="cpu" compact label={String(stats.CPUPerc ?? "Unavailable")} values={history.cpu} tone={parsePercent(stats.CPUPerc) > 80 ? "danger" : parsePercent(stats.CPUPerc) > 60 ? "warning" : "ok"} />,
+            <UsageSparkCell key="memory" compact label={`${String(stats.MemPerc ?? "Unavailable")} ${stats.MemUsage ? `(${stats.MemUsage})` : ""}`} values={history.memory} tone={parsePercent(stats.MemPerc) > 85 ? "danger" : parsePercent(stats.MemPerc) > 70 ? "warning" : "ok"} />,
             <span key="disk" className="containerMetricText" title={String(data.Size ?? stats.BlockIO ?? "")}>
               {compactMetric(data.Size ?? stats.BlockIO)}
             </span>,
+            ] : []),
             primaryLink ? (
               <ButtonRow key="web" className="containerWebLinks">
-                <a className="buttonLink webLink" href={primaryLink.url} target="_blank" rel="noreferrer" title={`Open ${primaryLink.url}`}>
+                <a className="buttonLink webLink" href={primaryLink.url} target="_blank" rel="noreferrer" title={`Open ${primaryLink.url}`} onClick={() => recordOpen(container)}>
                   <ExternalLink size={14} />
-                  {primaryLink.port}
+                  {primaryLink.url}
                 </a>
-                {links.length > 1 && <span className="containerPortsExtra">+{links.length - 1}</span>}
+                <button title="Copy URL" aria-label={`Copy URL for ${container.name}`} onClick={() => void handleCopy(primaryLink.url)}><Copy size={14} /></button>
+              {links.length > 1 && <span className="containerPortsExtra">+{links.length - 1}</span>}
               </ButtonRow>
             ) : "",
-            <span key="ports" className="containerPortsCell" title={String(data.Ports ?? "")}>
-              {portsSummary}
-            </span>,
-            <button key="console" className="containerIconButton" title={canOperate ? "Open logs, stats, inspect, and exec" : "Open logs, stats, and inspect"} onClick={() => setSelected(container)}><Terminal size={16} /></button>,
+            <button key="console" className="containerIconButton" aria-label={`Details for ${container.name}`} title={canOperate ? "Open logs, stats, inspect, and exec" : "Open logs, stats, and inspect"} onClick={(event) => openDetails(container, event.currentTarget)}><Terminal size={16} /></button>,
             ...(canOperate ? [<ButtonRow key="actions" className="containerActionRow">
               <button title="Start" disabled={isTransitioning} onClick={() => void onAction("container.start", { containerId: container.externalId }, container.hostId).catch(() => undefined)}><Play size={16} /></button>
               <button title="Stop" disabled={isTransitioning} onClick={() => void onAction("container.stop", { containerId: container.externalId }, container.hostId).catch(() => undefined)}><Square size={16} /></button>
@@ -411,6 +443,12 @@ export function ContainersPanel({
           return showHostColumn ? [rowHost.name, ...cells] : cells;
         }}
       />
+      </div>
+      <div className="mobileContainers">{visibleContainers.map((container) => {
+        const rowHost = hosts.find((item) => item.id === container.hostId) ?? host;
+        const connection = containerConnection(rowHost, container, apps.find((app) => app.hostId === container.hostId && app.containerIds.includes(container.externalId)));
+        return <article className="mobileContainer" key={container.id}>{canOperate && <label className="checkLine"><input type="checkbox" aria-label={`Select ${container.name}`} checked={selectedIds.has(container.id)} onChange={() => handleSelectToggle(container.id)} />Select</label>}<button className="linkButton" onClick={(event) => openDetails(container, event.currentTarget)}>{container.name}</button><small>{rowHost.name} · {String(container.data.State ?? "unknown")}</small><code>{connection.primary?.url ?? "No browser endpoint configured"}</code>{showMetrics && <small>CPU {String(usageFor(container).CPUPerc ?? "Unavailable")} · Memory {String(usageFor(container).MemPerc ?? "Unavailable")}</small>}<ButtonRow>{connection.primary?.url && <a className="buttonLink primary" href={connection.primary.url} onClick={() => recordOpen(container)} target="_blank" rel="noreferrer">Open</a>}<button title="Open logs, stats, inspect, and exec" onClick={(event) => openDetails(container, event.currentTarget)}>Details</button></ButtonRow>{canOperate && <ButtonRow>{(["start", "stop", "restart"] as const).map((operation) => <button key={operation} title={operation[0]!.toUpperCase() + operation.slice(1)} disabled={transitioningContainerIds?.has(container.externalId)} onClick={() => void onAction(`container.${operation}`, { containerId: container.externalId }, container.hostId).catch(() => undefined)}>{operation[0]!.toUpperCase() + operation.slice(1)}</button>)}</ButtonRow>}</article>;
+      })}</div>
       {canOperate && selectedIds.size > 0 && (
         <div className="bulkActionBar">
           <span>{selectedIds.size} container(s) selected</span>
@@ -443,9 +481,10 @@ export function ContainersPanel({
       {selected && (
         <ContainerDetailDrawer
           host={hosts.find((item) => item.id === selected.hostId) ?? host}
+          initialSection={initialDetailSection}
           container={selected}
           usageRows={usage[selected.hostId] ?? []}
-          onClose={() => setSelected(null)}
+          onClose={closeDetails}
           onAction={onAction}
         />
       )}

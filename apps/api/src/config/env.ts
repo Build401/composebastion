@@ -34,6 +34,15 @@ function optionalString(value: unknown) {
   return typeof value === "string" ? value : "";
 }
 
+const composeOrigin = z.string().transform((value, ctx) => {
+  const url = URL.parse(value);
+  if (!url || !/^https?:\/\/[^/?#@\\\s*]+\/?$/i.test(value)) {
+    ctx.addIssue({ code: "custom", message: "Expected an exact HTTP(S) origin without credentials or a path" });
+    return z.NEVER;
+  }
+  return url.origin;
+});
+
 export const envSchema = z.object({
   NODE_ENV: z.string().default("development"),
   API_HOST: z.string().default("0.0.0.0"),
@@ -47,6 +56,9 @@ export const envSchema = z.object({
   BACKUP_HOST_PATH_ALLOWED_ROOTS: z.preprocess(optionalString, z.string()).default(""),
   WEB_DIST_DIR: z.string().optional(),
   CORS_ORIGINS: z.preprocess(parseOriginList, z.array(z.string().url())).default([]),
+  COMPOSE_PRIVATE_ORIGINS: z.string().default("")
+    .transform((value) => value.split(",").map((item) => item.trim()).filter(Boolean))
+    .pipe(z.array(composeOrigin)),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
   SMTP_USER: z.string().optional(),
@@ -54,6 +66,16 @@ export const envSchema = z.object({
   SMTP_FROM: z.string().email().default("composebastion@example.com"),
   HOST_CHECK_INTERVAL_MS: z.coerce.number().int().min(10_000).default(60_000),
   INVENTORY_SYNC_INTERVAL_MS: z.coerce.number().int().min(60_000).default(300_000),
+  WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(4),
+  FLEET_REFRESH_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(4),
+  FLEET_HOST_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(8_000),
+  FLEET_STALE_AFTER_MS: z.coerce.number().int().min(30_000).max(86_400_000).default(120_000),
+  METRICS_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  JOB_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  WEBHOOK_DELIVERY_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  FLEET_HISTORY_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(7),
+  DEPLOYMENT_RUN_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(180),
+  AUDIT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(365),
   SECURE_COOKIES: z
     .string()
     .default("false")
@@ -66,13 +88,17 @@ export const envSchema = z.object({
     .string()
     .default("false")
     .transform((value) => value === "true"),
+  ALLOW_PRIVATE_OIDC_URLS: z
+    .string()
+    .default("false")
+    .transform((value) => value === "true"),
   BLOCK_PRIVATE_S3_ENDPOINTS: z
     .string()
     .default("false")
     .transform((value) => value === "true"),
   // Controls how request.ip / X-Forwarded-For is interpreted. Leave "false" when the
-  // API is directly exposed; set to "true", a hop count, or a comma-separated list of
-  // trusted proxy IPs/subnets when running behind nginx/traefik/etc.
+  // API is directly exposed. Prefer a list of trusted proxy IPs/subnets behind a proxy.
+  // Preserve legacy numeric input so the server can warn and disable proxy trust.
   TRUST_PROXY: z
     .string()
     .default("false")

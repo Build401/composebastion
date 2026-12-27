@@ -135,6 +135,7 @@ type DataTableProps<T extends { id: string }> = {
   onSelectAllToggle?: () => void;
   compact?: boolean;
   tableClassName?: string;
+  tableLabel?: string;
 };
 
 export function DataTable<T extends { id: string }>({
@@ -146,7 +147,8 @@ export function DataTable<T extends { id: string }>({
   onSelectToggle,
   onSelectAllToggle,
   compact = false,
-  tableClassName
+  tableClassName,
+  tableLabel
 }: DataTableProps<T>) {
   if (rows.length === 0) {
     return <EmptyState headline="Nothing here yet" hint="ComposeBastion refreshes inventory automatically when hosts are reachable." />;
@@ -156,7 +158,7 @@ export function DataTable<T extends { id: string }>({
   const tableClass = [compact ? "compactTable" : "", tableClassName].filter(Boolean).join(" ");
   const allSelected = rows.length > 0 && rows.every((row) => selectedIds?.has(row.id));
   return (
-    <div className={tableWrapClassName}>
+    <div className={tableWrapClassName} tabIndex={0} role="region" aria-label={tableLabel ? `Scrollable table · ${tableLabel}` : "Scrollable data table"}>
       <table className={tableClass || undefined}>
         <thead>
           <tr>
@@ -191,7 +193,7 @@ export function DataTable<T extends { id: string }>({
               {render(row).map((cell, index) => {
                 const column = columns[index] ?? "";
                 const className = [tableColumnClass(column), column.toLowerCase() === "error" ? "errorCell" : ""].filter(Boolean).join(" ") || undefined;
-                return <td key={`${row.id}-${index}`} className={className}>{cell}</td>;
+                return <td key={`${row.id}-${index}`} data-column={column || "Actions"} className={className}><span aria-hidden="true" className="compactColumnLabel" data-label={column || "Actions"} />{cell}</td>;
               })}
             </tr>
           ))}

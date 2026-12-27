@@ -47,6 +47,7 @@ Run the same gates CI expects before release:
 - `npm run openapi:check`
 - `npm run check:release-version`
 - `npm run check:public-hygiene`
+- `npm run check:docs-assets`
 - `npm run check:gitleaks`
 - `npm run check:go-attribution`
 - `npm run test:go-attribution-policy`
@@ -57,7 +58,9 @@ Run the same gates CI expects before release:
 - `npm run test:upgrade-preparation`
 - `npm run test:source-upgrade`
 - `npm run test:image-upgrade`
-- `shellcheck scripts/upgrade-image.sh`
+- `npm run test:image-install`
+- `npm run test:agent-install`
+- `shellcheck install.sh install-agent.sh scripts/upgrade-image.sh scripts/docs-screenshots.sh`
 - `npm run notices:check`
 - `npm run check:actions-pinned`
 - `npm run check:release-workflows`
@@ -68,6 +71,7 @@ Run the same gates CI expects before release:
 - `npm run acceptance:assert-report` after the live acceptance run
 - `npm test`
 - `npm run smoke:web:qualification`
+- `npm run screenshots:docs:check`
 - `npm audit --audit-level=high`
 - the serial PostgreSQL integration/concurrency suite, ephemeral SSH integration,
   and full live-stack acceptance
@@ -93,6 +97,10 @@ whose stated scope is homelab publication.
 
 - Keep the root `package.json`, workspace package versions, and
   `package-lock.json` aligned.
+- Keep both installer defaults, both image Compose fallbacks, `.env.example`,
+  immutable release URLs, OpenAPI metadata, and current-release documentation
+  aligned with the same version. `npm run check:release-version` enforces these
+  live release markers while allowing explicitly historical upgrade fixtures.
 - Update generated OpenAPI docs when API contracts change.
 - Include tests for changed behavior and update release notes or `CHANGELOG.md`
   for user-visible changes.
@@ -116,8 +124,9 @@ whose stated scope is homelab publication.
   version defaults change.
 - Build both runtime images with the exact candidate version before release.
 - Scan both images for high/critical vulnerabilities.
-- Publish container images for every public release and every merge to `main`
-  through `.github/workflows/publish-images.yml`.
+- Publish container images for public releases and stable versions on `main`
+  through `.github/workflows/publish-images.yml`. Prereleases on `main` run
+  all image builds and checks. They never publish registry images or move aliases.
 - Every push to `beta` publishes both scanned multi-architecture images to the
   moving `beta` alias, an exact prerelease version alias such as
   `X.Y.Z-beta.N`, and immutable full-commit tags. The prerelease alias is
@@ -144,7 +153,7 @@ whose stated scope is homelab publication.
   labels; proves the exact candidate legal documents, linked-Go attribution
   manifest, and component third-party artifacts inside each image; extracts
   each verified archive to a fresh OCI layout; and scans that exact content
-  with the immutable Trivy 0.72.0 image.
+  with the immutable Trivy 0.74.0 image.
   Its ignored JSON, Markdown, OCI, and scan reports are written below
   `test-results/release-images/`.
 - Multi-arch image publishing targets `linux/amd64` and `linux/arm64` so NAS
@@ -241,6 +250,7 @@ npm run check:postgres-upgrade
 npm run openapi:check
 npm run check:release-version
 npm run check:public-hygiene
+npm run check:docs-assets
 npm run check:gitleaks
 npm run check:go-attribution
 npm run test:go-attribution-policy
@@ -250,6 +260,8 @@ npm run test:release-alias-policy
 npm run test:acceptance-policy
 npm run test:upgrade-preparation
 npm run test:source-upgrade
+npm run test:image-install
+npm run test:agent-install
 npm run notices:check
 npm run check:actions-pinned
 npm run check:release-workflows
@@ -266,6 +278,7 @@ COMPOSEBASTION_INTEGRATION=1 \
 npm run test --workspace @composebastion/api -- --no-file-parallelism
 npx playwright install chromium firefox webkit
 npm run smoke:web:qualification
+npm run screenshots:docs:check
 npm run coverage
 npm audit --audit-level=high
 npm run acceptance:local
@@ -305,6 +318,16 @@ Redis, and SSH fixtures and exercises the live API and worker. It invokes
 Chromium, Firefox, and WebKit at desktop and mobile widths. The mocked
 `npm run smoke:web` suite remains a fast developer check, but it is not a
 release-qualification gate.
+
+Prerelease PRs and prerelease pushes to `main` run the complete acceptance
+suite with `npm run acceptance:local -- --source-upgrades`. The fixture
+builds use the application and lockfile from the pinned commits behind
+`v1.0.6`, `v1.1.2` and `v1.1.6`. CI checks the Git trees, build contexts,
+local registry digests and running app and worker revisions. Both upgrade
+paths must pass rollback and re-upgrade. Run
+`npm run acceptance:assert-report -- --source-upgrades` to validate this
+report. It cannot qualify a stable release. The default acceptance commands
+still require the original three published images by immutable GHCR digest.
 
 The qualifying acceptance run must also start and finish on the same clean
 candidate commit. Its report records the full HEAD/tree identity and commit
@@ -352,6 +375,15 @@ minor, `main`, or `latest` to move.
 
 - Check GitHub Actions for CI, CodeQL, dependency review, container scans, and
   any image publishing jobs.
+- On a stable tag, wait for `publish-release` to create or resume the draft,
+  upload and re-download the six checksummed assets, smoke-test the exact
+  manager and agent bundles with retry/persistence checks, verify the draft
+  again, and only then publish it. A failed run must leave the draft
+  unpublished. Do not announce the version or manually edit the immutable
+  release before that job completes.
+- Verify unauthenticated downloads of `composebastion-install.sh`,
+  `composebastion-agent-install.sh`, both image Compose definitions,
+  `composebastion.env.example`, and `SHA256SUMS`, then run the checksum file.
 - Confirm scanner alerts on the protected branch after scans refresh; alerts can
   lag until the target branch is rescanned.
 - For every `v${VERSION}` release, verify CI, CodeQL, Container Scan, Publish Images,

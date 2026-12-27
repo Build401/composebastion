@@ -8,6 +8,13 @@ describe("validateAgentFilePath", () => {
     );
   });
 
+  it.each(["", ".", "demo/../file", "one//file", "demo/./file", "demo\\file", "demo\0file"])(
+    "rejects ambiguous stack path %j",
+    (component) => {
+      expect(() => validateAgentFilePath("/tmp/composebastion/" + component)).toThrow(/limited/);
+    }
+  );
+
   it("rejects paths outside the agent stack root", () => {
     expect(() => validateAgentFilePath("/etc/passwd")).toThrow(/limited to \/tmp\/composebastion/);
   });

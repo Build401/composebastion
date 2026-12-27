@@ -8,6 +8,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { acceptanceScenarioManifest } from "./scenario-manifest.mjs";
 import { cleanupEmptyFields, cleanupTrueFields } from "./qualification-policy.mjs";
+import { sourceUpgradeReason, upgradeSources, verifyUpgradeFixture } from "./source-upgrades.mjs";
 import { acceptanceUpgradeBaselines, acceptanceUpgradeBridge } from "./upgrade-baselines.mjs";
 
 const escapedBridgeVersion = acceptanceUpgradeBridge.version.replaceAll(".", "\\.");
@@ -161,7 +162,7 @@ function browserEvidence(report) {
   };
 }
 
-async function assertReport(report, evidenceState = "valid") {
+async function assertReport(report, evidenceState = "valid", args = []) {
   const tempDirectory = await mkdtemp(path.join(os.tmpdir(), "composebastion-assert-report-"));
   const reportPath = path.join(tempDirectory, "report.json");
   const evidence = browserEvidence(report);
@@ -187,7 +188,7 @@ async function assertReport(report, evidenceState = "valid") {
       }
     }
     await writeFile(reportPath, `${JSON.stringify(report)}\n`);
-    return spawnSync(process.execPath, [assertionScript, reportPath], {
+    return spawnSync(process.execPath, [assertionScript, reportPath, ...args], {
       cwd: root,
       encoding: "utf8"
     });
@@ -315,4 +316,70 @@ test("release assertion rejects stale-environment canonicalization inferred from
   const result = await assertReport(report);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /does not prove its raw-environment and credential preparation results separately/);
+});
+
+function passingSourceReport() {
+  const report = passingReport();
+  report.environment.sourceUpgrades = true;
+  report.status = "passed_nonqualifying";
+  report.releaseQualification.automatedAcceptanceQualifying = false;
+  report.releaseQualification.nonqualifyingReasons = [sourceUpgradeReason];
+  const repository = `127.0.0.1:${report.environment.portBase + 50}/composebastion-app`;
+  for (const baseline of acceptanceUpgradeBaselines) {
+    const { detail } = report.scenarios.find((item) => item.id === baseline.scenarioId);
+    for (const [key, prefix, version] of [["publicImage", "public", baseline.version], ["bridge", "bridge", acceptanceUpgradeBridge.version]]) {
+      const source = { strategy: "git-tree-objects", ...upgradeSources[version] };
+      const id = `sha256:${createHash("sha256").update(version).digest("hex")}`;
+      detail[key] = {
+        source, id, version, releaseTag: `v${version}`, reference: `${repository}:${version}`,
+        imageSource: "https://github.com/composebastion-admin/composebastion",
+        repoDigest: `${repository}@${id}`
+      };
+      for (const role of ["App", "Worker"]) detail.imageBindings[prefix + role] = { id, revision: source.commitSha };
+    }
+  }
+  return report;
+}
+
+test("the bridge fixture must carry the image source checked by its updater before handoff", async () => {
+  const { bridge } = passingSourceReport().scenarios.find((item) => item.id === "legacy-upgrade").detail;
+  const { imageSource, ...image } = bridge;
+  const labels = {
+    "org.opencontainers.image.title": "ComposeBastion",
+    "org.opencontainers.image.version": image.version,
+    "org.opencontainers.image.revision": image.source.commitSha
+  };
+  const inspect = async () => ({
+    stdout: JSON.stringify({ Id: image.id, RepoDigests: [image.repoDigest], Config: { Labels: labels } })
+  });
+  await assert.rejects(verifyUpgradeFixture(image, inspect), /does not match/);
+  labels["org.opencontainers.image.source"] = imageSource;
+  await verifyUpgradeFixture(image, inspect);
+  assert.equal(image.imageSource, imageSource);
+});
+
+test("source upgrades require an explicit prerelease assertion and never qualify a stable release", async () => {
+  const report = passingSourceReport();
+  const source = await assertReport(report, "valid", ["--source-upgrades"]);
+  assert.equal(source.status, 0, source.stderr);
+  assert.notEqual((await assertReport(report)).status, 0);
+  report.candidateVersion = "1.2.0";
+  for (const item of report.scenarios) if (item.detail.to) item.detail.to = report.candidateVersion;
+  const stable = await assertReport(report, "valid", ["--source-upgrades"]);
+  assert.match(stable.stderr, /Expected a complete prerelease/);
+});
+
+test("source upgrades reject changes to historical trees, running workers and registry identities", async () => {
+  for (const alter of [
+    (detail) => { detail.publicImage.source.treeSha = "f".repeat(40); },
+    (detail) => { detail.bridge.source.contextDigest = "sha256:" + "a".repeat(64); },
+    (detail) => { delete detail.bridge.imageSource; },
+    (detail) => { detail.imageBindings.bridgeWorker.id = detail.publicImage.id; },
+    (detail) => { detail.publicImage.repoDigest = acceptanceUpgradeBridge.pinnedImage; }
+  ]) {
+    const report = passingSourceReport();
+    alter(report.scenarios.find((item) => item.id === "legacy-upgrade").detail);
+    const result = await assertReport(report, "valid", ["--source-upgrades"]);
+    assert.match(result.stderr, /does not prove the pinned historical source/);
+  }
 });

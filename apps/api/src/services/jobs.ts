@@ -1,7 +1,7 @@
 import { v4 as uuid } from "uuid";
 import path from "node:path";
 import type { PoolClient } from "pg";
-import type { DockerActionRequest, JobProgressStep, OperationJob } from "@composebastion/shared";
+import type { AuthPrincipal, DockerActionRequest, JobProgressStep, OperationJob } from "@composebastion/shared";
 import {
   canonicalizeDockerRegistryAuthority,
   dockerActionSchema,
@@ -13,6 +13,7 @@ import {
   sanitizeUrlDiagnosticText
 } from "@composebastion/shared";
 import { query, withTransaction } from "../db/pool.js";
+import { hostScopeSql } from "./authorization.js";
 import { createRedis } from "./redis.js";
 import { mapJob, sanitizeOperationJobForRead } from "./mappers.js";
 import {
@@ -76,7 +77,9 @@ export const MANUAL_RETRY_JOB_TYPES = new Set([
 const NON_IDEMPOTENT_WORKER_LOSS_RETRY_TYPES = new Set([
   "host.configureRegistryTrust",
   "deploy.analyze",
-  "deploy.execute"
+  "deploy.execute",
+  "deployment.run",
+  "deployment.githubCompatibility"
 ]);
 
 export type JobLease = {
@@ -191,7 +194,8 @@ const CROSS_TARGET_JOB_TYPES = [
   "compose.stop",
   "compose.remove",
   "deploy.analyze",
-  "deploy.execute"
+  "deploy.execute",
+  "deployment.run"
 ] as const;
 
 function normalizedRegistry(value: unknown) {
@@ -256,7 +260,33 @@ export async function resolveDockerMutationScopeForJob(
       }
     });
   }
-  if (type === "deploy.analyze" && hostId) {
+  if (type === "deployment.run") {
+    const stackId = String(payload.stackId ?? "");
+    if (!stackId || !hostId) return null;
+    const selected = await client.query<{
+      id: string;
+      host_id: string;
+      project_name: string;
+      source_working_dir: string | null;
+    }>(
+      `SELECT id, host_id, project_name, source_working_dir
+       FROM compose_stacks
+       WHERE id = $1 AND host_id = $2`,
+      [stackId, hostId]
+    );
+    const stack = selected.rows[0];
+    if (!stack) return null;
+    return dockerMutationScope({
+      type: "compose.deployPath",
+      host_id: stack.host_id,
+      payload: {
+        workingDir: stack.source_working_dir || stackRemoteDirectory(stack.id),
+        projectName: stack.project_name,
+        _scopeKnown: true
+      }
+    });
+  }
+  if ((type === "deploy.analyze" || type === "deployment.githubCompatibility") && hostId) {
     // Analysis can clone Git state, write an isolated staging tree, and pull
     // images. Until its exact remote primitive is terminal, conservatively
     // serialize it against every mutable Docker/path domain on this host.
@@ -304,6 +334,26 @@ function singleFlightScope(action: DockerActionRequest): SingleFlightScope | nul
       types: ["system.self_update"],
       matches: () => true,
       conflictMessage: "A ComposeBastion self-update is already queued or running."
+    };
+  }
+  if (action.type === "deployment.run") {
+    const runId = action.payload.runId;
+    return {
+      key: `deployment-run:${runId}`,
+      types: ["deployment.run"],
+      hostId: action.hostId,
+      matches: (row) => row.payload?.runId === runId,
+      conflictMessage: "This Safe Deploy run is already queued or running."
+    };
+  }
+  if (action.type === "deployment.githubCompatibility") {
+    const analysisId = action.payload.analysisId;
+    return {
+      key: `deployment:${analysisId}`,
+      types: ["deployment.githubCompatibility"],
+      hostId: action.hostId,
+      matches: (row) => row.payload?.analysisId === analysisId,
+      conflictMessage: "This GitHub compatibility deployment is already queued or running."
     };
   }
   if (action.type === "deploy.analyze" || action.type === "deploy.execute") {
@@ -579,7 +629,7 @@ export async function lockComposeStackForMutation<T = any>(
   );
   if (binding.rows[0]) {
     throw conflictError(
-      "This Compose stack cannot be changed while its GitHub deployment outcome is unresolved.",
+      "This Compose stack cannot be changed while its Git deployment outcome is unresolved.",
       binding.rows[0].operation_job_id
     );
   }
@@ -646,14 +696,14 @@ export async function lockGithubRepositoryForMutation<T = any>(
   );
   if (activeClone) {
     throw conflictError(
-      "This GitHub repository cannot be changed while a clone/build deployment is queued or running.",
+      "This saved Git source cannot be changed while a deployment is queued or running.",
       activeClone.id
     );
   }
   const unresolvedClone = cloneDeploy.rows.find(isUnreconciledRemoteOutcome);
   if (unresolvedClone) {
     throw conflictError(
-      "This GitHub repository cannot be changed until its prior clone/build outcome has been authoritatively reconciled.",
+      "This saved Git source cannot be changed until its prior deployment outcome has been authoritatively reconciled.",
       unresolvedClone.id
     );
   }
@@ -714,17 +764,27 @@ export async function enqueueJob(
   return sanitizeOperationJobForRead(job);
 }
 
-export async function listJobs(queryInput: unknown) {
+export async function listJobs(queryInput: unknown, principal?: AuthPrincipal) {
   const queryParams = paginationQuerySchema.parse(queryInput);
+  const scope = principal ? hostScopeSql(principal, "hosts", 3) : { sql: "TRUE", params: [] };
+  const countScope = principal ? hostScopeSql(principal, "hosts", 1) : { sql: "TRUE", params: [] };
   const [rows, total] = await Promise.all([
     query(
-      `SELECT *
-       FROM operation_jobs
-       ORDER BY created_at DESC
+      `SELECT jobs.*
+       FROM operation_jobs AS jobs
+       LEFT JOIN docker_hosts AS hosts ON hosts.id = jobs.host_id
+       WHERE ${scope.sql}
+       ORDER BY jobs.created_at DESC
        LIMIT $1 OFFSET $2`,
-      [queryParams.limit, queryParams.offset]
+      [queryParams.limit, queryParams.offset, ...scope.params]
     ),
-    query<{ count: string }>("SELECT count(*)::text AS count FROM operation_jobs")
+    query<{ count: string }>(
+      `SELECT count(*)::text AS count
+       FROM operation_jobs AS jobs
+       LEFT JOIN docker_hosts AS hosts ON hosts.id = jobs.host_id
+       WHERE ${countScope.sql}`,
+      countScope.params
+    )
   ]);
   return paginatedResponse(
     rows.rows.map(mapJob),
@@ -733,8 +793,14 @@ export async function listJobs(queryInput: unknown) {
   );
 }
 
-export async function getJob(id: string) {
-  const result = await query("SELECT * FROM operation_jobs WHERE id = $1", [id]);
+export async function getJob(id: string, principal?: AuthPrincipal) {
+  const scope = principal ? hostScopeSql(principal, "hosts", 2) : { sql: "TRUE", params: [] };
+  const result = await query(
+    `SELECT jobs.* FROM operation_jobs AS jobs
+     LEFT JOIN docker_hosts AS hosts ON hosts.id = jobs.host_id
+     WHERE jobs.id = $1 AND ${scope.sql}`,
+    [id, ...scope.params]
+  );
   return result.rows[0] ? mapJob(result.rows[0]) : null;
 }
 
@@ -746,6 +812,7 @@ function progressLabels(type: string) {
   if (type.startsWith("migration.")) return ["Plan", "Capture", "Transfer", "Deploy", "Verify"];
   if (type === "deploy.analyze") return ["Detect", "Inspect", "Preflight", "Review"];
   if (type === "deploy.execute") return ["Prepare", "Deploy", "Save", "Verify"];
+  if (type === "deployment.run") return ["Plan", "Recover", "Deploy", "Health gate", "Rollback or promote"];
   if (type === "host.configureRegistryTrust") return ["Backup", "Validate", "Restart", "Verify"];
   if (type.startsWith("compose.") || type === "git.cloneDeploy") return ["Prepare", "Deploy", "Verify"];
   if (type === "system.self_update") return ["Prepare", "Handoff", "Reconnect"];
@@ -1435,8 +1502,25 @@ export async function claimNextJob(workerId: string): Promise<ClaimedOperationJo
   const result = await query(
     `WITH next_job AS (
        SELECT id
-       FROM operation_jobs
-       WHERE status = 'queued'
+       FROM operation_jobs AS candidate
+       WHERE candidate.status = 'queued'
+         AND (
+           (
+             candidate.type = 'system.self_update'
+             AND NOT EXISTS (
+               SELECT 1 FROM operation_jobs AS active
+               WHERE active.status = 'running'
+             )
+           )
+           OR (
+             candidate.type <> 'system.self_update'
+             AND NOT EXISTS (
+               SELECT 1 FROM operation_jobs AS self_update
+               WHERE self_update.type = 'system.self_update'
+                 AND self_update.status IN ('queued', 'running')
+             )
+           )
+         )
        ORDER BY created_at ASC
        FOR UPDATE SKIP LOCKED
        LIMIT 1
@@ -2098,6 +2182,19 @@ async function finalizeLinkedOperationFailure(client: PoolClient, row: any, mess
        SET status = 'failed', error = $2, updated_at = now()
        WHERE id = $1 AND status IN ('queued', 'analyzing', 'ready', 'deploying')`,
       [payload.analysisId, message]
+    );
+  }
+  if (row.type === "deployment.run" && typeof payload.runId === "string") {
+    await client.query(
+      `UPDATE deployment_runs
+       SET state = CASE WHEN mutation_started_at IS NULL THEN 'failed' ELSE 'rollback_failed' END,
+           error = $2,
+           reconciliation_state = CASE WHEN mutation_started_at IS NULL THEN 'reconciled' ELSE 'manual_intervention_required' END,
+           completed_at = now(),
+           updated_at = now()
+       WHERE id = $1
+         AND state IN ('awaiting_approval', 'preparing', 'deploying', 'verifying', 'rolling_back')`,
+      [payload.runId, message]
     );
   }
   if ((row.type === "volume.backup" || row.type === "hostPath.backup" || row.type === "volume.clone") && typeof payload.backupId === "string") {

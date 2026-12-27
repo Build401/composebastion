@@ -12,6 +12,8 @@ import {
   canonicalizeGitRepositoryUrl,
   canonicalizePlaintextHttpSourceUrl,
   catalogTemplates,
+  composeStackUpdateSchema,
+  composeStackProxyUpdateSchema,
   configExportSchema,
   customCatalogTemplateInputSchema,
   deploymentAnalysisCreateSchema,
@@ -41,6 +43,7 @@ import {
   sanitizeGithubRepositoryUrl,
   sanitizePlaintextHttpSourceUrl,
   sanitizeUrlDiagnosticText,
+  selfUpdateConfigInputSchema,
   selfUpdateConfigSchema,
   setupRequestSchema,
   userUpdateSchema,
@@ -53,6 +56,14 @@ const sampleHostId = "00000000-0000-4000-8000-000000000001";
 const strongPassword = "Very-Secure-Pass1";
 
 describe("shared schemas", () => {
+  it("keeps omitted settings out of partial updates", () => {
+    expect(dockerHostUpdateSchema.parse({ name: "docker" })).toEqual({ name: "docker" });
+    expect(composeStackUpdateSchema.parse({ name: "app" })).toEqual({ name: "app" });
+    expect(composeStackProxyUpdateSchema.parse({ tlsDesired: false })).toEqual({ tlsDesired: false });
+    expect(githubRepositoryUpdateSchema.parse({ branch: "beta" })).toEqual({ branch: "beta" });
+    expect(selfUpdateConfigInputSchema.parse({})).toEqual({});
+  });
+
   it("validates setup password strength", () => {
     expect(validatePasswordStrength("short")).not.toHaveLength(0);
     expect(() => setupRequestSchema.parse({ username: "admin", password: "short" })).toThrow();

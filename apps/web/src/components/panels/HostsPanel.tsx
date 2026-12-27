@@ -11,6 +11,7 @@ import { useAuthorization } from "../AuthorizationContext.js";
 
 export function HostsPanel({
   hosts,
+  onShowAll,
   selectedHostId,
   containerCounts,
   user,
@@ -23,6 +24,7 @@ export function HostsPanel({
   onOpenTerminal
 }: {
   hosts: DockerHost[];
+  onShowAll?: () => void;
   selectedHostId: string;
   containerCounts: Record<string, number>;
   user: AdminUser;
@@ -63,7 +65,7 @@ export function HostsPanel({
             <strong>{totalContainers}</strong>
           </div>
         </div>
-        {canOperate && (
+        {canOperate && (hosts.length > 0 || showHostForm) && (
           <ButtonRow className="hostsHeroActions">
             <button type="button" className="primary" onClick={() => setShowHostForm((value) => !value)}>
               <Plus size={16} />
@@ -84,7 +86,12 @@ export function HostsPanel({
           />
         </div>
       )}
-      {hosts.length === 0 ? (
+      {hosts.length === 0 && onShowAll ? (
+        <section className="hostsEmptyState">
+          <h3>No hosts in this scope</h3>
+          <button type="button" onClick={onShowAll}>Show all hosts</button>
+        </section>
+      ) : hosts.length === 0 && showHostForm ? null : hosts.length === 0 ? (
         <section className="hostsEmptyState" aria-label="No hosts added">
           <div className="hostsEmptyInner">
             <div className="hostsEmptyVisual" aria-hidden="true">
@@ -124,12 +131,12 @@ export function HostsPanel({
             <button key="host" className="linkButton" onClick={() => onSelectHost(host.id)}>
               {host.name}{host.id === selectedHostId ? " (selected)" : ""}
             </button>,
-            <code key="address">{host.username}@{host.hostname}:{host.port}</code>,
+            <code key="address">{host.connectionMode === "outbound_agent" ? "Outbound WSS" : `${host.username}@${host.hostname}:${host.port}`}</code>,
             <StatusPill key="status" status={host.lastStatus} />,
             containerCounts[host.id] ?? 0,
             <div key="docker" className="alertRuleState">
               <span>{host.dockerVersion ? `Docker ${host.dockerVersion}${host.composeVersion ? ` / Compose ${host.composeVersion}` : ""}` : "Pending"}</span>
-              {host.connectionMode === "agent" && (
+              {host.connectionMode !== "ssh" && (
                 <small>{describeAgentCompatibility(host.agentVersion).label}</small>
               )}
             </div>,

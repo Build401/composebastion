@@ -6,6 +6,7 @@ import { emptyToUndefined } from "../../lib/format.js";
 import { ButtonRow, DataTable, Panel } from "../ui/primitives.js";
 import { useConfirm } from "../ConfirmProvider.js";
 import { useAsyncAction } from "../../hooks/useAsyncAction.js";
+import { UserAccessGrantsPanel } from "./UserAccessGrantsPanel.js";
 
 export function UsersPanel({ currentUser }: { currentUser: AdminUser }) {
   const { confirm } = useConfirm();
@@ -56,6 +57,7 @@ export function UsersPanel({ currentUser }: { currentUser: AdminUser }) {
   }
 
   return (
+    <div className="stack">
     <Panel title="Team Users" count={users.length}>
       <form className="inlineForm" onSubmit={(event) => {
         event.preventDefault();
@@ -73,7 +75,7 @@ export function UsersPanel({ currentUser }: { currentUser: AdminUser }) {
         <button className="primary" disabled={action.busy}><Users size={18} />Add</button>
       </form>
       {action.error && <div className="notice error" role="alert">{action.error}</div>}
-      <DataTable rows={users} columns={["Name", "Username", "Email", "Role", "Active", "Actions"]} render={(user) => [
+      <DataTable tableLabel="Users" rows={users} columns={["Name", "Username", "Email", "Role", "Active", "Actions"]} render={(user) => [
         user.name ?? "",
         user.username ?? "",
         user.email,
@@ -106,5 +108,7 @@ export function UsersPanel({ currentUser }: { currentUser: AdminUser }) {
         </ButtonRow>
       ]} />
     </Panel>
+    <UserAccessGrantsPanel users={users} currentUser={currentUser} />
+    </div>
   );
 }

@@ -28,10 +28,11 @@ import { downloadRateLimit, sensitiveMutationRateLimit } from "../services/rateL
 
 export async function registerBackupRoutes(app: FastifyInstance) {
   const viewer = requireRole(["owner", "admin", "operator", "viewer"]);
+  const scopedViewer = requireRole(["owner", "admin", "operator", "viewer"], { allowAnyScoped: true });
   const operator = requireRole(["owner", "admin", "operator"]);
 
-  app.get("/api/backups", { preHandler: viewer }, async (request) => {
-    const page = await listBackups(backupListQuerySchema.parse(request.query ?? {}));
+  app.get("/api/backups", { preHandler: scopedViewer }, async (request) => {
+    const page = await listBackups(backupListQuerySchema.parse(request.query ?? {}), request.authPrincipal);
     return {
       backups: page.items.map(sanitizeBackupForRead),
       total: page.total,
@@ -87,7 +88,7 @@ export async function registerBackupRoutes(app: FastifyInstance) {
 
   app.get("/api/backups/:id", { preHandler: viewer }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const backup = await getBackup(id);
+    const backup = await getBackup(id, request.authPrincipal);
     if (!backup) {
       reply.code(404);
       return { error: "Backup not found" };

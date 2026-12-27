@@ -6,10 +6,11 @@ import {
 } from "./container-config-policy.mjs";
 
 const pinnedTrivyImage =
-  "aquasec/trivy:0.72.0@sha256:cffe3f5161a47a6823fbd23d985795b3ed72a4c806da4c4df16266c02accdd6f";
+  "ghcr.io/aquasecurity/trivy:0.74.0@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969";
 const targets = [
   "Dockerfile",
   "Dockerfile.agent",
+  "infra/dev/minio.Dockerfile",
   "infra/dev/sshhost.Dockerfile"
 ];
 const failures = [];
@@ -65,6 +66,11 @@ requireText(
   "agent-compose.image.example.yml",
   /\/var\/run\/docker\.sock:\/var\/run\/docker\.sock/,
   "the root exception is valid only while the default agent mounts the Docker socket"
+);
+requireText(
+  "agent-compose.outbound.image.example.yml",
+  /\/var\/run\/docker\.sock:\/var\/run\/docker\.sock/,
+  "the outbound agent must retain the reviewed Docker-socket trust boundary"
 );
 requireText(
   "infra/dev/sshhost.Dockerfile",

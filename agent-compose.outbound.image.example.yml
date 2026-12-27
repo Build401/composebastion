@@ -1,0 +1,34 @@
+# NAT-friendly agent install. Create the one-time enrollment from the Agents
+# screen, copy the manager URL and token into a private .env file, then run:
+#   docker compose --env-file .env -f agent-compose.outbound.yml up -d
+# No host port is published. The agent initiates its manager connection over WSS.
+# This v1.2.1 release definition falls back to its exact stable agent tag.
+services:
+  composebastion-agent:
+    image: ${COMPOSEBASTION_AGENT_IMAGE:-ghcr.io/composebastion-admin/composebastion-agent}:${COMPOSEBASTION_AGENT_VERSION:-1.2.1}
+    pull_policy: always
+    environment:
+      AGENT_TOKEN: ${AGENT_TOKEN:?Set a private random loopback token of at least 24 characters}
+      AGENT_HOST: 127.0.0.1
+      AGENT_PORT: 8090
+      OUTBOUND_MANAGER_URL: ${OUTBOUND_MANAGER_URL:?Set the HTTPS ComposeBastion manager URL}
+      OUTBOUND_ENROLLMENT_TOKEN: ${OUTBOUND_ENROLLMENT_TOKEN:-}
+      OUTBOUND_AGENT_STATE_DIR: /data/composebastion-agent
+      OUTBOUND_RECONNECT_MAX_MS: "${OUTBOUND_RECONNECT_MAX_MS:-30000}"
+      AGENT_READ_RATE_LIMIT: "${AGENT_READ_RATE_LIMIT:-120}"
+      AGENT_RUN_RATE_LIMIT: "${AGENT_RUN_RATE_LIMIT:-30}"
+      AGENT_FILE_RATE_LIMIT: "${AGENT_FILE_RATE_LIMIT:-60}"
+      AGENT_STREAM_RATE_LIMIT: "${AGENT_STREAM_RATE_LIMIT:-10}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - outbound-agent-state:/data/composebastion-agent
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/api/health',{headers:{authorization:'Bearer '+process.env.AGENT_TOKEN}}).then(async(r)=>process.exit(r.ok&&(await r.json()).ok===true?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+volumes:
+  outbound-agent-state:

@@ -47,6 +47,7 @@ export function mapHost(row: any): DockerHost {
     id: row.id,
     name: row.name,
     hostname: row.hostname,
+    browserAddress: row.browser_address ?? null,
     port: Number(row.port),
     username: row.username,
     connectionMode: row.connection_mode ?? "ssh",

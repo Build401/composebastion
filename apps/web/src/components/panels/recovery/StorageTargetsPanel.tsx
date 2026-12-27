@@ -374,6 +374,8 @@ export function StorageTargetsPanel({
       {action.error && <div className="notice error" role="alert">{action.error}</div>}
 
       <DataTable
+
+        tableLabel="Storage targets"
         rows={targets}
         columns={["Name", "Type", "Endpoint / path", "Bucket", "Cache", "Health", "Credentials", "Enabled", "Updated", ""]}
         render={(target) => [

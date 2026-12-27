@@ -8,15 +8,26 @@ export function inspectImagesFromCompose(
   composeYaml: string,
   environment?: string | Map<string, string>
 ) {
+  const services = inspectServiceImagesFromCompose(composeYaml, environment);
+  return {
+    images: [...new Set(services.services.map((service) => service.image))],
+    unresolved: services.unresolved
+  };
+}
+
+export function inspectServiceImagesFromCompose(
+  composeYaml: string,
+  environment?: string | Map<string, string>
+) {
   const parsedEnvironment = typeof environment === "string"
     ? parseDeploymentEnvironment(environment)
     : environment;
   const parsed = parseYaml(composeYaml, { merge: true }) as {
     services?: Record<string, { image?: unknown } | null>;
   } | null;
-  const images = new Set<string>();
+  const services: Array<{ service: string; image: string }> = [];
   let unresolved = false;
-  for (const service of Object.values(parsed?.services ?? {})) {
+  for (const [serviceName, service] of Object.entries(parsed?.services ?? {})) {
     if (!service || typeof service.image !== "string") continue;
     const image = parsedEnvironment
       ? interpolateDeploymentEnvironment(service.image, parsedEnvironment)
@@ -27,9 +38,9 @@ export function inspectImagesFromCompose(
       unresolved = true;
       continue;
     }
-    if (image) images.add(image);
+    if (image) services.push({ service: serviceName, image });
   }
-  return { images: [...images], unresolved };
+  return { services, unresolved };
 }
 
 export function extractImagesFromCompose(

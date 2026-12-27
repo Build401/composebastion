@@ -73,7 +73,7 @@ export function RegistriesPanel({ hosts, selectedHost, runJob }: { hosts: Docker
       </form>
       {action.error && <div className="notice error" role="alert">{action.error}</div>}
       <HostSelect hosts={hosts} value={hostId} onChange={setHostId} />
-      <DataTable rows={registries} columns={["Name", "URL", "User", "Actions"]} render={(registry) => [
+      <DataTable tableLabel="Registries" rows={registries} columns={["Name", "URL", "User", "Actions"]} render={(registry) => [
         registry.name,
         registry.url,
         registry.username ?? "",

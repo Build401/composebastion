@@ -1,3 +1,4 @@
+import { handleTabKeys } from "../../lib/tabKeyboard.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Play, RefreshCw, RotateCcw, Square, Terminal, X } from "lucide-react";
 import type { DockerHost, ResourceSnapshot } from "@composebastion/shared";
@@ -26,7 +27,7 @@ const tabs: Array<{ id: DetailTab; label: string }> = [
   { id: "logs", label: "Logs" },
   { id: "stats", label: "Stats" },
   { id: "inspect", label: "Inspect" },
-  { id: "exec", label: "Exec" }
+  { id: "exec", label: "Run command" }
 ];
 
 function compactPorts(inspect: ContainerInspectDetails | null, rawPorts: unknown) {
@@ -64,8 +65,10 @@ export function ContainerDetailDrawer({
   container,
   usageRows,
   onClose,
-  onAction
+  onAction,
+  initialSection = "overview"
 }: {
+  initialSection?: DetailTab;
   host: DockerHost;
   container: ResourceSnapshot;
   usageRows: Record<string, unknown>[];
@@ -74,7 +77,7 @@ export function ContainerDetailDrawer({
 }) {
   const { canOperate } = useAuthorization();
   const visibleTabs = canOperate ? tabs : tabs.filter((tab) => tab.id !== "exec");
-  const [activeTab, setActiveTab] = useState<DetailTab>("overview");
+  const [activeTab, setActiveTab] = useState<DetailTab>(canOperate || initialSection !== "exec" ? initialSection : "overview");
   const [logs, setLogs] = useState<string[]>([]);
   const [logFilter, setLogFilter] = useState("");
   const [wrapLogs, setWrapLogs] = useState(true);
@@ -87,7 +90,7 @@ export function ContainerDetailDrawer({
   const [loadError, setLoadError] = useState<string | null>(null);
   const action = useAsyncAction();
   const data = container.data as Record<string, unknown>;
-  const canFollowLogs = host.connectionMode === "ssh" || host.connectionMode === "agent";
+  const canFollowLogs = ["ssh", "agent", "outbound_agent"].includes(host.connectionMode);
   const usageStats = findUsageRow(container, usageRows);
   const displayedStats = usageStats ?? stats;
   const filteredLogs = useMemo(() => {
@@ -116,7 +119,7 @@ export function ContainerDetailDrawer({
     setStats({});
     setInspect(null);
     const initialRequests = [refreshLogs(), refreshInspect()];
-    if (host.connectionMode !== "agent") initialRequests.push(refreshStats());
+    if (host.connectionMode === "ssh") initialRequests.push(refreshStats());
     void Promise.all(initialRequests).catch((caught) => setLoadError(caught instanceof Error ? caught.message : String(caught)));
   }, [host.connectionMode, refreshLogs, refreshStats, refreshInspect]);
 
@@ -157,7 +160,7 @@ export function ContainerDetailDrawer({
   }, [canFollowLogs, container.externalId, followLogs, host.id, tail]);
 
   useEffect(() => {
-    if (host.connectionMode === "agent") return undefined;
+    if (host.connectionMode !== "ssh") return undefined;
     void refreshStats().catch(() => undefined);
     const timer = window.setInterval(() => void refreshStats().catch(() => undefined), 10_000);
     return () => window.clearInterval(timer);
@@ -196,9 +199,9 @@ export function ContainerDetailDrawer({
         <button onClick={onClose} title="Close"><X size={16} /></button>
       </div>
 
-      <div className="drawerTabs" role="tablist" aria-label="Container detail sections">
+      <div className="drawerTabs" role="tablist" aria-label="Container detail sections" onKeyDown={handleTabKeys}>
         {visibleTabs.map((tab) => (
-          <button key={tab.id} className={activeTab === tab.id ? "active" : ""} onClick={() => setActiveTab(tab.id)}>
+          <button key={tab.id} role="tab" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? "active" : ""} onClick={() => setActiveTab(tab.id)}>
             {tab.label}
           </button>
         ))}
@@ -292,7 +295,7 @@ export function ContainerDetailDrawer({
         <div className="detailStack">
           <form className="inlineForm" onSubmit={(event) => void exec(event).catch(() => undefined)}>
             <input value={command} onChange={(event) => setCommand(event.target.value)} />
-            <button className="primary"><Terminal size={18} />Exec</button>
+            <button className="primary"><Terminal size={18} />Run command</button>
           </form>
           {output && <pre className="terminal">{output}</pre>}
         </div>

@@ -4,6 +4,8 @@ import type { DockerHost } from "@composebastion/shared";
 import { dockerHostCreateSchema, dockerHostUpdateSchema } from "@composebastion/shared";
 import { query, withTransaction } from "../db/pool.js";
 import { decryptSecret, encryptSecret } from "./crypto.js";
+import type { AuthPrincipal } from "@composebastion/shared";
+import { hostScopeSql } from "./authorization.js";
 import { mapHost } from "./mappers.js";
 import type { SshTarget } from "./ssh.js";
 import { env } from "../config/env.js";
@@ -199,6 +201,16 @@ type ParsedHostCreate = ReturnType<typeof dockerHostCreateSchema.parse>;
  * configuration import so inactive secrets never remain at rest.
  */
 export function normalizeHostCreateCredentials(parsed: ParsedHostCreate): ParsedHostCreate {
+  if (parsed.connectionMode === "outbound_agent") {
+    return {
+      ...parsed,
+      sshPrivateKey: undefined,
+      sshKeyPassphrase: undefined,
+      sshPassword: undefined,
+      agentUrl: undefined,
+      agentToken: undefined
+    };
+  }
   if (parsed.connectionMode === "agent") {
     return {
       ...parsed,
@@ -224,10 +236,14 @@ export function normalizeHostCreateCredentials(parsed: ParsedHostCreate): Parsed
   };
 }
 
-export async function listHosts(includeDeleted = false) {
-  const result = includeDeleted
-    ? await query("SELECT * FROM docker_hosts ORDER BY name ASC")
-    : await query("SELECT * FROM docker_hosts WHERE deleted_at IS NULL ORDER BY name ASC");
+export async function listHosts(includeDeleted = false, principal?: AuthPrincipal) {
+  const scope = principal ? hostScopeSql(principal, "hosts", 1) : { sql: "TRUE", params: [] };
+  const result = await query(
+    `SELECT hosts.* FROM docker_hosts AS hosts
+     WHERE ${includeDeleted ? "TRUE" : "hosts.deleted_at IS NULL"} AND ${scope.sql}
+     ORDER BY hosts.name ASC`,
+    scope.params
+  );
   return result.rows.map(mapHost);
 }
 
@@ -290,12 +306,14 @@ export async function getHostForWorker(id: string) {
     // Legacy rows may predate strict agent URL validation. Use the same
     // credential/query-stripped value exposed by the mapper so a worker never
     // transmits embedded URL secrets.
-    agent: publicHost.agentUrl
-      ? {
+    agent: row.connection_mode === "outbound_agent"
+      ? { url: `outbound://${row.id}`, token: "" }
+      : publicHost.agentUrl
+        ? {
           url: publicHost.agentUrl,
           token: row.agent_token_encrypted ? decryptSecret(row.agent_token_encrypted) : ""
         }
-      : null
+        : null
   };
 }
 
@@ -327,8 +345,8 @@ async function insertPreparedHost(client: PoolClient, prepared: Awaited<ReturnTy
   const id = uuid();
   const result = await client.query(
     `INSERT INTO docker_hosts
-      (id, name, hostname, port, username, connection_mode, ssh_auth_type, ssh_key_encrypted, ssh_key_passphrase_encrypted, ssh_password_encrypted, agent_url, agent_token_encrypted, docker_socket_path, tags)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+      (id, name, hostname, port, username, connection_mode, ssh_auth_type, ssh_key_encrypted, ssh_key_passphrase_encrypted, ssh_password_encrypted, agent_url, agent_token_encrypted, docker_socket_path, tags, browser_address)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
      RETURNING *`,
     [
       id,
@@ -344,7 +362,8 @@ async function insertPreparedHost(client: PoolClient, prepared: Awaited<ReturnTy
       parsed.agentUrl ?? null,
       prepared.agentTokenEncrypted,
       parsed.dockerSocketPath,
-      parsed.tags
+      parsed.tags,
+      parsed.browserAddress ?? null
     ]
   );
   return mapHost(result.rows[0]);
@@ -396,6 +415,7 @@ export async function updateHost(
     const updates = {
       name: parsed.name ?? current.name,
       hostname: parsed.hostname ?? current.hostname,
+      browserAddress: parsed.browserAddress === undefined ? current.browserAddress ?? null : parsed.browserAddress,
       port: parsed.port ?? current.port,
       username: parsed.username ?? current.username,
       connectionMode: parsed.connectionMode ?? current.connectionMode,
@@ -441,6 +461,12 @@ export async function updateHost(
       sshKeyEncrypted = null;
       sshKeyPassphraseEncrypted = null;
       sshPasswordEncrypted = null;
+    } else if (updates.connectionMode === "outbound_agent") {
+      sshKeyEncrypted = null;
+      sshKeyPassphraseEncrypted = null;
+      sshPasswordEncrypted = null;
+      updates.agentUrl = null;
+      agentTokenEncrypted = null;
     } else {
       updates.agentUrl = null;
       agentTokenEncrypted = null;
@@ -459,6 +485,9 @@ export async function updateHost(
       if (!agentTokenEncrypted) {
         throw invalidHostConfiguration("Agent token is required for agent hosts");
       }
+    } else if (updates.connectionMode === "outbound_agent") {
+      // The long-lived outbound credential is owned by outbound_agents and is
+      // provisioned only through the one-time enrollment flow.
     } else if (updates.sshAuthType === "key") {
       if (!sshKeyEncrypted) {
         throw invalidHostConfiguration("SSH private key is required for key authentication");
@@ -492,6 +521,7 @@ export async function updateHost(
            agent_token_encrypted = $12,
            docker_socket_path = $13,
            tags = $14,
+           browser_address = $15,
            updated_at = now()
        WHERE id = $1
          AND deleted_at IS NULL
@@ -510,7 +540,8 @@ export async function updateHost(
         updates.agentUrl,
         agentTokenEncrypted,
         updates.dockerSocketPath,
-        updates.tags
+        updates.tags,
+        updates.browserAddress
       ]
     );
     if (!result.rows[0]) return null;

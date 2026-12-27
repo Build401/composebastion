@@ -82,7 +82,7 @@ function redactAuditSecretFields(value: unknown): unknown {
   );
 }
 
-function sanitizeAuditDetails(value: unknown): Record<string, unknown> {
+export function sanitizeAuditDetails(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   return redactAuditSecretFields(
     sanitizeGitRepositoryUrlFields(value)
@@ -93,6 +93,9 @@ function mapAudit(row: any): AuditEvent {
   return {
     id: row.id,
     userId: row.user_id,
+    principalType: row.principal_type ?? (row.user_id ? "user" : null),
+    principalId: row.principal_id ?? row.user_id ?? null,
+    serviceAccountId: row.service_account_id ?? null,
     hostId: row.host_id,
     action: row.action,
     targetKind: row.target_kind,
@@ -112,8 +115,22 @@ export function auditContextFromRequest(request: FastifyRequest) {
   };
 }
 
+export function auditPrincipalFromRequest(request: FastifyRequest) {
+  const principal = request.authPrincipal;
+  if (!principal) return {};
+  return {
+    userId: principal.type === "user" ? principal.id : null,
+    principalType: principal.type,
+    principalId: principal.id,
+    serviceAccountId: principal.type === "service_account" ? principal.id : null
+  } as const;
+}
+
 export async function writeAuditEvent(input: {
   userId?: string | null;
+  principalType?: "user" | "service_account" | "system" | null;
+  principalId?: string | null;
+  serviceAccountId?: string | null;
   hostId?: string | null;
   action: AuditAction;
   targetKind?: string | null;
@@ -126,8 +143,10 @@ export async function writeAuditEvent(input: {
 
   const execute = client ? client.query.bind(client) : query;
   await execute(
-    `INSERT INTO audit_events (id, user_id, host_id, action, target_kind, target_id, details, ip_address, user_agent)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    `INSERT INTO audit_events
+      (id, user_id, host_id, action, target_kind, target_id, details, ip_address, user_agent,
+       principal_type, principal_id, service_account_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
     [
       uuid(),
       input.userId ?? null,
@@ -137,7 +156,10 @@ export async function writeAuditEvent(input: {
       input.targetId ?? null,
       safeDetails,
       input.ipAddress ?? null,
-      input.userAgent ?? null
+      input.userAgent ?? null,
+      input.principalType ?? (input.userId ? "user" : null),
+      input.principalId ?? input.userId ?? null,
+      input.serviceAccountId ?? null
     ]
   );
 }

@@ -5,6 +5,7 @@ import type { HostScope } from "./navigation.js";
 export function hostFormPayload(form: {
   name: string;
   hostname: string;
+  browserAddress?: string;
   port: number;
   username: string;
   connectionMode: string;
@@ -24,6 +25,7 @@ export function hostFormPayload(form: {
   return {
     name: form.name,
     hostname: form.hostname,
+    ...(form.browserAddress !== undefined ? { browserAddress: form.browserAddress.trim() || null } : {}),
     port: Number(form.port),
     username: form.username,
     connectionMode: form.connectionMode,
@@ -56,7 +58,7 @@ export function getScopedHostIds(hosts: DockerHost[], selectedHostId: string | n
   if (scope === "all") return hosts.map((host) => host.id);
   if (scope === "custom") {
     const scoped = customHostIds.filter((hostId) => knownIds.has(hostId));
-    return scoped.length > 0 ? scoped : fallbackHostId ? [fallbackHostId] : [];
+    return scoped;
   }
   return fallbackHostId ? [fallbackHostId] : [];
 }

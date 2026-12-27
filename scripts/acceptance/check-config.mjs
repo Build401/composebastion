@@ -77,6 +77,7 @@ assertPinnedImages("docker-compose.acceptance.yml", { allowInterpolated: true })
 assertPinnedImages("docker-compose.acceptance.upgrade.yml", { allowInterpolated: true });
 assertPinnedImages("docker-compose.acceptance.source.yml");
 assertPinnedImages("infra/dev/sshhost.Dockerfile");
+assertPinnedImages("infra/dev/minio.Dockerfile");
 assertPinnedImages("scripts/acceptance/run.mjs");
 
 const upgradeFixtureSource = readFileSync(new URL("../../docker-compose.acceptance.upgrade.yml", import.meta.url), "utf8");
@@ -339,6 +340,8 @@ const env = {
   SMTP_FROM: "acceptance@composebastion.invalid",
   ALLOW_PRIVATE_AGENT_URLS: "true",
   ALLOW_PRIVATE_WEBHOOK_URLS: "true",
+  ALLOW_PRIVATE_OIDC_URLS: "false",
+  COMPOSE_PRIVATE_ORIGINS: "",
   BLOCK_PRIVATE_S3_ENDPOINTS: "false",
   BACKUP_ENCRYPTION_KEYS: "",
   BACKUP_ENCRYPTION_ACTIVE_KEY_ID: "app_secret",

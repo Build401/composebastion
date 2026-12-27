@@ -1,3 +1,4 @@
+import { containerEndpoints } from "./appAccess.js";
 export type ResourceSnapshotLike = {
   name: string;
   data: Record<string, unknown>;
@@ -54,17 +55,9 @@ export function imageReference(resource: ResourceSnapshotLike) {
 }
 
 export function publishedWebLinks(hostname: string, ports: string) {
-  const links: Array<{ port: string; url: string }> = [];
-  const seen = new Set<string>();
-  const matcher = /(?:^|,\s*)(?:\[?[0-9a-fA-F:.]+\]?:)?(\d+)->\d+\/tcp/g;
-  let match: RegExpExecArray | null;
-  while ((match = matcher.exec(ports)) !== null) {
-    const port = match[1];
-    if (!port || seen.has(port)) continue;
-    seen.add(port);
-    links.push({ port, url: `http://${hostname}:${port}` });
-  }
-  return links;
+  return containerEndpoints({ hostname }, { externalId: "", name: "", data: { Ports: ports } })
+    .filter((endpoint) => endpoint.url && endpoint.category === "lan")
+    .map((endpoint) => ({ port: String(endpoint.hostPort), url: endpoint.url! }));
 }
 
 export function imageRepository(image: string) {

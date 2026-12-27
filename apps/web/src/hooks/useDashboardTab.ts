@@ -13,9 +13,12 @@ export function useDashboardTab(hasHost: boolean, hostsLoaded = true, allowedTab
 
   useEffect(() => {
     if (!tabParam || tabParam !== tab) {
-      navigate(`${tabPath(tab)}${location.search}`, { replace: true });
+      const params = new URLSearchParams(location.search);
+      if ((tabParam === "services" || tabParam === "compose") && !params.has("view") && !params.has("app")) params.set("view", "advanced");
+      const search = params.toString();
+      navigate(`${tabPath(tab)}${search ? `?${search}` : ""}`, { replace: true, state: requestedTab !== tab ? { unavailableTab: requestedTab } : null });
     }
-  }, [location.search, navigate, tab, tabParam]);
+  }, [location.search, navigate, tab, tabParam, requestedTab]);
 
   useEffect(() => {
     // Only redirect to settings once hosts have actually loaded — otherwise the

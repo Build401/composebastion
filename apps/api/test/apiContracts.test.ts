@@ -1,4 +1,5 @@
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,6 +10,7 @@ import {
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { buildServer } from "../src/server.js";
+import { env } from "../src/config/env.js";
 import { buildOpenApiDocument, buildOpenApiMarkdown } from "../src/openapi/document.js";
 import { registerApiVersionAliasRoutes } from "../src/routes/apiVersion.js";
 import { isTrustedUnsafeRequestOrigin } from "../src/services/httpSecurity.js";
@@ -18,6 +20,29 @@ const packageJson = require("../package.json") as { version: string };
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 describe("API contracts", () => {
+  it("serves built assets and dashboard routes while preserving API errors", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "composebastion-web-"));
+    const previous = env.WEB_DIST_DIR;
+    try {
+      await writeFile(path.join(root, "index.html"), "<main>Dashboard</main>");
+      await writeFile(path.join(root, "asset.js"), "export default 42");
+      env.WEB_DIST_DIR = root;
+      const app = await buildServer();
+      try {
+        expect((await app.inject({ method: "GET", url: "/asset.js" })).body).toBe("export default 42");
+        expect((await app.inject({ method: "GET", url: "/overview" })).body).toBe("<main>Dashboard</main>");
+        const missing = await app.inject({ method: "GET", url: "/api/missing" });
+        expect(missing.statusCode).toBe(404);
+        expect(missing.json()).toMatchObject({ code: "NOT_FOUND" });
+      } finally {
+        await app.close();
+      }
+    } finally {
+      env.WEB_DIST_DIR = previous;
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("serves stable JSON endpoints through /api/v1 aliases", async () => {
     const app = await buildServer();
     try {
@@ -336,7 +361,8 @@ describe("API contracts", () => {
         "workingDir",
         "composePath",
         "gitPullBeforeDeploy",
-        "branch"
+        "branch",
+        "imageOverrides"
       ]
     } satisfies Record<DirectHostActionType, string[]>;
     const expectedRequiredPayloadProperties = {

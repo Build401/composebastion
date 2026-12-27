@@ -8,6 +8,7 @@ import { HostSelect } from "../dashboard/HostSelect.js";
 import { useConfirm } from "../ConfirmProvider.js";
 import { useAuthorization } from "../AuthorizationContext.js";
 import { useAsyncAction } from "../../hooks/useAsyncAction.js";
+import { NotificationSubscriptionsPanel } from "./NotificationSubscriptionsPanel.js";
 
 const hostMetricConditionLabels: Record<HostMetricAlertCondition, string> = {
   "host.cpu": "Host CPU",
@@ -63,7 +64,8 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
   const [events, setEvents] = useState<AlertEvent[]>([]);
   const [channelTestEvents, setChannelTestEvents] = useState<AlertChannelTestEvent[]>([]);
   const [channelTestError, setChannelTestError] = useState<string | null>(null);
-  const [channelForm, setChannelForm] = useState({ name: "", type: "email", emailTo: "", webhookUrl: "" });
+  const [channelForm, setChannelForm] = useState({ name: "", type: "email", emailTo: "", webhookUrl: "", signingSecret: "" });
+  const [createdSigningSecret, setCreatedSigningSecret] = useState<string | null>(null);
   const [silenceForm, setSilenceForm] = useState({
     name: "",
     scope: "host" as "host" | "rule",
@@ -201,8 +203,13 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
             webhookUrl: channelForm.webhookUrl,
             enabled: true
           };
-      await postJson("/api/alerts/channels", payload);
-      setChannelForm({ name: "", type: channelForm.type, emailTo: "", webhookUrl: "" });
+      const result = await postJson<{ channel: NotificationChannel & { signingSecret?: string } }>("/api/notification-channels", {
+        ...payload,
+        type: channelForm.type,
+        ...(channelForm.type === "webhook" && channelForm.signingSecret.trim() ? { signingSecret: channelForm.signingSecret.trim() } : {})
+      });
+      setCreatedSigningSecret(result.channel.signingSecret ?? null);
+      setChannelForm({ name: "", type: channelForm.type, emailTo: "", webhookUrl: "", signingSecret: "" });
       await load();
     });
   }
@@ -220,13 +227,17 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
               <input aria-label="Channel name" placeholder="Name" value={channelForm.name} onChange={(event) => setChannelForm({ ...channelForm, name: event.target.value })} required />
               <select aria-label="Channel type" value={channelForm.type} onChange={(event) => setChannelForm({ ...channelForm, type: event.target.value })}>
                 <option value="email">Email</option>
-                <option value="webhook">Webhook</option>
+                <option value="webhook">Signed webhook</option>
+                <option value="slack">Slack</option>
+                <option value="discord">Discord</option>
+                <option value="teams_workflow">Microsoft Teams Workflow</option>
               </select>
               {channelForm.type === "email" ? (
                 <input aria-label="Email recipient" type="email" placeholder="Email recipient" value={channelForm.emailTo} onChange={(event) => setChannelForm({ ...channelForm, emailTo: event.target.value })} required />
               ) : (
                 <input aria-label="Webhook URL" type="url" placeholder="Webhook URL" value={channelForm.webhookUrl} onChange={(event) => setChannelForm({ ...channelForm, webhookUrl: event.target.value })} required />
               )}
+              {channelForm.type === "webhook" && <input aria-label="Webhook signing secret" type="password" placeholder="Optional signing secret (generated if blank)" value={channelForm.signingSecret} onChange={(event) => setChannelForm({ ...channelForm, signingSecret: event.target.value })} />}
               <button className="primary" disabled={action.busy}><Bell size={18} />Save Channel</button>
             </form>
             <form className="stack" onSubmit={(event) => {
@@ -303,7 +314,7 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
               <button className="primary" disabled={action.busy}><Bell size={18} />Save Rule</button>
             </form>
           </div>
-          <DataTable rows={rules} columns={["Name", "Condition", "State", "Actions"]} render={(rule) => [
+          <DataTable tableLabel="Alert rules" rows={rules} columns={["Name", "Condition", "State", "Actions"]} render={(rule) => [
             rule.name,
             <div key="condition" className="alertRuleCondition">
               <strong>{conditionLabels[rule.condition]}</strong>
@@ -316,7 +327,7 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
             </div>,
             <button key="delete" className="danger" disabled={action.busy} onClick={() => void confirmDelete("rule", rule.id, rule.name).catch(() => undefined)}><Trash2 size={16} /></button>
           ]} />
-          <DataTable rows={channels} columns={["Channel", "Type", "Target", "Actions"]} render={(channel) => [
+          <DataTable tableLabel="Notification channels" rows={channels} columns={["Channel", "Type", "Target", "Actions"]} render={(channel) => [
             channel.name,
             channel.type,
             channel.emailTo ?? channel.webhookUrl ?? "",
@@ -327,10 +338,11 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
           ]} />
         </>
       )}
+      {createdSigningSecret && <div className="notice warning" role="status">Copy this webhook signing secret now; it will not be shown again: <code>{createdSigningSecret}</code></div>}
       {action.error && <div className="notice error" role="alert">{action.error}</div>}
       {channelTestError && <div className="notice error">{channelTestError}</div>}
       <div className="panelSectionTitle">Channel Test History</div>
-      <VirtualDataTable rows={channelTestEvents} maxRows={60} columns={["When", "Channel", "Status", "Error"]} render={(event) => [
+      <VirtualDataTable tableLabel="Channel test history" rows={channelTestEvents} maxRows={60} columns={["When", "Channel", "Status", "Error"]} render={(event) => [
         formatDate(event.testedAt),
         channels.find((channel) => channel.id === event.channelId)?.name ?? event.channelId,
         <StatusPill key="status" status={event.status} />,
@@ -361,7 +373,7 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
           <button className="primary" disabled={action.busy}><Clock size={16} />Silence</button>
         </form>
       )}
-      <VirtualDataTable rows={silences} maxRows={80} columns={canManage ? ["Name", "Scope", "Window", "Reason", "Actions"] : ["Name", "Scope", "Window", "Reason"]} render={(silence) => [
+      <VirtualDataTable tableLabel="Silences" rows={silences} maxRows={80} columns={canManage ? ["Name", "Scope", "Window", "Reason", "Actions"] : ["Name", "Scope", "Window", "Reason"]} render={(silence) => [
         silence.name,
         silence.ruleId ? `Rule ${rules.find((rule) => rule.id === silence.ruleId)?.name ?? silence.ruleId}` : `Host ${hosts.find((host) => host.id === silence.hostId)?.name ?? silence.hostId ?? "all"}`,
         `${formatDate(silence.startsAt)} - ${formatDate(silence.endsAt)}`,
@@ -369,7 +381,7 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
         ...(canManage ? [<button key="delete" className="danger" disabled={action.busy} onClick={() => void confirmDelete("silence", silence.id, silence.name).catch(() => undefined)}><Trash2 size={16} /></button>] : [])
       ]} />
       <div className="panelSectionTitle">History</div>
-      <VirtualDataTable rows={events} maxRows={100} columns={["When", "State", "Message", "Delivery"]} render={(event) => [
+      <VirtualDataTable tableLabel="Alert events" rows={events} maxRows={100} columns={["When", "State", "Message", "Delivery"]} render={(event) => [
         formatDate(event.createdAt),
         <StatusPill key="state" status={event.state} />,
         <div key="message" className="alertEventMessage">
@@ -378,6 +390,7 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
         </div>,
         event.silenced ? <span key="delivery" className="pill muted">silenced</span> : event.notified ? <span key="delivery" className="pill ok">notified</span> : ""
       ]} />
+      {canManage && <NotificationSubscriptionsPanel channels={channels} hosts={hosts} />}
     </Panel>
   );
 }

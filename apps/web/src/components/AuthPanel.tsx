@@ -1,8 +1,8 @@
 import type { FormEvent } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Moon, ShieldCheck, Sun } from "lucide-react";
 import type { AdminUser } from "@composebastion/shared";
-import { postJson } from "../api.js";
+import { api, postJson } from "../api.js";
 import { BrandLockup } from "./ui/BrandLockup.js";
 import { useAsyncAction } from "../hooks/useAsyncAction.js";
 import { emptyToUndefined } from "../lib/format.js";
@@ -25,6 +25,15 @@ export function AuthPanel({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [includeDemoData, setIncludeDemoData] = useState(true);
+  const [oidcEnabled, setOidcEnabled] = useState(false);
+  const oidcError = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("oidc_error");
+
+  useEffect(() => {
+    if (needsSetup) return;
+    void api<{ enabled: boolean }>("/api/auth/oidc/status")
+      .then((status) => setOidcEnabled(status.enabled))
+      .catch(() => setOidcEnabled(false));
+  }, [needsSetup]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -47,6 +56,8 @@ export function AuthPanel({
       <section className="authPanel">
         <BrandLockup titleAs="h1" />
         <p className="authIntro">{needsSetup ? "Create the first administrator account." : "Sign in to manage your Docker hosts."}</p>
+        {oidcError && <div className="notice error" role="alert">Single sign-on was denied ({oidcError.replace(/_/g, " ")}).</div>}
+        {!needsSetup && oidcEnabled && <a className="primary" href="/api/auth/oidc/start?returnPath=%2F"><ShieldCheck size={18} aria-hidden />Continue with single sign-on</a>}
         <form onSubmit={(event) => {
           void submit(event).catch(() => undefined);
         }} className="stack">

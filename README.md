@@ -6,11 +6,11 @@
 
 <p align="center">
   A self-hosted control room for Docker hosts, Compose apps, recovery points,
-  GitHub deploys, alerts, and day-two operations.
+  guided app deploys, alerts, and day-two operations.
 </p>
 
 <p align="center">
-  <a href="https://github.com/composebastion-admin/composebastion/releases"><img alt="Release" src="https://img.shields.io/badge/release-v1.2.0-e0a23f"></a>
+  <a href="https://github.com/composebastion-admin/composebastion/releases"><img alt="Release" src="https://img.shields.io/badge/release-v1.2.1-e0a23f"></a>
   <a href="https://github.com/composebastion-admin/composebastion/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/composebastion-admin/composebastion/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/composebastion-admin/composebastion/pkgs/container/composebastion-app"><img alt="Container image" src="https://img.shields.io/badge/ghcr.io-composebastion--app-2496ed"></a>
   <a href="https://discord.gg/g25tEafYDX"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&amp;logoColor=white"></a>
@@ -21,7 +21,7 @@
 
 ComposeBastion gives you one private web console for operating multiple Docker
 servers. Add hosts over SSH or the optional host agent, see what is running,
-deploy Compose apps from GitHub, create recovery points, test restores, and keep
+deploy Git, Compose, or image-based apps, create recovery points, test restores, and keep
 operators out of raw shell work for routine actions.
 
 ComposeBastion can be installed either from published container images or from a
@@ -31,10 +31,12 @@ devices, Proxmox Docker VMs/LXCs, Portainer stacks, and any native Docker host o
 
 ## Published Release
 
-Latest published stable release: `v1.2.0`.
+Latest published stable release: `v1.2.1`.
 
-- Package and OpenAPI version: `1.2.0`.
-- GitHub stable release images: `1.2.0` and `v1.2.0`.
+Current beta candidate: `v1.3.0-beta.1`.
+
+- Package and OpenAPI version: `1.3.0-beta.1`.
+- GitHub stable release images: `1.2.1` and `v1.2.1`.
 - GitHub beta images: `beta` for both app and agent.
 - Published platforms: `linux/amd64` and `linux/arm64` for both app and agent.
 - Release gates include CI/OpenAPI, per-workspace coverage, separate
@@ -46,62 +48,85 @@ Latest published stable release: `v1.2.0`.
 
 ## Product Screenshots
 
-![ComposeBastion fleet dashboard](docs/assets/screenshots/dashboard-overview.png)
+![ComposeBastion Home with direct app URLs](docs/assets/screenshots/dashboard-overview.png)
 
 | Services and recovery | Containers and image cleanup |
 |-----------------------|------------------------------|
-| ![Services inventory with source tracking and update status](docs/assets/screenshots/services-inventory.png) | ![Container inventory with live usage, web links, and console actions](docs/assets/screenshots/containers-console.png) |
+| ![Apps catalog with direct addresses and connection actions](docs/assets/screenshots/services-inventory.png) | ![Container inventory with live usage, web links, and console actions](docs/assets/screenshots/containers-console.png) |
 | ![Recovery Center with completed, partial, and failed recovery points](docs/assets/screenshots/recovery-center.png) | ![Image cleanup preview with removable and blocked image candidates](docs/assets/screenshots/images-cleanup.png) |
 
 | Deploy and operations | Security and observability |
 |-----------------------|----------------------------|
-| ![Tracked GitHub repositories ready for branch checks and deploys](docs/assets/screenshots/github-deploy.png) | ![Host metrics across the demo fleet](docs/assets/screenshots/host-metrics.png) |
-| ![Built-in and custom app catalog templates](docs/assets/screenshots/catalog-templates.png) | ![Alert rules, silences, and notification history](docs/assets/screenshots/alerts-rules-history.png) |
+| ![Recovery-backed Safe Deploy planning](docs/assets/screenshots/safe-deploy.png) | ![Scoped service accounts and API tokens](docs/assets/screenshots/access-control.png) |
+| ![Managed Traefik ingress](docs/assets/screenshots/managed-ingress.png) | ![Outbound agents for NAT-friendly hosts](docs/assets/screenshots/outbound-agents.png) |
 
 | Recovery workflows | Admin controls |
 |--------------------|----------------|
 | ![App migration planning and execution options](docs/assets/screenshots/recovery-move.png) | ![Operations dashboard with readiness, backup health, and failed job guidance](docs/assets/screenshots/admin-operations.png) |
 | ![Recovery backup storage targets](docs/assets/screenshots/backup-storage.png) | ![Users, sessions, and host settings](docs/assets/screenshots/users-and-sessions.png) |
 
+## Apps-first daily use
+
+Home puts pinned and recently used apps beside their full addresses, Open, and Connect actions. Apps provides the full searchable catalog. Configure a host's Browser address for LAN/VPN access, and save shared preferred URLs in app Connections. Runtime state and unverified address suggestions are shown separately. Personal layout, pins, and scope are saved per account.
+
+![App connection addresses and shared URL settings](docs/assets/screenshots/app-connections.png)
+
+See the [apps-first guide](docs/apps-first.md) for address priority, permissions, personalization, navigation, and older bookmarks. The [local verification report](docs/apps-first-verification.md) records the implementation checks and baseline findings.
+
 ## Install In 5 Minutes
 
-Prerequisites: Docker Engine, Docker Compose v2, and OpenSSL. Git is only needed
-for the source-build install.
+The image installer supports Linux `amd64` and `arm64`. It requires Docker
+Engine with Compose v2, access to the Docker daemon, `curl`, OpenSSL, and `sed`.
+The optional manual checksum command also uses `sha256sum`. Git and Node.js are
+needed only for source development.
 
 ### Option A: Pull The Published Image
 
 ```bash
-mkdir -p composebastion
-cd composebastion
-curl -fsSLO https://raw.githubusercontent.com/composebastion-admin/composebastion/main/docker-compose.image.yml
-curl -fsSLO https://raw.githubusercontent.com/composebastion-admin/composebastion/main/.env.example
-cp .env.example .env
+curl -fsSL https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh | sh
 ```
 
-Edit `.env` and set at least:
+The checksummed installer creates `~/composebastion`, generates unique secrets,
+downloads the immutable v1.2.1 Compose definition, pulls the images, waits for
+the readiness endpoint, and prints local and remote browser addresses. A failed
+pull or startup can be retried with the same command without replacing secrets.
+It defaults to trusted direct HTTP for a simple homelab first install. When
+HTTPS is already configured, run:
 
 ```bash
-APP_SECRET=<unique random value from: openssl rand -base64 48>
-POSTGRES_PASSWORD=<URL-safe database password from: openssl rand -hex 32>
-# Leave DATABASE_URL blank for new Compose installations.
+curl -fsSL https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh \
+  | COMPOSEBASTION_SECURE_COOKIES=true sh
 ```
 
-`SECURE_COOKIES=true` is the production default. `http://localhost:8080` works
-for same-machine evaluation; if you must evaluate from another machine over a
-trusted direct-HTTP network, explicitly set `SECURE_COOKIES=false` and restore
-the secure default when HTTPS is configured. Never use that opt-out across an
-untrusted network.
-
-Start ComposeBastion:
+To verify the installer before running it:
 
 ```bash
-docker compose -f docker-compose.image.yml pull
-docker compose -f docker-compose.image.yml up -d
+mkdir composebastion-installer && cd composebastion-installer
+curl -fsSLO https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh
+curl -fsSLO https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/SHA256SUMS
+grep ' composebastion-install.sh$' SHA256SUMS | sha256sum --check
+sh composebastion-install.sh
 ```
 
-Open `http://localhost:8080`, create the first owner account, and choose
+Stop the services without removing containers or data:
+
+```bash
+cd ~/composebastion && docker compose --env-file .env -f docker-compose.image.yml stop
+```
+
+Remove containers while preserving database and Redis volumes:
+
+```bash
+cd ~/composebastion && docker compose --env-file .env -f docker-compose.image.yml down --remove-orphans
+```
+
+Do not use `down -v` for ordinary operation or upgrades; it permanently erases
+the database and Redis volumes. The destructive factory-reset procedure is
+separated in the [installation guide](docs/installation.md).
+
+Open `http://<Docker-host-IP>:8080`, create the first owner account, and choose
 `Include demo workspace` if you want a ready-made showcase. The demo seeds
-multiple hosts, Compose apps, GitHub deployments, alerts, backups, recovery
+multiple hosts, Compose apps, guided Git deployments, alerts, backups, recovery
 points, storage targets, image scans, migration runs, and catalog templates.
 You can remove it later like any other demo data.
 
@@ -111,9 +136,10 @@ the [installation guide](docs/installation.md).
 Use the published image install for NAS devices, Proxmox Docker VMs/LXCs,
 Portainer stacks, and home servers. Use the source build only when you are
 developing ComposeBastion or intentionally customizing the checkout.
-Normal users should update through a published `latest`, `beta`, version, or
-immutable `sha-*` image; they should not check out `dev` and compile the
-release toolchain on the server.
+Normal stable users should install the exact versioned release and follow the
+upgrade guide for later versions. The moving `latest`, `main`, and `beta`
+channels are opt-in testing or convenience channels; normal users should not
+check out `dev` and compile the release toolchain on the server.
 
 Published images:
 
@@ -125,15 +151,15 @@ Image tags:
 | Tag | Use |
 |-----|-----|
 | `latest` | Latest verified stable release for simple homelab/NAS updates. |
-| `1.2.0` or `v1.2.0` | Exact stable release pin for controlled homelab deployments. |
+| `1.2.1` or `v1.2.1` | Exact stable release pin for controlled homelab deployments. |
 | `main` | Latest fully scanned build from the protected main branch. |
 | `beta` | Latest fully scanned beta candidate for app and agent testing. |
 | `sha-*` | Immutable full-commit verification or rollback testing. |
 
 Main and beta builds publish their branch alias and full-commit `sha-*` indexes
 from the already scanned platform archives. Stable release tags rescan the
-protected main indexes and then promote them to version tags such as `1.2.0`
-and `v1.2.0`, the minor tag, and `latest`; they do not rebuild. The archived
+protected main indexes and then promote them to version tags such as `1.2.1`
+and `v1.2.1`, the minor tag, and `latest`; they do not rebuild. The archived
 [1.2 beta testing notes](docs/beta-release.md) describe the preceding beta.
 
 ### Option B: Build From Source
@@ -200,7 +226,7 @@ npm run upgrade:source
 |------|------------------------|
 | Multi-host visibility | Containers, images, networks, volumes, Compose stacks, host metrics, and job history across all connected hosts. |
 | Safer Docker actions | Typed jobs for start, stop, restart, remove, pull, prune, deploy, backup, restore, and migration workflows. |
-| GitHub deploys | Track private or public GitHub Compose repositories with encrypted read-only tokens, branch discovery, preview, deploy, and redeploy. |
+| Guided deploys | Paste or upload a Git, Compose, or image source, analyze it on the target host, review detected requirements, deploy it, and reuse it from My Library. |
 | Recovery confidence | Recovery points, storage targets, backup health attention, readiness scoring, restore drills, profiles, clone restores, and migration runs. |
 | Team operations | Owner/admin/operator/viewer roles, active sessions, audit logs, request IDs, rate limits, and alert history. |
 | Practical security | Encrypted secrets, origin checks, credentialed CORS controls, Docker-only agent endpoints, and viewer-safe inspect output. |
@@ -209,7 +235,7 @@ npm run upgrade:source
 
 1. Add a Docker host over SSH or the host agent.
 2. Review inventory in Services, Containers, Images, Networks, and Volumes.
-3. Deploy or track Compose apps from GitHub.
+3. Analyze and deploy Git, Compose, or image sources, then reuse them from My Library.
 4. Create recovery points and run clone-only restore drills.
 5. Watch Admin -> Operations and Backup inventory for worker health, backup health attention, and failed jobs.
 6. Add alert channels and metric thresholds for the services that matter.
@@ -224,9 +250,9 @@ recovery drills, and migration examples. Demo hosts are tagged `demo` and use
 simulated Docker actions, so you can click through workflows without needing
 three real servers.
 
-| GitHub deploy tracking | Catalog templates |
+| Deploy and My Library | Catalog templates |
 |------------------------|-------------------|
-| ![Tracked GitHub repositories ready for branch checks and deploys](docs/assets/screenshots/github-deploy.png) | ![Built-in and custom app catalog templates](docs/assets/screenshots/catalog-templates.png) |
+| ![Guided source analysis, deployment review, and My Library](docs/assets/screenshots/deploy-library.png) | ![Built-in and custom app catalog templates](docs/assets/screenshots/catalog-templates.png) |
 
 | Hosts and files | Images and updates |
 |-----------------|--------------------|
@@ -251,6 +277,7 @@ project discussion, questions, and updates.
 - [Opt-in container hardening](docs/container-hardening.md)
 - [API contract notes](docs/api-contracts.md)
 - [OpenAPI summary](docs/openapi.md)
+- [API and Git automation examples](docs/api-automation.md)
 
 ## Production Checklist
 
@@ -272,7 +299,7 @@ project discussion, questions, and updates.
 
 - Multi-host Docker inventory and management.
 - SSH and optional host-agent connection modes.
-- Compose deploys, GitHub repository tracking, branch checks, and redeploy jobs.
+- Guided Git, Compose, YAML upload, and image deployment with reusable My Library sources.
 - Recovery points, recovery profiles, storage targets, backup health attention,
   restore drills, readiness scoring, and migration workflows.
 - Host metrics, host metric alerts, email/webhook notifications, alert silences,
@@ -319,6 +346,10 @@ npm run typecheck
 npm test
 npm run smoke:web
 ```
+
+If a development checkout has stale or duplicated ignored dependencies, remove
+only that checkout's `node_modules` and run `npm ci` again under Node 24. Do not
+reuse a dependency tree created by an older Node major version.
 
 Useful checks:
 

@@ -61,6 +61,16 @@ describe("HTTP security configuration", () => {
     expect(parsed.CORS_ORIGINS).toEqual(["https://console.example.com", "http://localhost:5173"]);
   });
 
+  it("allows only exact operator-configured HTTP origins for LAN Compose files", () => {
+    expect(parseEnv({}).COMPOSE_PRIVATE_ORIGINS).toEqual([]);
+    expect(parseEnv({ COMPOSE_PRIVATE_ORIGINS: "https://Files.internal:443/, http://[fd00::1]:8080" })
+      .COMPOSE_PRIVATE_ORIGINS).toEqual(["https://files.internal", "http://[fd00::1]:8080"]);
+    for (const origin of ["*", "https://*.test", "file:///srv", "https://user@files.test",
+      "https://files.test/path", "https://files.test?q=1", "https://files.test#part"]) {
+      expect(() => parseEnv({ COMPOSE_PRIVATE_ORIGINS: origin })).toThrow("COMPOSE_PRIVATE_ORIGINS");
+    }
+  });
+
   it("allows explicit production origins without reflecting arbitrary sites", () => {
     expect(isAllowedCorsOrigin(undefined, [], "production")).toBe(true);
     expect(isAllowedCorsOrigin("https://console.example.com", ["https://console.example.com"], "production")).toBe(true);
@@ -111,6 +121,24 @@ describe("HTTP security configuration", () => {
     expect(parseEnv({ ...base, BLOCK_PRIVATE_S3_ENDPOINTS: "true" }).BLOCK_PRIVATE_S3_ENDPOINTS).toBe(true);
     expect(parseEnv(base).ALLOW_PRIVATE_WEBHOOK_URLS).toBe(false);
     expect(parseEnv({ ...base, ALLOW_PRIVATE_WEBHOOK_URLS: "true" }).ALLOW_PRIVATE_WEBHOOK_URLS).toBe(true);
+  });
+
+  it("uses conservative configurable retention defaults", () => {
+    const parsed = parseEnv({ APP_SECRET: uniqueAppSecret });
+    expect(parsed.METRICS_RETENTION_DAYS).toBe(30);
+    expect(parsed.JOB_RETENTION_DAYS).toBe(30);
+    expect(parsed.WEBHOOK_DELIVERY_RETENTION_DAYS).toBe(30);
+    expect(parsed.FLEET_HISTORY_RETENTION_DAYS).toBe(7);
+    expect(parsed.DEPLOYMENT_RUN_RETENTION_DAYS).toBe(180);
+    expect(parsed.AUDIT_RETENTION_DAYS).toBe(365);
+    expect(parseEnv({
+      APP_SECRET: uniqueAppSecret,
+      FLEET_HISTORY_RETENTION_DAYS: "14",
+      AUDIT_RETENTION_DAYS: "730"
+    })).toMatchObject({
+      FLEET_HISTORY_RETENTION_DAYS: 14,
+      AUDIT_RETENTION_DAYS: 730
+    });
   });
 });
 

@@ -6,13 +6,13 @@
 # databases. Otherwise POSTGRES_PASSWORD is interpolated into DATABASE_URL, so
 # generate it with `openssl rand -hex 32` or another URL-safe method.
 #
+# This v1.2.1 release definition falls back to its exact stable image tag.
 # For production, pin COMPOSEBASTION_VERSION in .env to one reviewed
-# sha-<40-character-commit> index. For homelab/NAS convenience updates, leave
-# it as latest and run pull before up. The currently published stable release
-# is 1.2.0; latest remains a moving, non-production convenience.
+# sha-<40-character-commit> index. Set it to latest only when intentionally
+# following the moving stable channel.
 services:
   storage-init:
-    image: ${COMPOSEBASTION_IMAGE:-ghcr.io/composebastion-admin/composebastion-app}:${COMPOSEBASTION_VERSION:-latest}
+    image: ${COMPOSEBASTION_IMAGE:-ghcr.io/composebastion-admin/composebastion-app}:${COMPOSEBASTION_VERSION:-1.2.1}
     pull_policy: always
     user: "0:0"
     command: ["node", "/app/scripts/prepare-backup-storage.mjs"]
@@ -32,7 +32,7 @@ services:
     restart: "no"
 
   database-init:
-    image: ${COMPOSEBASTION_IMAGE:-ghcr.io/composebastion-admin/composebastion-app}:${COMPOSEBASTION_VERSION:-latest}
+    image: ${COMPOSEBASTION_IMAGE:-ghcr.io/composebastion-admin/composebastion-app}:${COMPOSEBASTION_VERSION:-1.2.1}
     pull_policy: always
     user: "1000:1000"
     command: ["node", "/app/scripts/prepare-database-upgrade.mjs", "reconcile", "--state-file", "/var/lib/composebastion/upgrade-state/database-transition.json"]
@@ -52,7 +52,7 @@ services:
     restart: "no"
 
   app:
-    image: ${COMPOSEBASTION_IMAGE:-ghcr.io/composebastion-admin/composebastion-app}:${COMPOSEBASTION_VERSION:-latest}
+    image: ${COMPOSEBASTION_IMAGE:-ghcr.io/composebastion-admin/composebastion-app}:${COMPOSEBASTION_VERSION:-1.2.1}
     pull_policy: always
     command: ["node", "apps/api/dist/server.js"]
     environment:
@@ -70,6 +70,8 @@ services:
       TRUST_PROXY: ${TRUST_PROXY:-false}
       ALLOW_PRIVATE_AGENT_URLS: ${ALLOW_PRIVATE_AGENT_URLS:-false}
       ALLOW_PRIVATE_WEBHOOK_URLS: ${ALLOW_PRIVATE_WEBHOOK_URLS:-false}
+      ALLOW_PRIVATE_OIDC_URLS: ${ALLOW_PRIVATE_OIDC_URLS:-false}
+      COMPOSE_PRIVATE_ORIGINS: ${COMPOSE_PRIVATE_ORIGINS:-}
       BLOCK_PRIVATE_S3_ENDPOINTS: ${BLOCK_PRIVATE_S3_ENDPOINTS:-false}
       BACKUP_ENCRYPTION_KEYS: ${BACKUP_ENCRYPTION_KEYS:-}
       BACKUP_ENCRYPTION_ACTIVE_KEY_ID: ${BACKUP_ENCRYPTION_ACTIVE_KEY_ID:-app_secret}
@@ -107,7 +109,7 @@ services:
     restart: unless-stopped
 
   worker:
-    image: ${COMPOSEBASTION_IMAGE:-ghcr.io/composebastion-admin/composebastion-app}:${COMPOSEBASTION_VERSION:-latest}
+    image: ${COMPOSEBASTION_IMAGE:-ghcr.io/composebastion-admin/composebastion-app}:${COMPOSEBASTION_VERSION:-1.2.1}
     pull_policy: always
     command: ["node", "apps/api/dist/worker.js"]
     environment:
@@ -119,6 +121,8 @@ services:
       BACKUP_DIR: /data/backups
       ALLOW_PRIVATE_AGENT_URLS: ${ALLOW_PRIVATE_AGENT_URLS:-false}
       ALLOW_PRIVATE_WEBHOOK_URLS: ${ALLOW_PRIVATE_WEBHOOK_URLS:-false}
+      ALLOW_PRIVATE_OIDC_URLS: ${ALLOW_PRIVATE_OIDC_URLS:-false}
+      COMPOSE_PRIVATE_ORIGINS: ${COMPOSE_PRIVATE_ORIGINS:-}
       BLOCK_PRIVATE_S3_ENDPOINTS: ${BLOCK_PRIVATE_S3_ENDPOINTS:-false}
       BACKUP_ENCRYPTION_KEYS: ${BACKUP_ENCRYPTION_KEYS:-}
       BACKUP_ENCRYPTION_ACTIVE_KEY_ID: ${BACKUP_ENCRYPTION_ACTIVE_KEY_ID:-app_secret}

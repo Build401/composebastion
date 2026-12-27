@@ -2,6 +2,7 @@ import "./types.js";
 import { randomUUID } from "node:crypto";
 import { accessSync, constants, existsSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
@@ -17,24 +18,36 @@ import { registerAuditRoutes } from "./routes/audit.js";
 import { registerBackupRoutes } from "./routes/backups.js";
 import { registerBackupScheduleRoutes } from "./routes/backupSchedules.js";
 import { registerAlertRoutes } from "./routes/alerts.js";
+import { registerAppExperienceRoutes } from "./routes/appExperience.js";
 import { registerAppRoutes } from "./routes/apps.js";
 import { registerCatalogRoutes } from "./routes/catalog.js";
+import { registerCapabilityRoutes } from "./routes/capabilities.js";
 import { registerComposeRoutes } from "./routes/compose.js";
 import { registerImageIntelligenceRoutes } from "./routes/imageIntelligence.js";
 import { registerConfigRoutes } from "./routes/config.js";
 import { registerContainerRoutes } from "./routes/containers.js";
 import { registerDemoRoutes } from "./routes/demo.js";
 import { registerDeploymentRoutes } from "./routes/deployments.js";
+import { registerDeploymentRunRoutes } from "./routes/deploymentRuns.js";
 import { registerFavoriteRoutes } from "./routes/favorites.js";
 import { registerFileRoutes } from "./routes/files.js";
+import { registerFleetRoutes } from "./routes/fleet.js";
 import { registerGithubRoutes } from "./routes/github.js";
+import { registerGitAutomationRoutes } from "./routes/gitAutomation.js";
 import { registerHostRoutes } from "./routes/hosts.js";
+import { registerIdentityRoutes } from "./routes/identity.js";
+import { registerIngressRoutes } from "./routes/ingress.js";
 import { registerHostMetricRoutes } from "./routes/hostMetrics.js";
 import { registerHostTerminalRoutes } from "./routes/hostTerminal.js";
 import { registerJobRoutes } from "./routes/jobs.js";
+import { registerNotificationRoutes } from "./routes/notifications.js";
+import { registerPrometheusMetricRoutes } from "./routes/prometheusMetrics.js";
+import { registerOutboundAgentRoutes } from "./routes/outboundAgents.js";
 import { registerRegistryRoutes } from "./routes/registries.js";
 import { registerRecoveryCenterRoutes } from "./routes/recoveryCenter.js";
 import { registerSelfUpdateRoutes } from "./routes/selfUpdate.js";
+import { registerServiceAccountRoutes } from "./routes/serviceAccounts.js";
+import { registerAccessGrantRoutes } from "./routes/accessGrants.js";
 import { registerUserRoutes } from "./routes/users.js";
 import { registerRequestId } from "./plugins/requestId.js";
 import { registerApiVersionAliasRoutes } from "./routes/apiVersion.js";
@@ -45,12 +58,17 @@ import { sendApiError } from "./services/apiError.js";
 import { apiLogFields } from "./services/operationLogs.js";
 import { healthCheckRateLimit } from "./services/rateLimits.js";
 import { runtimeVersionMetadata } from "./services/version.js";
+import { recordApiRequest } from "./services/prometheusMetrics.js";
 
 export async function buildServer() {
-  const app = Fastify({ logger: true, bodyLimit: 10 * 1024 * 1024, trustProxy: env.TRUST_PROXY, requestIdHeader: "x-request-id", genReqId: (req) => {
+  const trustProxy = typeof env.TRUST_PROXY === "number" ? false : env.TRUST_PROXY;
+  const app = Fastify({ logger: true, bodyLimit: 10 * 1024 * 1024, trustProxy, requestIdHeader: "x-request-id", genReqId: (req) => {
     const incoming = req.headers["x-request-id"];
     return typeof incoming === "string" && incoming.trim() ? incoming.trim() : randomUUID();
   } });
+  if (typeof env.TRUST_PROXY === "number" && env.TRUST_PROXY > 0) {
+    app.log.warn("Numeric TRUST_PROXY hop counts are unsupported. Forwarded headers are disabled. Configure trusted proxy IP addresses or subnets.");
+  }
 
   await registerRequestId(app);
   const requestStartTimes = new WeakMap<object, number>();
@@ -59,7 +77,9 @@ export async function buildServer() {
   });
   app.addHook("onResponse", async (request, reply) => {
     if (!request.raw.url?.startsWith("/api/")) return;
-    app.log.info(apiLogFields(request, reply, requestStartTimes.get(request) ?? Date.now()), "api.request");
+    const started = requestStartTimes.get(request) ?? Date.now();
+    recordApiRequest(reply.statusCode, Date.now() - started);
+    app.log.info(apiLogFields(request, reply, started), "api.request");
   });
 
   app.setErrorHandler((error, request, reply) => {
@@ -116,7 +136,17 @@ export async function buildServer() {
   await app.register(cookie);
   app.addHook("preHandler", async (request, reply) => {
     if (!request.raw.url?.startsWith("/api/")) return;
+    const bearer = request.headers.authorization?.startsWith("Bearer ") === true;
+    if (/^\/api\/v1\/webhooks\/deployments\/[0-9a-f-]+(?:\?|$)/i.test(request.raw.url)) return;
+    if (/^\/api\/(?:v1\/)?agent-enrollments\/consume(?:\?|$)/i.test(request.raw.url)) return;
+    if (bearer && /^\/api\/(?:v1\/)?auth(?:\/|\?|$)/.test(request.raw.url)) {
+      return sendApiError(reply, 403, "FORBIDDEN", "API tokens cannot call browser session endpoints");
+    }
     if (!isUnsafeHttpMethod(request.method)) return;
+    // Bearer requests are not ambient browser credentials and therefore are
+    // not vulnerable to cookie-based CSRF. The route still has to opt in and
+    // authenticate the token in its role guard.
+    if (bearer) return;
     if (isTrustedUnsafeRequestOrigin(request.headers.origin, request.headers.host, env.CORS_ORIGINS, env.NODE_ENV)) return;
     return sendApiError(reply, 403, "FORBIDDEN", "Origin is not allowed for mutating API requests");
   });
@@ -221,13 +251,19 @@ export async function buildServer() {
   };
 
   await registerAuthRoutes(app);
+  await registerIdentityRoutes(app);
+  await registerIngressRoutes(app);
   await registerAuditRoutes(app);
+  await registerCapabilityRoutes(app);
   await registerHostRoutes(app);
   await registerHostTerminalRoutes(app);
+  await registerOutboundAgentRoutes(app);
   await registerAppRoutes(app);
+  await registerAppExperienceRoutes(app);
   await registerContainerRoutes(app);
   await registerDemoRoutes(app);
   await registerDeploymentRoutes(app);
+  await registerDeploymentRunRoutes(app);
   await registerComposeRoutes(app);
   await registerCatalogRoutes(app);
   await registerImageIntelligenceRoutes(app);
@@ -235,13 +271,19 @@ export async function buildServer() {
   await registerBackupScheduleRoutes(app);
   await registerRecoveryCenterRoutes(app);
   await registerAlertRoutes(app);
+  await registerNotificationRoutes(app);
+  await registerPrometheusMetricRoutes(app);
   await registerConfigRoutes(app);
   await registerFavoriteRoutes(app);
   await registerFileRoutes(app);
+  await registerFleetRoutes(app);
   await registerGithubRoutes(app);
+  await registerGitAutomationRoutes(app);
   await registerHostMetricRoutes(app);
   await registerRegistryRoutes(app);
   await registerSelfUpdateRoutes(app);
+  await registerServiceAccountRoutes(app);
+  await registerAccessGrantRoutes(app);
   await registerUserRoutes(app);
   await registerJobRoutes(app);
   await registerApiVersionAliasRoutes(app);
@@ -269,7 +311,7 @@ async function main() {
   await app.listen({ host: env.API_HOST, port: env.API_PORT });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
     console.error(error);
     process.exit(1);

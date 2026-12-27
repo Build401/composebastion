@@ -1,6 +1,19 @@
 import { z } from "zod";
 import { parseReleaseVersion } from "./versions.js";
 export * from "./versions.js";
+export * from "./appAccess.js";
+import { browserAddressSchema } from "./appAccess.js";
+export * from "./access.js";
+export * from "./capabilities.js";
+export * from "./deploymentAutomation.js";
+export * from "./deploymentRuns.js";
+export * from "./fleet.js";
+export * from "./identity.js";
+export * from "./ingress.js";
+export * from "./notifications.js";
+export * from "./outboundAgents.js";
+export * from "./platformPrimitives.js";
+export * from "./productEvents.js";
 import { normalizeSavedRegistryOrigin } from "./registry.js";
 export * from "./registry.js";
 import {
@@ -12,6 +25,15 @@ import {
 export * from "./gitUrls.js";
 import { validatePasswordStrength } from "./password.js";
 import { paginationQuerySchema } from "./pagination.js";
+
+// Zod applies defaults inside optional fields. A PATCH must leave omitted
+// fields untouched, even when the corresponding create schema has defaults.
+export function partialWithoutDefaults<T extends z.ZodRawShape>(schema: z.ZodObject<T>) {
+  const fields = Object.fromEntries(Object.entries(schema.shape).map(([name, field]) =>
+    [name, field instanceof z.ZodDefault ? field.unwrap() : field]
+  )) as { [K in keyof T]: T[K] extends z.ZodDefault<infer U> ? U : T[K] };
+  return z.object(fields).partial();
+}
 
 export const CONFIG_BACKUP_FORMAT_VERSION = 1;
 
@@ -125,9 +147,10 @@ const dockerHostAgentUrlSchema = z.string().url().refine((value) => {
 const dockerHostBaseSchema = z.object({
   name: z.string().min(1).max(80),
   hostname: z.string().min(1).max(255),
+  browserAddress: browserAddressSchema.nullable().optional(),
   port: z.coerce.number().int().min(1).max(65535).default(22),
   username: z.string().min(1).max(80),
-  connectionMode: z.enum(["ssh", "agent"]).default("ssh"),
+  connectionMode: z.enum(["ssh", "agent", "outbound_agent"]).default("ssh"),
   sshAuthType: z.enum(["key", "password"]).default("key"),
   sshPrivateKey: z.string().optional(),
   sshKeyPassphrase: z.string().optional(),
@@ -150,7 +173,7 @@ export const dockerHostCreateSchema = dockerHostBaseSchema.superRefine((value, c
   }
 });
 
-export const dockerHostUpdateSchema = dockerHostBaseSchema.partial().extend({
+export const dockerHostUpdateSchema = partialWithoutDefaults(dockerHostBaseSchema).extend({
   sshPrivateKey: z.string().min(1).optional(),
   sshKeyPassphrase: z.string().min(1).optional(),
   sshPassword: z.string().min(1).optional(),
@@ -184,9 +207,10 @@ export const dockerHostSchema = z.object({
   id: idSchema,
   name: z.string(),
   hostname: z.string(),
+  browserAddress: browserAddressSchema.nullable().optional(),
   port: z.number(),
   username: z.string(),
-  connectionMode: z.enum(["ssh", "agent"]),
+  connectionMode: z.enum(["ssh", "agent", "outbound_agent"]),
   sshAuthType: z.enum(["key", "password"]),
   agentUrl: z.string().nullable(),
   dockerSocketPath: z.string(),
@@ -266,7 +290,7 @@ export const resourceSnapshotSchema = z.object({
   kind: resourceKindSchema,
   externalId: z.string(),
   name: z.string(),
-  data: z.record(z.unknown()),
+  data: z.record(z.string(), z.unknown()),
   updatedAt: z.string()
 });
 
@@ -282,7 +306,7 @@ export const composeStackCreateSchema = z.object({
   env: z.string().default("")
 });
 
-export const composeStackUpdateSchema = composeStackCreateSchema.partial();
+export const composeStackUpdateSchema = partialWithoutDefaults(composeStackCreateSchema);
 
 export const composeStackProxyFieldsSchema = z.object({
   domains: z.array(z.string().trim().min(1).max(255)).default([]),
@@ -310,7 +334,7 @@ export const composeStackSchema = z.object({
   tlsDesired: z.boolean().default(false),
   updatePolicyEnabled: z.boolean().default(false),
   updatePolicyChannel: z.enum(["digest", "patch", "minor"]).nullable().optional(),
-  sourceType: z.string().default("ui").optional(),
+  sourceType: z.string().optional(),
   sourceRepositoryUrl: z.string().nullable().optional(),
   sourceBranch: z.string().nullable().optional(),
   sourceWorkingDir: z.string().nullable().optional(),
@@ -325,7 +349,7 @@ export const composeStackSchema = z.object({
   updatedAt: z.string()
 });
 
-export const composeStackProxyUpdateSchema = composeStackProxyFieldsSchema.partial();
+export const composeStackProxyUpdateSchema = partialWithoutDefaults(composeStackProxyFieldsSchema);
 
 export const backupKindSchema = z.enum(["volume", "host_path"]);
 export const backupStatusSchema = z.enum(["queued", "running", "completed", "partial", "failed"]);
@@ -353,7 +377,7 @@ export const backupSchema = z.object({
   error: z.string().nullable(),
   createdAt: z.string(),
   completedAt: z.string().nullable(),
-  metadata: z.record(z.unknown())
+  metadata: z.record(z.string(), z.unknown())
 });
 
 export const backupCreateSchema = z.object({
@@ -563,7 +587,7 @@ export const selfUpdateConfigSchema = selfUpdateConfigBaseSchema.superRefine((va
   }
 });
 
-export const selfUpdateConfigInputSchema = selfUpdateConfigBaseSchema.partial().superRefine((value, ctx) => {
+export const selfUpdateConfigInputSchema = partialWithoutDefaults(selfUpdateConfigBaseSchema).superRefine((value, ctx) => {
   if (value.versionMode === "pinned" && (!value.targetVersion || value.targetVersion === "latest")) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Pinned updates require a release version", path: ["targetVersion"] });
   } else if (value.versionMode === "pinned" && !parseReleaseVersion(value.targetVersion)) {
@@ -655,11 +679,11 @@ export const dockerActionSchema = z.discriminatedUnion("type", [
     gateway: z.string().optional(),
     attachable: z.boolean().default(false),
     internal: z.boolean().default(false),
-    labels: z.record(z.string()).default({})
+    labels: z.record(z.string(), z.string()).default({})
   }),
   withHost("network.remove", { networkId: z.string().min(1) }),
   withHost("network.prune", {}),
-  withHost("volume.create", { name: dockerVolumeNameSchema, labels: z.record(z.string()).default({}) }),
+  withHost("volume.create", { name: dockerVolumeNameSchema, labels: z.record(z.string(), z.string()).default({}) }),
   withHost("volume.remove", { volumeName: z.string().min(1), force: z.boolean().default(false) }),
   withHost("volume.prune", {}),
   withHost("volume.backup", { backupId: idSchema, volumeName: dockerVolumeNameSchema }),
@@ -686,6 +710,18 @@ export const dockerActionSchema = z.discriminatedUnion("type", [
     networkMode: z.enum(["clone", "reuse"]).default("clone"),
     drill: z.boolean().default(false)
   }),
+  withHost("deployment.run", {
+    runId: idSchema,
+    stackId: idSchema
+  }),
+  withHost("deployment.githubCompatibility", {
+    analysisId: idSchema,
+    repositoryId: idSchema,
+    mode: z.enum(["api", "host_clone"]),
+    repositoryUrl: z.string().trim().min(1).max(2048),
+    branch: z.string().trim().min(1).max(255),
+    composePath: composePathSchema
+  }),
   withHost("migration.execute", {
     migrationRunId: idSchema,
     strategy: z.enum(["safe_move", "warm_move", "clone"]).default("clone"),
@@ -699,7 +735,11 @@ export const dockerActionSchema = z.discriminatedUnion("type", [
     workingDir: hostPathSchema,
     composePath: composePathSchema,
     gitPullBeforeDeploy: z.boolean().optional(),
-    branch: z.string().min(1).max(255).optional()
+    branch: z.string().min(1).max(255).optional(),
+    imageOverrides: z.record(
+      z.string().trim().min(1).max(255),
+      z.string().trim().min(1).max(512)
+    ).optional()
   }),
   withHost("compose.writeDeployPath", {
     projectName: composeProjectNameSchema,
@@ -712,7 +752,11 @@ export const dockerActionSchema = z.discriminatedUnion("type", [
   }),
   withHost("compose.deploy", {
     stackId: idSchema,
-    pullBeforeDeploy: z.boolean().default(false)
+    pullBeforeDeploy: z.boolean().default(false),
+    imageOverrides: z.record(
+      z.string().trim().min(1).max(255),
+      z.string().trim().min(1).max(512)
+    ).optional()
   }),
   withHost("compose.stop", { stackId: idSchema }),
   withHost("compose.remove", { stackId: idSchema, removeVolumes: z.boolean().default(false) }),
@@ -772,8 +816,8 @@ export const operationJobSchema = z.object({
   type: z.string(),
   status: z.enum(["queued", "running", "completed", "failed", "canceled"]),
   hostId: idSchema.nullable(),
-  payload: z.record(z.unknown()),
-  result: z.record(z.unknown()).nullable(),
+  payload: z.record(z.string(), z.unknown()),
+  result: z.record(z.string(), z.unknown()).nullable(),
   progress: z.array(jobProgressStepSchema).default([]),
   sensitiveFieldsRedacted: z.boolean().optional(),
   correlationId: z.string(),
@@ -799,11 +843,14 @@ export const workerStatusSchema = z.object({
 export const auditEventSchema = z.object({
   id: idSchema,
   userId: idSchema.nullable(),
+  principalType: z.enum(["user", "service_account", "system"]).nullable().default(null),
+  principalId: idSchema.nullable().default(null),
+  serviceAccountId: idSchema.nullable().default(null),
   hostId: idSchema.nullable(),
   action: z.string(),
   targetKind: z.string().nullable(),
   targetId: z.string().nullable(),
-  details: z.record(z.unknown()),
+  details: z.record(z.string(), z.unknown()),
   createdAt: z.string()
 });
 
@@ -851,8 +898,8 @@ export const githubRepositoryCreateSchema = z.object({
   githubToken: z.string().max(4096).optional()
 });
 
-export const githubRepositoryUpdateSchema = githubRepositoryCreateSchema.partial().extend({
-  clearGithubToken: z.boolean().default(false).optional()
+export const githubRepositoryUpdateSchema = partialWithoutDefaults(githubRepositoryCreateSchema).extend({
+  clearGithubToken: z.boolean().optional()
 });
 
 export const githubRepositoryAccessCheckSchema = z.object({
@@ -897,7 +944,7 @@ export const githubRepositoryDeploySchema = z.object({
   projectName: composeProjectNameSchema.optional(),
   composeYaml: z.string().min(1).optional(),
   env: z.string().optional(),
-  mode: z.enum(["api", "host_clone"]).default("api").optional(),
+  mode: z.enum(["api", "host_clone"]).optional(),
   hostCloneUrl: gitRepositoryUrlSchema.optional(),
   hostCloneDirectory: z.string().min(1).max(1024).optional()
 });
@@ -951,7 +998,8 @@ export const deploymentAnalysisCreateSchema = z.object({
   composePath: deploymentComposePathSchema.optional(),
   credentialUsername: z.string().max(255).optional(),
   credentialSecret: z.string().max(4096).optional(),
-  sourceId: idSchema.optional()
+  sourceId: idSchema.optional(),
+  requestedSourceRevision: z.string().trim().toLowerCase().regex(/^[0-9a-f]{40}([0-9a-f]{24})?$/).optional()
 }).superRefine((value, ctx) => {
   if (Boolean(value.credentialUsername) !== Boolean(value.credentialSecret)) {
     ctx.addIssue({
@@ -999,7 +1047,13 @@ export const deploymentSourceCreateSchema = z.object({
   env: z.string().max(512 * 1024).optional(),
   defaultHostId: idSchema.optional(),
   credentialUsername: z.string().max(255).optional(),
-  credentialSecret: z.string().max(4096).optional()
+  credentialSecret: z.string().max(4096).optional(),
+  gitProvider: z.enum(["github", "gitlab", "gitea"]).optional(),
+  repositoryIdentity: z.string().trim().min(1).max(500).optional(),
+  refPattern: z.string().trim().min(1).max(255).optional(),
+  autoDeploy: z.boolean().optional(),
+  pollingIntervalSeconds: z.number().int().min(60).max(86_400).optional(),
+  webhookSecret: z.string().min(16).max(4096).optional()
 }).superRefine((value, ctx) => {
   if (Boolean(value.credentialUsername) !== Boolean(value.credentialSecret)) {
     ctx.addIssue({
@@ -1032,7 +1086,7 @@ export const deploymentSourceUpdateSchema = z.object({
   workingDir: hostPathSchema.nullable().optional(),
   projectName: composeProjectNameSchema.optional(),
   defaultHostId: idSchema.nullable().optional(),
-  safeEnvironment: z.record(z.string().max(4096))
+  safeEnvironment: z.record(z.string(), z.string().max(4096))
     .refine((value) => Object.keys(value).length <= 256, "Too many environment defaults")
     .refine(
       (value) => Object.values(value).every((entry) => !/[\0\r\n]/.test(entry)),
@@ -1041,7 +1095,14 @@ export const deploymentSourceUpdateSchema = z.object({
     .optional(),
   credentialUsername: z.string().max(255).nullable().optional(),
   credentialSecret: z.string().max(4096).optional(),
-  clearCredential: z.boolean().default(false).optional()
+  clearCredential: z.boolean().optional(),
+  gitProvider: z.enum(["github", "gitlab", "gitea"]).nullable().optional(),
+  repositoryIdentity: z.string().trim().min(1).max(500).nullable().optional(),
+  refPattern: z.string().trim().min(1).max(255).nullable().optional(),
+  autoDeploy: z.boolean().optional(),
+  pollingIntervalSeconds: z.number().int().min(60).max(86_400).optional(),
+  webhookSecret: z.string().min(16).max(4096).optional(),
+  clearWebhookSecret: z.boolean().optional()
 });
 
 export const deploymentSourceSchema = z.object({
@@ -1055,9 +1116,16 @@ export const deploymentSourceSchema = z.object({
   projectName: z.string(),
   defaultHostId: idSchema.nullable(),
   targetHostIds: z.array(idSchema).default([]),
-  safeEnvironment: z.record(z.string()).default({}),
+  safeEnvironment: z.record(z.string(), z.string()).default({}),
   hasCredential: z.boolean(),
-  metadata: z.record(z.unknown()),
+  gitProvider: z.enum(["github", "gitlab", "gitea"]).nullable().default(null),
+  repositoryIdentity: z.string().nullable().default(null),
+  refPattern: z.string().nullable().default(null),
+  autoDeploy: z.boolean().default(false),
+  pollingIntervalSeconds: z.number().int().min(60).max(86_400).default(300),
+  hasWebhookSecret: z.boolean().default(false),
+  lastPolledAt: z.string().nullable().default(null),
+  metadata: z.record(z.string(), z.unknown()),
   lastDeployedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string()
@@ -1115,7 +1183,7 @@ export const configExportSchema = z.object({
 
 export const configImportSchema = z.object({
   passphrase: z.string().min(12),
-  backup: z.record(z.unknown())
+  backup: z.record(z.string(), z.unknown())
 });
 
 export type FavoriteImage = z.infer<typeof favoriteImageSchema>;
@@ -1151,16 +1219,20 @@ export const userUpdateSchema = z.object({
 
 export const notificationChannelCreateSchema = z.object({
   name: z.string().min(1).max(80),
-  type: z.enum(["email", "webhook"]),
+  type: z.enum(["email", "webhook", "slack", "discord", "teams_workflow"]),
   emailTo: z.string().email().optional(),
   webhookUrl: z.string().url().optional(),
+  signingSecret: z.string().min(16).max(512).optional(),
   enabled: z.boolean().default(true)
 }).superRefine((value, ctx) => {
   if (value.type === "email" && !value.emailTo) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Email recipient is required", path: ["emailTo"] });
   }
-  if (value.type === "webhook" && !value.webhookUrl) {
+  if (value.type !== "email" && !value.webhookUrl) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Webhook URL is required", path: ["webhookUrl"] });
+  }
+  if (value.type !== "webhook" && value.signingSecret) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Signing secrets are supported only for generic webhooks", path: ["signingSecret"] });
   }
 });
 
@@ -1283,10 +1355,13 @@ export const registrySchema = z.object({
 export const notificationChannelSchema = z.object({
   id: idSchema,
   name: z.string(),
-  type: z.enum(["email", "webhook"]),
+  type: z.enum(["email", "webhook", "slack", "discord", "teams_workflow"]),
   emailTo: z.string().nullable(),
   webhookUrl: z.string().nullable(),
   enabled: z.boolean(),
+  signingSecretConfigured: z.boolean().default(false),
+  lastTestedAt: z.string().nullable().optional(),
+  lastTestStatus: z.string().nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string()
 });

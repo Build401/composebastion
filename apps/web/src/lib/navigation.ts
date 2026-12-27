@@ -14,6 +14,7 @@ import {
   KeyRound,
   Layers,
   Network,
+  RadioTower,
   RefreshCw,
   Settings,
   Server,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 
 export type Tab =
+  | "home"
   | "overview"
   | "apps"
   | "services"
@@ -35,6 +37,9 @@ export type Tab =
   | "volumes"
   | "catalog"
   | "deploy"
+  | "deployments"
+  | "ingress"
+  | "agents"
   | "files"
   | "compose"
   | "updates"
@@ -48,6 +53,7 @@ export type Tab =
   | "migrate"
   | "alerts"
   | "registries"
+  | "access"
   | "users"
   | "jobs"
   | "audit"
@@ -58,7 +64,8 @@ export type Tab =
 export type HostScope = "selected" | "all" | "custom";
 
 export const tabs: Array<{ id: Tab; label: string; icon: typeof Box }> = [
-  { id: "overview", label: "Dashboard", icon: Activity },
+  { id: "home", label: "Home", icon: Grid3x3 },
+  { id: "overview", label: "Fleet overview", icon: Activity },
   { id: "services", label: "Services", icon: Boxes },
   { id: "containers", label: "Containers", icon: Box },
   { id: "networks", label: "Networks", icon: Network },
@@ -70,10 +77,13 @@ export const tabs: Array<{ id: Tab; label: string; icon: typeof Box }> = [
   { id: "images", label: "Images", icon: Layers },
   { id: "catalog", label: "Catalog", icon: Grid3x3 },
   { id: "deploy", label: "Deploy", icon: GitBranch },
+  { id: "deployments", label: "Deployments", icon: ShieldCheck },
+  { id: "ingress", label: "Ingress", icon: Network },
+  { id: "agents", label: "Agents", icon: RadioTower },
   { id: "files", label: "Files", icon: FileText },
   { id: "updates", label: "Updates", icon: RefreshCw },
   { id: "backups", label: "Backups", icon: ShieldCheck },
-  { id: "recovery", label: "Recovery Points", icon: ArchiveRestore },
+  { id: "recovery", label: "Recovery", icon: ArchiveRestore },
   { id: "recovery-move", label: "Migrate App", icon: Copy },
   { id: "recovery-schedules", label: "Schedules", icon: RefreshCw },
   { id: "recovery-targets", label: "Backup Storage", icon: HardDrive },
@@ -82,6 +92,7 @@ export const tabs: Array<{ id: Tab; label: string; icon: typeof Box }> = [
   { id: "migrate", label: "Migrate App", icon: Copy },
   { id: "alerts", label: "Alerts", icon: Bell },
   { id: "registries", label: "Registries", icon: KeyRound },
+  { id: "access", label: "Access", icon: KeyRound },
   { id: "users", label: "Users", icon: Users },
   { id: "jobs", label: "Jobs", icon: Activity },
   { id: "audit", label: "Audit", icon: Eye },
@@ -91,16 +102,22 @@ export const tabs: Array<{ id: Tab; label: string; icon: typeof Box }> = [
 ];
 
 export const hostlessTabs = new Set<Tab>([
+  "home",
+  "apps",
   "admin",
   "hosts",
   "ssh",
   "catalog",
   "settings",
   "users",
+  "access",
   "jobs",
   "audit",
   "learn",
   "updates",
+  "deployments",
+  "ingress",
+  "agents",
   "migrate",
   "recovery",
   "recovery-move",
@@ -111,11 +128,9 @@ export const hostlessTabs = new Set<Tab>([
 ]);
 
 export const navigationGroups: Array<{ title: string; items: Tab[] }> = [
-  { title: "Docker", items: ["overview", "services", "containers", "images", "networks", "volumes", "hosts", "ssh", "host-metrics"] },
-  { title: "Deploy", items: ["deploy", "catalog", "files"] },
-  { title: "Recovery", items: ["recovery", "recovery-move", "recovery-schedules", "recovery-runs", "recovery-backups"] },
-  { title: "System", items: ["admin"] },
-  { title: "Guide", items: ["learn"] }
+  { title: "Main", items: ["home", "apps", "hosts", "recovery", "settings"] },
+  { title: "Infrastructure", items: ["containers", "images", "networks", "volumes", "files", "ingress"] },
+  { title: "Help", items: ["learn"] }
 ];
 
 export const emptyCompose = `services:

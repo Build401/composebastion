@@ -27,6 +27,12 @@ import {
   executeDeployment
 } from "./services/deployments.js";
 import { listHostIds } from "./services/hosts.js";
+import { refreshFleetSnapshots } from "./services/fleet.js";
+import {
+  finalizeGitPollingAnalysis,
+  finalizeGitWebhookAnalysis,
+  pollDueDeploymentSources
+} from "./services/gitAutomation.js";
 import {
   buildJobProgress,
   assertJobLeaseActive,
@@ -76,6 +82,14 @@ import { runStackUpdatePolicies } from "./services/stackUpdatePolicies.js";
 import { safeErrorMessage, workerJobLogFields } from "./services/operationLogs.js";
 import { createNonOverlappingTask } from "./services/nonOverlappingTask.js";
 import { APP_VERSION } from "./services/version.js";
+import { runRetentionCleanup } from "./services/retention.js";
+import { reconcileOutboundAgentStatuses } from "./services/outboundAgents.js";
+import { runNotificationDeliveries } from "./services/notifications.js";
+import {
+  executeGithubCompatibilityDeployment,
+  executeSafeDeploymentRun
+} from "./services/deploymentRuns.js";
+import { reconcileIngressDeployment } from "./services/ingress.js";
 import {
   clearWorkerReadinessMarker,
   publishWorkerReadinessMarker
@@ -97,6 +111,7 @@ function primaryProgressStep(type: string) {
   if (type === "host.check") return "check";
   if (type === "host.sync") return "inventory";
   if (type === "backup.verify" || type === "recovery.verify") return "verify";
+  if (type === "deployment.run") return "plan";
   if (type === "backup.drill") return "drill";
   if (type === "volume.backup" || type === "hostPath.backup" || type === "recovery.create" || type === "recovery.capture") return "capture";
   if (type === "volume.restore" || type === "hostPath.restore" || type === "recovery.restore") return "restore";
@@ -107,11 +122,8 @@ function primaryProgressStep(type: string) {
   return "run";
 }
 
-async function processAvailableJobs() {
-  if (processing || !acceptingJobs) return;
-  processing = true;
-  try {
-    while (acceptingJobs) {
+async function processJobLane() {
+  while (acceptingJobs) {
       const job = await claimNextJob(workerId);
       if (!job) break;
       const lease: JobLease = { workerId: job.workerId, attemptCount: job.attemptCount };
@@ -163,11 +175,22 @@ async function processAvailableJobs() {
             executionFence,
             { jobId: job.id, attemptCount: job.attemptCount }
           );
+          const automation = await finalizeGitWebhookAnalysis(action.payload.analysisId)
+            ?? await finalizeGitPollingAnalysis(action.payload.analysisId);
+          if (automation) result = { ...result, automation };
         } else if (action.type === "deploy.execute") {
           result = await executeDeployment(
             action.payload.analysisId,
             executionFence,
             { jobId: job.id, attemptCount: job.attemptCount }
+          );
+        } else if (action.type === "deployment.run") {
+          result = await executeSafeDeploymentRun(action.payload.runId, executionFence);
+        } else if (action.type === "deployment.githubCompatibility") {
+          result = await executeGithubCompatibilityDeployment(
+            action.payload,
+            job.createdBy,
+            executionFence
           );
         } else if (action.type === "host.configureRegistryTrust") {
           result = await configureRegistryTrust(
@@ -289,6 +312,11 @@ async function processAvailableJobs() {
           await updateJobProgress(job.id, buildJobProgress(action.type, "completed"), lease);
           const completed = await completeJob(job.id, result, lease);
           if (completed) {
+            if (action.type === "compose.deploy") {
+              await reconcileIngressDeployment(action.payload.stackId, true).catch((error) => {
+                console.error("worker.ingress.finalize", { jobId: job.id, error: safeErrorMessage(error) });
+              });
+            }
             console.info("worker.job", workerJobLogFields(job, "completed", jobStartedAtMs));
           } else {
             leaseLost = true;
@@ -317,6 +345,11 @@ async function processAvailableJobs() {
         });
         const failed = await failJob(job.id, error, lease);
         if (failed) {
+          if (actionForFailure?.type === "compose.deploy" && typeof actionForFailure.payload.stackId === "string") {
+            await reconcileIngressDeployment(actionForFailure.payload.stackId, false, failureMessage).catch((finalizeError) => {
+              console.error("worker.ingress.finalize", { jobId: job.id, error: safeErrorMessage(finalizeError) });
+            });
+          }
           console.error("worker.job", workerJobLogFields(job, "failed", jobStartedAtMs, error));
         } else {
           leaseLost = true;
@@ -329,7 +362,16 @@ async function processAvailableJobs() {
           console.warn("Worker discarded terminal state after losing its fenced lease", { jobId: job.id });
         }
       }
-    }
+  }
+}
+
+async function processAvailableJobs() {
+  if (processing || !acceptingJobs) return;
+  processing = true;
+  try {
+    await Promise.all(
+      Array.from({ length: env.WORKER_CONCURRENCY }, () => processJobLane())
+    );
   } finally {
     processing = false;
   }
@@ -540,16 +582,23 @@ async function main() {
   });
   schedule("host-checks", env.HOST_CHECK_INTERVAL_MS, enqueueHostChecks);
   schedule("inventory-syncs", env.INVENTORY_SYNC_INTERVAL_MS, enqueueInventorySyncs);
+  schedule("fleet-snapshots", 30_000, refreshFleetSnapshots);
+  schedule("outbound-agent-status", 15_000, reconcileOutboundAgentStatuses);
   schedule("alert-checks", 30_000, runAlertChecks);
+  schedule("notification-deliveries", 15_000, () => runNotificationDeliveries(50));
   schedule("backup-schedules", 60_000, runDueBackupSchedules);
   schedule("recovery-schedules", 60_000, runDueRecoverySchedules);
+  schedule("git-source-polling", 60_000, pollDueDeploymentSources);
   schedule("stack-update-policies", 30 * 60_000, runStackUpdatePolicies);
   schedule("session-cleanup", 60 * 60_000, deleteExpiredSessions);
   schedule("deployment-analysis-cleanup", 30 * 60_000, cleanupExpiredDeploymentAnalyses);
   schedule("temporary-residue-cleanup", 15 * 60_000, cleanupWorkerTemporaryResidue);
   schedule("worker-cleanup", 60 * 60_000, cleanupWorkerInstances);
+  schedule("retention-cleanup", 24 * 60 * 60_000, runRetentionCleanup);
   await runScheduled("session-cleanup-initial", deleteExpiredSessions);
   await runScheduled("deployment-analysis-cleanup-initial", cleanupExpiredDeploymentAnalyses);
+  await runScheduled("retention-cleanup-initial", runRetentionCleanup);
+  await runScheduled("fleet-snapshots-initial", refreshFleetSnapshots);
   await runScheduled("job-poll", processAvailableJobs);
 
   console.info(`ComposeBastion worker started for ${env.DATABASE_URL.replace(/:\/\/.*@/, "://***@")}`);

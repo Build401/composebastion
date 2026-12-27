@@ -1,3 +1,5 @@
+import { AgentsPanel } from "./AgentsPanel.js";
+import { AccessPanel } from "./AccessPanel.js";
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import type { AdminUser, Backup, DockerHost, OperationJob, ResourceSnapshot } from "@composebastion/shared";
@@ -19,7 +21,7 @@ import { resolveAdminSection, type AdminSection } from "../../lib/authorization.
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? "dev";
 
 const adminSections: Array<{ id: AdminSection; label: string }> = [
-  { id: "settings", label: "Settings" },
+  { id: "settings", label: "General" },
   { id: "operations", label: "Operations" },
   { id: "appearance", label: "Appearance" },
   { id: "alerts", label: "Alerts" },
@@ -27,11 +29,14 @@ const adminSections: Array<{ id: AdminSection; label: string }> = [
   { id: "users", label: "Users" },
   { id: "jobs", label: "Jobs" },
   { id: "audit", label: "Audit" },
+  { id: "agents", label: "Agents" },
+  { id: "access", label: "Access" },
   { id: "about", label: "About" }
 ];
 
 export function AdminPanel({
   defaultSection = "settings",
+  selectedJobId,
   user,
   hosts,
   selectedHost,
@@ -43,6 +48,7 @@ export function AdminPanel({
   onToggleTheme
 }: {
   defaultSection?: AdminSection;
+  selectedJobId?: string;
   user: AdminUser;
   hosts: DockerHost[];
   selectedHost: DockerHost | null;
@@ -66,7 +72,7 @@ export function AdminPanel({
     <div className="adminShell">
       <div className="adminHeader">
         <div>
-          <h3>Admin</h3>
+          <h3>Account and system</h3>
           <p>Settings, security records, users, registries, and operator tools live here instead of crowding the daily Docker workflow.</p>
         </div>
       </div>
@@ -87,8 +93,8 @@ export function AdminPanel({
           {section === "settings" && (
             <>
               <SessionsPanel />
-              {authorization.canOperate && selectedHost && <HostSettingsPanel host={selectedHost} onChanged={refresh} />}
-              {authorization.canAdminister && !selectedHost && <GlobalSettingsPanel onChanged={refresh} />}
+              {authorization.canOperate && selectedHost && <details><summary>Selected host settings: {selectedHost.name}</summary><HostSettingsPanel host={selectedHost} onChanged={refresh} /></details>}
+              {authorization.canAdminister && <GlobalSettingsPanel onChanged={refresh} />}
             </>
           )}
           {section === "operations" && <OperationsPanel />}
@@ -107,8 +113,10 @@ export function AdminPanel({
           {section === "registries" && selectedHost && <RegistriesPanel hosts={hosts} selectedHost={selectedHost} refresh={refresh} runJob={runJob} />}
           {section === "registries" && !selectedHost && <Panel title="Registries"><p>Add a host before logging it into registries.</p></Panel>}
           {section === "users" && <UsersPanel currentUser={user} />}
-          {section === "jobs" && <JobsPanel jobs={jobs} refresh={refresh} />}
+          {section === "jobs" && <JobsPanel selectedJobId={selectedJobId} jobs={jobs} refresh={refresh} />}
           {section === "audit" && <AuditPanel />}
+          {section === "agents" && <AgentsPanel canAdminister={authorization.canAdminister} />}
+          {section === "access" && <AccessPanel hosts={hosts} />}
           {section === "about" && <AboutPanel />}
         </div>
       </div>
