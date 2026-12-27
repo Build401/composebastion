@@ -9,8 +9,8 @@
   },
   "scripts": {
     "build": "vite build",
-    "dev": "vite --host 0.0.0.0",
-    "preview": "vite preview --host 0.0.0.0",
+    "dev": "vite",
+    "preview": "vite preview",
     "smoke": "playwright test --project=chromium",
     "smoke:qualification": "playwright test --project=chromium --project=chromium-mobile --project=firefox-critical --project=firefox-mobile-critical --project=webkit-critical --project=webkit-mobile-critical",
     "smoke:live": "playwright test --config playwright.live.config.ts",

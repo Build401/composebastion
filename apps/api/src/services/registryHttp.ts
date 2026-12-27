@@ -3,6 +3,7 @@ import https from "node:https";
 import type { LookupAddress } from "node:dns";
 import { lookup as dnsLookup } from "node:dns/promises";
 import net, { type LookupFunction } from "node:net";
+import { canonicalizePlaintextHttpSourceUrl } from "@composebastion/shared";
 import { isPrivateIp } from "./ssrf.js";
 
 export type RegistryResolvedAddress = { address: string; family: number };
@@ -11,7 +12,7 @@ export type RegistryResolver = (hostname: string) => Promise<RegistryResolvedAdd
 export type RegistryRequestPolicy = {
   trustedOrigins?: string[];
   allowInsecureCredentials?: boolean;
-  allowPrivateResolvedAddresses?: boolean;
+  privateComposeOrigins?: readonly string[];
 };
 
 export type RegistryRequestOptions = {
@@ -67,6 +68,14 @@ export function isTrustedRegistryOrigin(url: URL, policy: RegistryRequestPolicy 
   return (policy.trustedOrigins ?? []).some((candidate) => normalizedOrigin(candidate) === origin);
 }
 
+// Explicit Compose origins can use LAN addresses, never loopback, link-local
+// or other special destinations. Saved registry credentials are independent.
+const lan = new net.BlockList();
+lan.addSubnet("10.0.0.0", 8);
+lan.addSubnet("172.16.0.0", 12);
+lan.addSubnet("192.168.0.0", 16);
+lan.addSubnet("fc00::", 7, "ipv6");
+
 export async function resolveRegistryRequestTarget(
   url: URL,
   policy: RegistryRequestPolicy = {},
@@ -78,6 +87,8 @@ export async function resolveRegistryRequestTarget(
   if (url.username || url.password) {
     throw registryTransportError("Registry request URLs must not contain credentials", "INVALID_REGISTRY_URL");
   }
+  const composeOrigins = policy.privateComposeOrigins;
+  if (composeOrigins) canonicalizePlaintextHttpSourceUrl(url.href);
   const addresses = await resolve(url.hostname);
   if (addresses.length === 0) throw registryTransportError("Registry hostname did not resolve", "ENOTFOUND");
   for (const entry of addresses) {
@@ -85,9 +96,15 @@ export async function resolveRegistryRequestTarget(
       throw registryTransportError("Registry DNS returned an invalid address", "ENOTFOUND");
     }
   }
-  if (!isTrustedRegistryOrigin(url, policy) && !policy.allowPrivateResolvedAddresses) {
-    const blocked = addresses.find((entry) => isPrivateIp(entry.address));
+  if (composeOrigins || !isTrustedRegistryOrigin(url, policy)) {
+    const allowLan = composeOrigins?.includes(url.origin);
+    const blocked = addresses.find(({ address, family }) =>
+      isPrivateIp(address) && !(allowLan && lan.check(address, family === 6 ? "ipv6" : "ipv4"))
+    );
     if (blocked) {
+      if (composeOrigins) {
+        throw registryTransportError("Compose URL resolved to a blocked address. Check COMPOSE_PRIVATE_ORIGINS or upload the file.", "UNSAFE_COMPOSE_ADDRESS");
+      }
       throw registryTransportError(
         `Registry hostname resolved to a blocked network address (${blocked.address})`,
         "PRIVATE_REGISTRY_ADDRESS"
@@ -173,6 +190,8 @@ async function requestOnce(
       handler();
     };
     const request = transport.request(url, {
+      // A reused connection would skip this hop's validated lookup.
+      agent: false,
       method: options.method ?? "GET",
       headers,
       lookup: pinnedLookup,

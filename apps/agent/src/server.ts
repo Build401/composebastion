@@ -322,7 +322,10 @@ async function agentDirectoryInfo(
     }
     info = await lstat(directory);
   }
-  if (info.isSymbolicLink() || !info.isDirectory()) {
+  // A writable ancestor would let another user replace a checked path between
+  // validation and the filesystem operation. Never change existing permissions.
+  const trustedOwner = info.uid === 0 || info.uid === process.geteuid?.();
+  if (info.isSymbolicLink() || !info.isDirectory() || !trustedOwner || (info.mode & 0o022) !== 0) {
     throw agentPathConfinementError();
   }
 }

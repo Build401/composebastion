@@ -666,6 +666,7 @@ function managerComposeControls({
     ALLOW_PRIVATE_AGENT_URLS: allowPrivateAgentUrls ? "true" : "false",
     ALLOW_PRIVATE_WEBHOOK_URLS: allowPrivateWebhookUrls ? "true" : "false",
     ALLOW_PRIVATE_OIDC_URLS: "false",
+    COMPOSE_PRIVATE_ORIGINS: "",
     BLOCK_PRIVATE_S3_ENDPOINTS: blockPrivateS3Endpoints ? "true" : "false",
     BACKUP_ENCRYPTION_KEYS: "",
     BACKUP_ENCRYPTION_ACTIVE_KEY_ID: "app_secret",

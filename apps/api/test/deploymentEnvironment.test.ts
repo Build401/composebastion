@@ -100,6 +100,18 @@ describe("deployment environment durability", () => {
     ).toThrow("MISSING");
   });
 
+  it("keeps missing and empty variables distinct and preserves malformed text", () => {
+    const env = new Map([["EMPTY", ""], ["TAG", "current"]]);
+    expect(interpolateDeploymentEnvironment(
+      "${EMPTY-no}/${EMPTY:-fallback}/${EMPTY+yes}/${EMPTY:+no}/${TAG:+alt}/${NONE+no}",
+      env
+    )).toBe("/fallback/yes//alt/");
+    expect(interpolateDeploymentEnvironment("${EMPTY?required}${TAG} ${BAD NAME} ${OPEN:-", env))
+      .toBe("current ${BAD NAME} ${OPEN:-");
+    expect(() => interpolateDeploymentEnvironment("${EMPTY:?required}", env)).toThrow("EMPTY");
+    expect(() => interpolateDeploymentEnvironment("${NONE?required}", env)).toThrow("NONE");
+  });
+
   it("redacts raw, URL-encoded, and JSON-escaped secret forms", () => {
     const secret = "alpha #beta\nnext";
     const redacted = redactSensitiveValues(

@@ -404,6 +404,33 @@ describe("agent server", () => {
     expect(await readFile(sentinel, "utf8")).toBe("sentinel");
   });
 
+  it.each([0o770, 0o707])("rejects writable shared ancestors (mode %i) on every file route", async (mode) => {
+    const parent = await mkdtemp(path.join(agentFileFixtureRoot, "permissions-"));
+    const nested = path.join(parent, "stack");
+    await mkdir(nested, { mode: 0o700 });
+    const target = path.join(nested, "compose.yml");
+    await writeFile(target, "original");
+    await chmod(parent, mode);
+    try {
+      const reply = createReply();
+      await expect(route("POST", "/api/files/write")(
+        { body: { path: target, content: "replacement" } }, reply
+      )).resolves.toMatchObject({ code: "AGENT_PATH_CONFINEMENT" });
+      expect(reply.statusCode).toBe(400);
+      for (const action of ["read", "stat"]) {
+        await expect(route("GET", `/api/files/${action}`)(
+          { query: { path: target } }, createReply()
+        )).rejects.toMatchObject({ code: "AGENT_PATH_CONFINEMENT" });
+      }
+      expect(await readFile(target, "utf8")).toBe("original");
+    } finally {
+      await chmod(parent, 0o700);
+    }
+    await expect(route("GET", "/api/files/read")(
+      { query: { path: target } }, createReply()
+    )).resolves.toMatchObject({ content: "original" });
+  });
+
   it("rejects symlinked parents and final file links for every file route", async () => {
     const operationId = "f".repeat(64);
     const safeDirectory = `${agentFileFixtureRoot}/confinement`;

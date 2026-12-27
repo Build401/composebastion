@@ -37,7 +37,7 @@ are the release evidence for these linked dependencies.
 | Apache-2.0 | 33 |
 | ISC | 21 |
 | BSD-3-Clause | 10 |
-| BlueOak-1.0.0 | 5 |
+| BlueOak-1.0.0 | 6 |
 | 0BSD | 1 |
 | CC-BY-3.0 | 1 |
 | CC-BY-4.0 | 1 |
@@ -154,10 +154,11 @@ No missing, GPL, AGPL, SSPL, UNKNOWN, or UNLICENSED package entries were found i
 | @fastify/merge-json-schemas | 0.2.1 | MIT | node_modules/@fastify/merge-json-schemas |
 | @fastify/proxy-addr | 5.1.0 | MIT | node_modules/@fastify/proxy-addr |
 | @fastify/rate-limit | 10.3.0 | MIT | node_modules/@fastify/rate-limit |
-| @fastify/send | 4.1.0 | MIT | node_modules/@fastify/send |
-| @fastify/static | 10.1.2 | MIT | node_modules/@fastify/static |
+| @fastify/send | 4.2.1 | MIT | node_modules/@fastify/send |
+| @fastify/static | 11.0.0 | MIT | node_modules/@fastify/static |
 | @fastify/websocket | 11.3.0 | MIT | node_modules/@fastify/websocket |
 | @ioredis/commands | 1.10.0 | MIT | node_modules/@ioredis/commands |
+| @isaacs/nonrecursive-glob-match | 1.1.13 | BlueOak-1.0.0 | node_modules/@isaacs/nonrecursive-glob-match |
 | @jridgewell/gen-mapping | 0.3.13 | MIT | node_modules/@jridgewell/gen-mapping |
 | @jridgewell/remapping | 2.3.5 | MIT | node_modules/@jridgewell/remapping |
 | @jridgewell/resolve-uri | 3.1.2 | MIT | node_modules/@jridgewell/resolve-uri |
@@ -251,7 +252,7 @@ No missing, GPL, AGPL, SSPL, UNKNOWN, or UNLICENSED package entries were found i
 | cliui | 9.0.1 | ISC | node_modules/cliui |
 | cluster-key-slot | 1.1.1 | Apache-2.0 | node_modules/cluster-key-slot |
 | concurrently | 10.1.0 | MIT | node_modules/concurrently |
-| content-disposition | 2.0.1 | MIT | node_modules/content-disposition |
+| content-disposition | 3.1.0 | MIT | node_modules/content-disposition |
 | convert-source-map | 2.0.0 | MIT | node_modules/convert-source-map |
 | cookie | 1.1.1 | MIT | node_modules/cookie |
 | cookie | 2.0.1 | MIT | node_modules/@fastify/cookie/node_modules/cookie |
@@ -292,7 +293,7 @@ No missing, GPL, AGPL, SSPL, UNKNOWN, or UNLICENSED package entries were found i
 | gensync | 1.0.0-beta.2 | MIT | node_modules/gensync |
 | get-caller-file | 2.0.5 | ISC | node_modules/get-caller-file |
 | get-east-asian-width | 1.7.0 | MIT | node_modules/get-east-asian-width |
-| glob | 13.0.7 | BlueOak-1.0.0 | node_modules/glob |
+| glob | 14.0.9 | BlueOak-1.0.0 | node_modules/glob |
 | has-flag | 4.0.0 | MIT | node_modules/has-flag |
 | helmet | 8.2.0 | MIT | node_modules/helmet |
 | html-escaper | 2.0.2 | MIT | node_modules/html-escaper |
@@ -310,14 +311,14 @@ No missing, GPL, AGPL, SSPL, UNKNOWN, or UNLICENSED package entries were found i
 | json-schema-traverse | 1.0.0 | MIT | node_modules/json-schema-traverse |
 | json5 | 2.2.3 | MIT | node_modules/json5 |
 | light-my-request | 6.6.0 | BSD-3-Clause | node_modules/light-my-request |
-| lru-cache | 11.5.2 | BlueOak-1.0.0 | node_modules/path-scurry/node_modules/lru-cache |
+| lru-cache | 11.6.8 | BlueOak-1.0.0 | node_modules/path-scurry/node_modules/lru-cache |
 | lru-cache | 5.1.1 | ISC | node_modules/lru-cache |
 | lucide-react | 1.25.0 | ISC | node_modules/lucide-react |
 | magic-string | 0.30.21 | MIT | node_modules/magic-string |
 | magicast | 0.5.3 | MIT | node_modules/magicast |
 | make-dir | 4.0.0 | MIT | node_modules/make-dir |
 | mime | 3.0.0 | MIT | node_modules/mime |
-| minimatch | 10.2.6 | BlueOak-1.0.0 | node_modules/minimatch |
+| minimatch | 11.0.28 | BlueOak-1.0.0 | node_modules/minimatch |
 | minipass | 7.1.3 | BlueOak-1.0.0 | node_modules/minipass |
 | mnemonist | 0.40.0 | MIT | node_modules/mnemonist |
 | ms | 2.1.3 | MIT | node_modules/ms |
@@ -329,7 +330,7 @@ No missing, GPL, AGPL, SSPL, UNKNOWN, or UNLICENSED package entries were found i
 | obug | 2.2.1 | MIT | node_modules/obug |
 | on-exit-leak-free | 2.1.2 | MIT | node_modules/on-exit-leak-free |
 | once | 1.4.0 | ISC | node_modules/once |
-| path-scurry | 2.0.2 | BlueOak-1.0.0 | node_modules/path-scurry |
+| path-scurry | 3.0.3 | BlueOak-1.0.0 | node_modules/path-scurry |
 | pathe | 2.0.3 | MIT | node_modules/pathe |
 | pg | 8.22.0 | MIT | node_modules/pg |
 | pg-cloudflare | 1.4.0 | MIT | node_modules/pg-cloudflare |

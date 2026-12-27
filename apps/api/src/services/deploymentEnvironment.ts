@@ -126,31 +126,47 @@ export function deploymentEnvironmentBinding(environment: string) {
     .digest("hex");
 }
 
+// Only match the prefix. Consume each operand once, and stop if the remaining
+// text has no closing brace. This keeps incomplete documents linear to scan.
+export function* deploymentVariableReferences(input: string, includeAlternates = false) {
+  const prefix = /\$\{([A-Za-z_][A-Za-z0-9_]*)(:?[-+?]|\})/g;
+  let match: RegExpExecArray | null;
+  while ((match = prefix.exec(input)) !== null) {
+    const operator = match[2] === "}" ? "" : match[2]!;
+    if (!includeAlternates && operator.endsWith("+")) continue;
+    const start = prefix.lastIndex;
+    const close = operator ? input.indexOf("}", start) : start - 1;
+    if (close === -1) return;
+    prefix.lastIndex = close + 1;
+    yield {
+      index: match.index,
+      end: prefix.lastIndex,
+      key: match[1]!,
+      operator,
+      operand: operator ? input.slice(start, close) : ""
+    };
+  }
+}
+
 function interpolateOnce(input: string, environment: Map<string, string>) {
-  return input
-    .replace(
-      /\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:?[-+?])([^}]*))?\}/g,
-      (_match, key: string, operator: string | undefined, operand: string | undefined) => {
-        const present = environment.has(key);
-        const current = environment.get(key) ?? "";
-        const nonempty = present && current !== "";
-        if (!operator) return current;
-        if (operator === ":-") return nonempty ? current : operand ?? "";
-        if (operator === "-") return present ? current : operand ?? "";
-        if (operator === ":+") return nonempty ? operand ?? "" : "";
-        if (operator === "+") return present ? operand ?? "" : "";
-        if (operator === ":?" && !nonempty) {
-          throw new Error(`Required deployment environment variable ${key} is missing.`);
-        }
-        if (operator === "?" && !present) {
-          throw new Error(`Required deployment environment variable ${key} is missing.`);
-        }
-        return current;
-      }
-    )
-    .replace(/\$([A-Za-z_][A-Za-z0-9_]*)/g, (_match, key: string) =>
-      environment.get(key) ?? ""
-    );
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const { index, end, key, operator, operand } of deploymentVariableReferences(input, true)) {
+    const current = environment.get(key) ?? "";
+    const defined = operator.startsWith(":") ? current !== "" : environment.has(key);
+    let value = current;
+    if (operator.endsWith("-") && !defined) value = operand;
+    if (operator.endsWith("+")) value = defined ? operand : "";
+    if (operator.endsWith("?") && !defined) {
+      throw new Error(`Required deployment environment variable ${key} is missing.`);
+    }
+    parts.push(input.slice(cursor, index), value);
+    cursor = end;
+  }
+  parts.push(input.slice(cursor));
+  return parts.join("").replace(/\$([A-Za-z_][A-Za-z0-9_]*)/g, (_match, key: string) =>
+    environment.get(key) ?? ""
+  );
 }
 
 export function interpolateDeploymentEnvironment(
