@@ -15,4 +15,4 @@ not affiliated with, sponsored by, or endorsed by Docker, Inc.
 
 For trademark or branding questions, contact:
 
-https://github.com/composebastion-admin/composebastion/issues
+https://github.com/Build401/composebastion/issues

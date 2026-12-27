@@ -1,9 +1,9 @@
 # GitHub Release Governance
 
-The canonical repository is `composebastion-admin/composebastion`. Pushes,
+The canonical repository is `Build401/composebastion`. Pushes,
 version changes, tags, image publication, releases, and repository administration
-must use exactly the `composebastion-admin` GitHub account with its private
-noreply commit address. Public fixtures must use only approved example or test
+must use the authorized Build401 release maintainer account and a private
+GitHub noreply commit address. Public fixtures must use only approved example or test
 namespaces.
 
 ## `main-release-gate`

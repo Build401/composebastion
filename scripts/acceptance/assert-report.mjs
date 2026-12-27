@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { cleanupEvidenceFailures } from "./qualification-policy.mjs";
 import { acceptanceScenarioManifest } from "./scenario-manifest.mjs";
-import { isPrerelease, sourceUpgradeReason, validSourceImage } from "./source-upgrades.mjs";
+import { isPrerelease, qualifiesWithPinnedSources, sourceUpgradeReason, validSourceImage } from "./source-upgrades.mjs";
 import { acceptanceUpgradeBaselines, acceptanceUpgradeBridge } from "./upgrade-baselines.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -25,14 +25,17 @@ function hasEvidence(value) {
   return true;
 }
 
-if (sourceUpgrades) {
+const pinnedRelease = sourceUpgrades && qualifiesWithPinnedSources(report.candidateVersion);
+if (sourceUpgrades && !pinnedRelease) {
   if (!isPrerelease(report.candidateVersion) || report.environment?.sourceUpgrades !== true
       || report.status !== "passed_nonqualifying" || report.releaseQualification?.automatedAcceptanceQualifying !== false
       || JSON.stringify(report.releaseQualification?.nonqualifyingReasons) !== JSON.stringify([sourceUpgradeReason])) {
     failures.push("Expected a complete prerelease source-upgrade run with no additional exclusions");
   }
 } else {
-  if (report.environment?.sourceUpgrades) failures.push("Source fixtures cannot qualify a published release");
+  if ((report.environment?.sourceUpgrades ?? false) !== pinnedRelease) {
+    failures.push("Upgrade fixtures do not match the selected qualification mode");
+  }
   if (report.status !== "passed") failures.push(`status is ${JSON.stringify(report.status)}, expected "passed"`);
   if (report.releaseQualification?.automatedAcceptanceQualifying !== true) failures.push("automatedAcceptanceQualifying is not true");
   if ((report.releaseQualification?.nonqualifyingReasons ?? []).length !== 0) failures.push("nonqualifyingReasons is not empty");
@@ -238,7 +241,9 @@ if (failures.length > 0) {
   console.error(`Acceptance report is not release-qualifying:\n- ${failures.join("\n- ")}`);
   process.exitCode = 1;
 } else {
-  console.log(sourceUpgrades
-    ? `Prerelease source upgrades verified. Published image qualification still required. Report at ${reportPath}`
-    : `Acceptance report is release-qualifying: ${reportPath}`);
+  console.log(pinnedRelease
+    ? `1.3.0 acceptance verified with pinned source rebuilds of 1.0.6, 1.1.2 and 1.1.6. Report at ${reportPath}`
+    : sourceUpgrades
+      ? `Prerelease source upgrades verified. Published image qualification still required. Report at ${reportPath}`
+      : `Acceptance report is release-qualifying: ${reportPath}`);
 }

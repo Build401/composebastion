@@ -2,12 +2,12 @@
 # Copy to agent-compose.yml, set AGENT_TOKEN, then run:
 #   docker compose -f agent-compose.yml up -d
 #
-# This v1.2.1 release definition falls back to its exact stable agent tag.
+# This v1.3.0 release definition falls back to its exact stable agent tag.
 # For production, pin COMPOSEBASTION_AGENT_VERSION to the exact same reviewed
 # sha-<40-character-commit> index as the manager.
 services:
   composebastion-agent:
-    image: ${COMPOSEBASTION_AGENT_IMAGE:-ghcr.io/composebastion-admin/composebastion-agent}:${COMPOSEBASTION_AGENT_VERSION:-1.2.1}
+    image: ${COMPOSEBASTION_AGENT_IMAGE:-ghcr.io/build401/composebastion-agent}:${COMPOSEBASTION_AGENT_VERSION:-1.3.0}
     pull_policy: always
     environment:
       AGENT_TOKEN: ${AGENT_TOKEN:?Set AGENT_TOKEN to a strong random token of at least 24 characters}

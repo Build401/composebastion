@@ -75,7 +75,7 @@ Run the same gates CI expects before release:
 - `npm audit --audit-level=high`
 - the serial PostgreSQL integration/concurrency suite, ephemeral SSH integration,
   and full live-stack acceptance
-- both exact public upgrade baselines: `1.1.2` intermediate
+- both upgrade baselines (see the 1.3.0 source exception below): `1.1.2` intermediate
   upgrade/rollback/re-upgrade on retained volumes, and the `1.0.6` legacy
   long-hop upgrade/credential-rollback/re-upgrade through the immutable
   `1.1.6` compatibility bridge with the exact pre-1.2 Compose definition
@@ -116,8 +116,8 @@ whose stated scope is homelab publication.
 ## Docker And Images
 
 - ComposeBastion ships two first-party GHCR images:
-  - `ghcr.io/composebastion-admin/composebastion-app`
-  - `ghcr.io/composebastion-admin/composebastion-agent`
+  - `ghcr.io/build401/composebastion-app`
+  - `ghcr.io/build401/composebastion-agent`
 - The app image is used by both the API/web service and the worker. Keep
   `docker-compose.image.yml`, `.env.example`, README install commands, and
   `docs/installation.md` aligned whenever runtime environment variables or
@@ -326,8 +326,16 @@ builds use the application and lockfile from the pinned commits behind
 local registry digests and running app and worker revisions. Both upgrade
 paths must pass rollback and re-upgrade. Run
 `npm run acceptance:assert-report -- --source-upgrades` to validate this
-report. It cannot qualify a stable release. The default acceptance commands
-still require the original three published images by immutable GHCR digest.
+report. A prerelease report cannot qualify a stable release.
+
+For **1.3.0 only**, run those same two commands with `--source-upgrades` on
+the stable commit. Both legacy registry paths stopped serving the original
+images. This exception covers only the three pinned sources above. Require a
+fully passing, qualifying report with no exclusions, both rollback and
+re-upgrade paths, and all usual security checks. Disclose the rebuilds in the
+release notes. Other stable releases require the published GHCR digests.
+The original OCI source label stays fixed for the 1.1.6 updater. GitHub
+attestations and published image names use the current Build401 owner.
 
 The qualifying acceptance run must also start and finish on the same clean
 candidate commit. Its report records the full HEAD/tree identity and commit
@@ -360,10 +368,10 @@ After publishing, verify unauthenticated pulls:
 
 ```bash
 VERSION="$(node -p "require('./package.json').version")"
-docker pull "ghcr.io/composebastion-admin/composebastion-app:${VERSION}"
-docker pull "ghcr.io/composebastion-admin/composebastion-agent:${VERSION}"
-docker pull "ghcr.io/composebastion-admin/composebastion-app:v${VERSION}"
-docker pull "ghcr.io/composebastion-admin/composebastion-agent:v${VERSION}"
+docker pull "ghcr.io/build401/composebastion-app:${VERSION}"
+docker pull "ghcr.io/build401/composebastion-agent:${VERSION}"
+docker pull "ghcr.io/build401/composebastion-app:v${VERSION}"
+docker pull "ghcr.io/build401/composebastion-agent:v${VERSION}"
 ```
 
 For a beta branch publication, verify `:beta`, the exact prerelease
@@ -390,7 +398,7 @@ minor, `main`, or `latest` to move.
   and code-scanning alerts after the scan refresh.
 - Verify digest-qualified app and agent index provenance with
   `gh attestation verify oci://IMAGE@DIGEST --repo
-  composebastion-admin/composebastion`. Verify each platform SPDX attestation
+  Build401/composebastion`. Verify each platform SPDX attestation
   separately with the same command plus
   `--predicate-type https://spdx.dev/Document/v2.3`; also constrain the signer
   workflow and source commit as the publication workflow does.

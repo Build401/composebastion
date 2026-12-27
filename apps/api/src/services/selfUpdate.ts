@@ -26,8 +26,8 @@ import { WORKER_READINESS_MARKER_PATH } from "./workerReadiness.js";
 
 const SELF_UPDATE_CONFIG_KEY = "self_update.config";
 const SELF_UPDATE_LATEST_KEY = "self_update.latest";
-const GITHUB_API_REPO = "https://api.github.com/repos/composebastion-admin/composebastion";
-const GITHUB_REPO_URL = "https://github.com/composebastion-admin/composebastion";
+const GITHUB_API_REPO = "https://api.github.com/repos/Build401/composebastion";
+const GITHUB_REPO_URL = "https://github.com/Build401/composebastion";
 const DOCKER_SSH_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin";
 export const SELF_UPDATE_LOCK_PATH = "/tmp/composebastion-self-update.lock";
 const SELF_UPDATE_HANDOFF_TIMEOUT_MS = 30 * 60_000;

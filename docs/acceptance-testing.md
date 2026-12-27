@@ -1,13 +1,19 @@
 # Local Release Acceptance
 
+For 1.3.0 only, use `npm run acceptance:local -- --source-upgrades` followed
+by `npm run acceptance:assert-report -- --source-upgrades`. The original GHCR
+images are unavailable. Both paths use verified historical Git sources for
+1.0.6, 1.1.2 and 1.1.6 with the same rollback, re-upgrade and cleanup checks.
+Every other stable release requires the exact registry images.
+
 The local acceptance harness layers pinned Postgres, Redis, Mailpit, MinIO,
 Samba, registry, agent, and SSH Docker-host fixtures over the shipped
 `docker-compose.image.yml`, so the fresh-image and public-upgrade scenarios use
 the real production image Compose wiring. Upgrade qualification has two
 required baselines: public `1.1.2` and legacy public `1.0.6`. Each uses its
 real API updater to reach the published 1.1.6 bridge, then uses the bridge's
-API/SSH updater for a forced 1.2 rollback and successful retry on retained
-volumes. Qualifying runs always use the published immutable bridge digest
+API/SSH updater for a forced rollback and successful retry on retained
+volumes. By default, qualifying runs use the published immutable bridge digest
 committed in `scripts/acceptance/upgrade-baselines.mjs`. The
 `COMPOSEBASTION_ACCEPTANCE_BRIDGE_IMAGE` override is accepted only together with
 `--allow-nonqualifying` for an explicitly diagnostic developer run; a tag or an

@@ -151,10 +151,10 @@ function AboutPanel() {
           </div>
         </dl>
         <div className="aboutLinks" aria-label="Legal documents">
-          <a href="https://github.com/composebastion-admin/composebastion/blob/main/LICENSE.md" target="_blank" rel="noreferrer">License</a>
-          <a href="https://github.com/composebastion-admin/composebastion/blob/main/LICENSING_SUMMARY.md" target="_blank" rel="noreferrer">Summary</a>
-          <a href="https://github.com/composebastion-admin/composebastion/blob/main/COMMERCIAL-LICENSE.md" target="_blank" rel="noreferrer">Commercial</a>
-          <a href="https://github.com/composebastion-admin/composebastion/blob/main/THIRD-PARTY-NOTICES.md" target="_blank" rel="noreferrer">Third-Party Notices</a>
+          <a href="https://github.com/Build401/composebastion/blob/main/LICENSE.md" target="_blank" rel="noreferrer">License</a>
+          <a href="https://github.com/Build401/composebastion/blob/main/LICENSING_SUMMARY.md" target="_blank" rel="noreferrer">Summary</a>
+          <a href="https://github.com/Build401/composebastion/blob/main/COMMERCIAL-LICENSE.md" target="_blank" rel="noreferrer">Commercial</a>
+          <a href="https://github.com/Build401/composebastion/blob/main/THIRD-PARTY-NOTICES.md" target="_blank" rel="noreferrer">Third-Party Notices</a>
         </div>
       </div>
     </Panel>

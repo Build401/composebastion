@@ -3,8 +3,8 @@
 set -eu
 umask 077
 
-RELEASE_REF="${COMPOSEBASTION_RELEASE_REF:-v1.2.1}"
-IMAGE_VERSION="${COMPOSEBASTION_AGENT_VERSION:-1.2.1}"
+RELEASE_REF="${COMPOSEBASTION_RELEASE_REF:-v1.3.0}"
+IMAGE_VERSION="${COMPOSEBASTION_AGENT_VERSION:-1.3.0}"
 INSTALL_DIRECTORY="${COMPOSEBASTION_AGENT_INSTALL_DIR:-${HOME:?HOME is required}/composebastion-agent}"
 BIND_VALUE="${COMPOSEBASTION_AGENT_BIND_ADDRESS:-}"
 PORT_WAS_SET=0
@@ -16,8 +16,8 @@ FILE_RATE_VALUE="${AGENT_FILE_RATE_LIMIT:-60}"
 STREAM_RATE_VALUE="${AGENT_STREAM_RATE_LIMIT:-10}"
 ROTATE_TOKEN="${COMPOSEBASTION_ROTATE_AGENT_TOKEN:-false}"
 START_TIMEOUT_SECONDS="${COMPOSEBASTION_AGENT_START_TIMEOUT_SECONDS:-180}"
-DOWNLOAD_BASE="${COMPOSEBASTION_DOWNLOAD_BASE:-https://github.com/composebastion-admin/composebastion/releases/download/$RELEASE_REF}"
-INSTALLER_URL="https://github.com/composebastion-admin/composebastion/releases/download/$RELEASE_REF/composebastion-agent-install.sh"
+DOWNLOAD_BASE="${COMPOSEBASTION_DOWNLOAD_BASE:-https://github.com/Build401/composebastion/releases/download/$RELEASE_REF}"
+INSTALLER_URL="https://github.com/Build401/composebastion/releases/download/$RELEASE_REF/composebastion-agent-install.sh"
 COMPOSE_ASSET="agent-compose.image.yml"
 COMPOSE_FILE="agent-compose.yml"
 STATE_FILE=".composebastion-agent-install-state"

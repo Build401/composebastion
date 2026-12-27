@@ -358,7 +358,7 @@ test("the bridge fixture must carry the image source checked by its updater befo
   assert.equal(image.imageSource, imageSource);
 });
 
-test("source upgrades require an explicit prerelease assertion and never qualify a stable release", async () => {
+test("prerelease source reports require an explicit assertion and cannot qualify a stable release", async () => {
   const report = passingSourceReport();
   const source = await assertReport(report, "valid", ["--source-upgrades"]);
   assert.equal(source.status, 0, source.stderr);
@@ -367,6 +367,34 @@ test("source upgrades require an explicit prerelease assertion and never qualify
   for (const item of report.scenarios) if (item.detail.to) item.detail.to = report.candidateVersion;
   const stable = await assertReport(report, "valid", ["--source-upgrades"]);
   assert.match(stable.stderr, /Expected a complete prerelease/);
+});
+
+test("only 1.3.0 can qualify with explicit pinned source evidence and a complete release report", async () => {
+  const report = passingSourceReport();
+  const setTarget = (version) => {
+    report.candidateVersion = version;
+    for (const { detail } of report.scenarios) {
+      if (detail.to) detail.to = version;
+      if (detail.reupgradeVersion) detail.reupgradeVersion = version;
+    }
+  };
+  const verify = () => assertReport(report, "valid", ["--source-upgrades"]);
+  setTarget("1.3.0");
+  assert.notEqual((await verify()).status, 0);
+  report.status = "passed";
+  report.releaseQualification.automatedAcceptanceQualifying = true;
+  report.releaseQualification.nonqualifyingReasons = [];
+  const result = await verify();
+  assert.equal(result.status, 0, result.stderr);
+  assert.notEqual((await assertReport(report)).status, 0);
+  for (const version of ["1.2.1", "1.3.1", "1.3.0+other", "1.4.0"]) {
+    setTarget(version);
+    assert.notEqual((await verify()).status, 0);
+  }
+  setTarget("1.3.0");
+  const { detail } = report.scenarios.find((item) => item.id === "legacy-upgrade");
+  detail.bridge.source.treeSha = "e".repeat(40);
+  assert.match((await verify()).stderr, /does not prove the pinned historical source/);
 });
 
 test("source upgrades reject changes to historical trees, running workers and registry identities", async () => {

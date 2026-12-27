@@ -10,6 +10,7 @@ if (tracked.error) throw tracked.error;
 if (tracked.status !== 0) throw new Error(`git ls-files failed: ${String(tracked.stderr).trim()}`);
 
 const allowedGhcrOwners = new Set([
+  "build401",
   "composebastion-admin",
   "composebastion-tests",
   "example",

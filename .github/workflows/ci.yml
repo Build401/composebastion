@@ -306,13 +306,13 @@ jobs:
         id: upgrades
         run: |
           version="$(node -p "require('./package.json').version")"
-          if [[ "$version" == *-* && ("$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_REF" == refs/heads/main) ]]; then
+          if [[ ("$version" == *-* || "$version" == 1.3.0) && ("$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_REF" == refs/heads/main) ]]; then
             echo "source=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Run full prerelease acceptance with tagged source upgrades
+      - name: Run full acceptance with pinned historical source upgrades
         if: steps.upgrades.outputs.source == 'true'
         run: npm run acceptance:local -- --source-upgrades
-      - name: Assert the prerelease source-upgrade report
+      - name: Assert the pinned source-upgrade report
         if: always() && steps.upgrades.outputs.source == 'true'
         run: npm run acceptance:assert-report -- --source-upgrades
       - name: Run full local-stack acceptance including public upgrade

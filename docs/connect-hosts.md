@@ -51,9 +51,9 @@ the manager; no inbound port is published on the Docker host.
 umask 077
 mkdir -p ~/composebastion-outbound-agent && cd ~/composebastion-outbound-agent
 curl -fsSLo agent-compose.outbound.yml \
-  https://github.com/composebastion-admin/composebastion/releases/download/v1.3.0-beta.1/agent-compose.outbound.image.yml
+  https://github.com/Build401/composebastion/releases/download/v1.3.0/agent-compose.outbound.image.yml
 cat > .env <<'EOF'
-COMPOSEBASTION_AGENT_VERSION=1.3.0-beta.1
+COMPOSEBASTION_AGENT_VERSION=1.3.0
 OUTBOUND_MANAGER_URL=https://composebastion.example.com
 OUTBOUND_ENROLLMENT_TOKEN=replace-with-the-one-time-cbe-token
 AGENT_TOKEN=replace-with-a-separate-random-value-of-at-least-24-characters
@@ -62,9 +62,8 @@ chmod 600 .env agent-compose.outbound.yml
 docker compose --env-file .env -f agent-compose.outbound.yml up -d
 ```
 
-Use the exact beta or release tag published alongside the manager; the values
-above name the planned beta and are not a publication claim. Production
-enrollment refuses plain HTTP. The long-lived `cba_...` application credential
+Use the same stable version as the manager. Production enrollment refuses
+plain HTTP. The long-lived `cba_...` application credential
 is written into the named Docker volume with mode-`0600` state and is never
 printed by the agent. After successful enrollment, remove
 `OUTBOUND_ENROLLMENT_TOKEN` from `.env`; reconnects use the persisted
@@ -80,7 +79,7 @@ briefly offline and expire with an actionable error at their operation deadline.
 The same ComposeBastion agent can run as a small inbound Docker-only command proxy for hosts where you
 prefer not to give the manager direct SSH access. App and agent images are
 published together for each V1 release; keep them on the same release. The
-current manager and agent release is `1.2.1`.
+current manager and agent release is `1.3.0`.
 
 The installer supports Linux `amd64` and `arm64` hosts. It requires Docker
 Engine with Compose v2, access to the Docker daemon, `curl`, OpenSSL, and `sed`;
@@ -92,7 +91,7 @@ real trusted-LAN address:
 
 ```bash
 AGENT_LAN_IP=192.0.2.10
-curl -fsSL https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-agent-install.sh \
+curl -fsSL https://github.com/Build401/composebastion/releases/download/v1.3.0/composebastion-agent-install.sh \
   | COMPOSEBASTION_AGENT_BIND_ADDRESS="$AGENT_LAN_IP" sh
 ```
 
@@ -113,7 +112,7 @@ Optional first-install settings are:
 |---|---|---|
 | `COMPOSEBASTION_AGENT_INSTALL_DIR` | `~/composebastion-agent` | Private agent configuration directory. |
 | `COMPOSEBASTION_AGENT_PORT` | `8090` | Published agent API port. |
-| `COMPOSEBASTION_AGENT_VERSION` | `1.2.1` | Agent image tag; keep it aligned with the manager. |
+| `COMPOSEBASTION_AGENT_VERSION` | `1.3.0` | Agent image tag; keep it aligned with the manager. |
 | `AGENT_TOKEN` | generated | Optional supplied token of at least 24 characters. |
 
 Normal installations should use the pinned release command. Release tests may
@@ -131,8 +130,8 @@ To verify the agent installer itself before running it:
 
 ```bash
 mkdir composebastion-agent-installer && cd composebastion-agent-installer
-curl -fsSLO https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-agent-install.sh
-curl -fsSLO https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/SHA256SUMS
+curl -fsSLO https://github.com/Build401/composebastion/releases/download/v1.3.0/composebastion-agent-install.sh
+curl -fsSLO https://github.com/Build401/composebastion/releases/download/v1.3.0/SHA256SUMS
 grep ' composebastion-agent-install.sh$' SHA256SUMS | sha256sum --check
 COMPOSEBASTION_AGENT_BIND_ADDRESS=192.0.2.10 sh composebastion-agent-install.sh
 ```
@@ -153,7 +152,7 @@ rotation, provide the new token and explicit rotation flag, then immediately
 update the token stored for that host in the manager:
 
 ```bash
-curl -fsSL https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-agent-install.sh \
+curl -fsSL https://github.com/Build401/composebastion/releases/download/v1.3.0/composebastion-agent-install.sh \
   | AGENT_TOKEN="$(openssl rand -hex 32)" \
     COMPOSEBASTION_ROTATE_AGENT_TOKEN=true sh
 ```
