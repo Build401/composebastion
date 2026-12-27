@@ -77,6 +77,7 @@ assertPinnedImages("docker-compose.acceptance.yml", { allowInterpolated: true })
 assertPinnedImages("docker-compose.acceptance.upgrade.yml", { allowInterpolated: true });
 assertPinnedImages("docker-compose.acceptance.source.yml");
 assertPinnedImages("infra/dev/sshhost.Dockerfile");
+assertPinnedImages("infra/dev/minio.Dockerfile");
 assertPinnedImages("scripts/acceptance/run.mjs");
 
 const upgradeFixtureSource = readFileSync(new URL("../../docker-compose.acceptance.upgrade.yml", import.meta.url), "utf8");

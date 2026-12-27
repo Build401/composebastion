@@ -24,7 +24,7 @@ const bundledRuntimeTools = [
   ["Docker CLI", "29.7.2 (a7dcaa6fdb6ed04aacbfdc76357fdae01605609e)", "Apache-2.0", "agent"],
   ["Docker Compose", "5.5.0 (870908cc8f07f5e90acdf5d34dd1b96a4fe51d16)", "Apache-2.0", "agent"],
   ["Go standard library", "1.26.12", "BSD-3-Clause", "rclone, Docker CLI and Docker Compose"],
-  ["Go standard library", "1.27.4", "BSD-3-Clause", "Trivy"]
+  ["Go standard library", "1.27.5", "BSD-3-Clause", "Trivy rebuilt from pinned source"]
 ];
 
 // These packages publish an MIT LICENSE file but omit the package.json license

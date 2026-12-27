@@ -39,8 +39,14 @@ test("@critical connections save preferred URLs, preserve query strings and open
   await page.getByRole("button", { name: "Connect", exact: true }).click();
   await page.getByText("Edit connection settings", { exact: true }).click();
   await page.getByRole("textbox", { name: "Preferred app URL" }).fill("https://web.example.test/path?view=1");
+  // Saving queues a second inventory request after the summary refresh.
+  // Wait for it to settle before navigating away, including on WebKit.
+  const inventory = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/fleet/resources" && response.ok());
   await page.getByRole("button", { name: "Save connection", exact: true }).click();
   await expect(page.getByText("Connection settings saved.")).toBeVisible();
+  await inventory;
+  await expect(page.locator('button[aria-label="Reload inventory"]')).toBeEnabled();
   await gotoApp(page, "/home");
   await expect(page.locator(".appCatalogItem").getByRole("link", { name: "Open", exact: true })).toHaveAttribute("href", "https://web.example.test/path?view=1");
   await page.getByRole("button", { name: "Connect", exact: true }).click();
@@ -82,7 +88,7 @@ test("@critical desktop and narrow app layouts retain addresses in both themes",
       await expect(page.locator(".appCatalog-list")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.getByRole("button", { name: "Cards", exact: true }).click();
-      if (theme === "dark" && testInfo.project.name === "chromium") await page.screenshot({ path: `/private/tmp/composebastion-home-dark-${width}.png` });
+      if (theme === "dark" && testInfo.project.name === "chromium") await page.screenshot({ path: testInfo.outputPath(`composebastion-home-dark-${width}.png`) });
       await page.locator(".appCatalogItem").filter({ has: page.getByRole("button", { name: "Web", exact: true }) }).getByRole("button", { name: "Connect", exact: true }).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(page.getByRole("textbox", { name: "Address for web", exact: true })).toBeVisible();

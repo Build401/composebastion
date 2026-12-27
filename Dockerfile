@@ -42,7 +42,9 @@ RUN cc -std=c17 -O2 -Wall -Wextra -Werror prepare-backup-storage.c -o /tmp/compo
 FROM scratch AS storage-helper-artifacts
 COPY --from=storage-helper-builder /tmp/composebastion-prepare-storage /composebastion-prepare-storage
 
-FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS trivy-builder
+# Verify the official archive as a release reference. Rebuild the same pinned source
+# with the patched toolchain and x/net before copying it into the runtime.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS trivy-builder
 ENV GOTOOLCHAIN=local
 ARG TARGETOS
 ARG TARGETARCH
@@ -71,9 +73,15 @@ RUN set -eux; \
     mkdir -p /release /src /out/licenses; \
     tar -xzf /tmp/trivy-release.tar.gz -C /release; \
     tar -xzf /tmp/trivy-source.tar.gz -C /src --strip-components=1; \
-    go mod download "oras.land/oras-go/v2@${TRIVY_ORAS_VERSION}"; \
-    install -m 0755 /release/trivy /out/trivy; \
-    go version -m /out/trivy | grep -F "go1.27.4"; \
+    go version -m /release/trivy | grep -F "go1.27.4"; \
+    cd /src; \
+    go get "golang.org/x/net@v0.64.0" "golang.org/x/crypto@v0.60.0"; \
+    CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" \
+      go build -mod=readonly -buildvcs=false -trimpath \
+        -ldflags="-s -w -extldflags '-static' -X github.com/aquasecurity/trivy/pkg/version/app.ver=${TRIVY_VERSION}" \
+        -o /out/trivy ./cmd/trivy; \
+    go version -m /out/trivy | grep -F "go1.27.5"; \
+    go version -m /out/trivy | grep -F "golang.org/x/net" | grep -F "v0.64.0"; \
     go version -m /out/trivy | grep -F "oras.land/oras-go/v2" | grep -F "${TRIVY_ORAS_VERSION}"; \
     go version -m /out/trivy | grep -F "github.com/go-git/go-git/v5" | grep -F "${TRIVY_GO_GIT_VERSION}"; \
     go version -m /out/trivy | grep -F "golang.org/x/mod" | grep -F "${TRIVY_X_MOD_VERSION}"; \
@@ -91,6 +99,7 @@ RUN set -eux; \
       | LC_ALL=C sort -u > /out/licenses/go-buildinfo/trivy.modules.tsv; \
     sed -i -e "s#(devel)#v${TRIVY_VERSION}#" -e "s#v${TRIVY_VERSION}+dirty#v${TRIVY_VERSION}#" /out/licenses/go-buildinfo/trivy.modules.tsv; \
     test -s /out/licenses/go-buildinfo/trivy.modules.tsv; \
+    go clean -cache -modcache; \
     cd /out/licenses; \
     sha256sum trivy-LICENSE.txt trivy-NOTICE.txt oras-go-LICENSE.txt go-LICENSE.txt go-PATENTS.txt go-buildinfo/trivy.modules.tsv \
       | LC_ALL=C sort > go-buildinfo/trivy.artifacts.sha256; \
@@ -115,7 +124,7 @@ RUN set -eux; \
     echo "${RCLONE_LICENSE_SHA256}  /src/COPYING" | sha256sum -c -; \
     cd /src; \
     go get "google.golang.org/grpc@v${GO_GRPC_VERSION}"; \
-    go get "github.com/klauspost/compress@v1.20.3" "golang.org/x/net@v0.62.0" "golang.org/x/crypto@v0.59.0" \
+    go get "github.com/klauspost/compress@v1.20.3" "golang.org/x/net@v0.64.0" "golang.org/x/crypto@v0.60.0" \
       "github.com/go-chi/chi/v5@v5.3.0" "golang.org/x/image@v0.45.0"; \
     go get "golang.org/x/text@v${GO_TEXT_VERSION}"; \
     test "$(go list -m -f '{{.Version}}' google.golang.org/grpc)" = "v${GO_GRPC_VERSION}"; \
@@ -133,6 +142,7 @@ RUN set -eux; \
       | LC_ALL=C sort -u > /out/licenses/go-buildinfo/rclone.modules.tsv; \
     sed -i -e "s#(devel)#v${RCLONE_VERSION}#" -e "s#v${RCLONE_VERSION}+dirty#v${RCLONE_VERSION}#" /out/licenses/go-buildinfo/rclone.modules.tsv; \
     grep -F 'github.com/rclone/rclone' /out/licenses/go-buildinfo/rclone.modules.tsv; \
+    go clean -cache -modcache; \
     cd /out/licenses; \
     sha256sum rclone-LICENSE.txt go-buildinfo/rclone.modules.tsv \
       | LC_ALL=C sort > go-buildinfo/rclone.artifacts.sha256

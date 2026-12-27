@@ -71,8 +71,8 @@ RUN set -eux; \
     cd /src/compose; \
     go mod edit -replace "github.com/docker/docker=/src/docker-namesgenerator"; \
     go get "google.golang.org/grpc@v${COMPOSE_GRPC_VERSION}"; \
-    go get "github.com/klauspost/compress@v1.20.3" "golang.org/x/net@v0.62.0" "golang.org/x/crypto@v0.59.0" \
-      "github.com/containerd/containerd/v2@v2.3.4" "github.com/go-openapi/swag/yamlutils@v0.27.1"; \
+    go get "github.com/klauspost/compress@v1.20.3" "golang.org/x/net@v0.64.0" "golang.org/x/crypto@v0.60.0" \
+      "github.com/containerd/containerd/v2@v2.3.7" "github.com/go-openapi/swag/yamlutils@v0.27.1"; \
     go get "golang.org/x/text@v${GO_TEXT_VERSION}"; \
     go get "golang.org/x/mod@${COMPOSE_X_MOD_VERSION}"; \
     CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" \

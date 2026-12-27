@@ -14,6 +14,7 @@ export const reviewedContainerConfigExceptions = new Map([
 ]);
 
 const expectedUserChecks = new Map([
+  ["infra/dev/minio.Dockerfile", { status: "PASS", severity: "HIGH" }],
   ["Dockerfile", { status: "PASS", severity: "HIGH" }],
   ["Dockerfile.agent", { status: "FAIL", severity: "HIGH" }],
   ["infra/dev/sshhost.Dockerfile", { status: "FAIL", severity: "HIGH" }]

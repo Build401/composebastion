@@ -10,6 +10,7 @@ const pinnedTrivyImage =
 const targets = [
   "Dockerfile",
   "Dockerfile.agent",
+  "infra/dev/minio.Dockerfile",
   "infra/dev/sshhost.Dockerfile"
 ];
 const failures = [];
