@@ -40,7 +40,7 @@ import { SideNavigation } from "./dashboard/SideNavigation.js";
 import type { SearchResult } from "../lib/globalSearch.js";
 import type { RecoverySection } from "./panels/RecoveryCenterPanel.js";
 import { ButtonRow, SkeletonPanel } from "./ui/primitives.js";
-import { captureFocusReturn, scheduleFocusRestoration } from "../lib/focusRestoration.js";
+import { captureFocusReturn, restoreAccessibleFocus } from "../lib/focusRestoration.js";
 import { authorizationForRole, type AdminSection } from "../lib/authorization.js";
 import { AuthorizationProvider } from "./AuthorizationContext.js";
 
@@ -105,6 +105,7 @@ export function Dashboard({ user, theme, onToggleTheme, onLogout }: { user: Admi
   const navigate = useNavigate();
   const location = useLocation();
   const appReturnRef = useRef<{ path: string; key: string; action: string } | null>(null);
+  const restoringAppFocus = useRef(false);
   const [routeParams] = useSearchParams();
   const experience = useAppExperience(user.id);
   const action = useAsyncAction();
@@ -469,14 +470,24 @@ export function Dashboard({ user, theme, onToggleTheme, onLogout }: { user: Admi
     navigate(`/apps?app=${encodeURIComponent(app.id)}&host=${app.hostId}&section=${section}`);
   }
   function closeAppDetails() {
-    const back = appReturnRef.current;
-    appReturnRef.current = null;
-    navigate(back?.path ?? "/apps");
-    window.requestAnimationFrame(() => window.setTimeout(() => {
-      const target = back ? document.querySelector<HTMLButtonElement>(`[data-app-key="${CSS.escape(back.key)}"][data-app-action="${back.action}"]`) : null;
-      scheduleFocusRestoration(captureFocusReturn(target ?? document.querySelector<HTMLInputElement>('input[aria-label="Find apps"]')));
-    }, 0));
+    restoringAppFocus.current = true;
+    navigate(appReturnRef.current?.path ?? "/apps");
   }
+
+  // The router may commit the destination after the next animation frame.
+  // Look up the new card only after its route has rendered.
+  useEffect(() => {
+    if (!restoringAppFocus.current) return;
+    const back = appReturnRef.current;
+    if (location.pathname + location.search !== (back?.path ?? "/apps")) return;
+    restoringAppFocus.current = false;
+    appReturnRef.current = null;
+    const target = back
+      ? document.querySelector<HTMLButtonElement>(`[data-app-key="${CSS.escape(back.key)}"][data-app-action="${CSS.escape(back.action)}"]`)
+      : null;
+    restoreAccessibleFocus(captureFocusReturn(target ?? document.querySelector<HTMLInputElement>('input[aria-label="Find apps"]')));
+  }, [location.pathname, location.search]);
+
   function openAppContainer(app: DockerApp, id: string, section: "logs" | "exec") {
     selectHost(app.hostId);
     navigate(`/containers?host=${app.hostId}&container=${encodeURIComponent(id)}&section=${section}`);
