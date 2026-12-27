@@ -1,0 +1,152 @@
+name: Recover 1.3.0 installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-images-publication
+  cancel-in-progress: false
+
+env:
+  TAG: v1.3.0
+  IMAGE_REVISION: f7faa71245de3449e4f523eb228aa5480ba8c959
+
+jobs:
+  verify:
+    name: Verify original images and corrected installers
+    if: github.repository == 'Build401/composebastion' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      attestations: read
+      contents: read
+      packages: read
+    outputs:
+      checksums: ${{ steps.tested.outputs.checksums }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require the exact tag, installer-only merge and successful protected checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse "${TAG}^{commit}")" = "${IMAGE_REVISION}"
+          test "$(git rev-parse HEAD^)" = "${IMAGE_REVISION}"
+          test "$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)" = "${GITHUB_SHA}"
+          git diff --exit-code "${TAG}" HEAD -- . ':!install.sh' ':!scripts/install-image.test.mjs' \
+            ':!scripts/smoke-release-installers.sh' ':!scripts/check-release-workflows.mjs' \
+            ':!.github/workflows/publish-images.yml' ':!.github/workflows/recover-v1.3.0.yml' \
+            ':!.github/RELEASE_PROCESS.md'
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${GITHUB_SHA}&branch=main&event=push" |
+            jq -e '[.workflow_runs[] | select(.conclusion == "success") | .name] as $passed |
+              (["CI", "CodeQL", "Container Scan", "Publish Images"] - $passed) == []'
+          # The original tag run stopped after successful rescans and image promotion.
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/52156364146/jobs" |
+            jq -e --arg sha "${IMAGE_REVISION}" '
+              [.jobs[] | select(.head_sha == $sha and .conclusion == "success") | .name] as $passed |
+              (["Release image security gate", "Promote verified stable image indexes"] - $passed) == []'
+
+      - uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+      - uses: docker/login-action@af1e73f918a031802d376d3c8bbc3fe56130a9b0 # v4.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Require the promoted private image pair and signed build provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for component in app agent; do
+            image="ghcr.io/build401/composebastion-${component}"
+            case "${component}" in
+              app) expected=sha256:d640e4bd9588e433e0263c2ffc01968db5721a51d8f6472b119116fa7177a372 ;;
+              agent) expected=sha256:dc01d82fa8de476f95c89f14bbe50a09187f6ccd5619587e874785affbe23a8a ;;
+            esac
+            for alias in 1.3.0 v1.3.0 1.3 latest "sha-${IMAGE_REVISION}"; do
+              digest="$(docker buildx imagetools inspect "${image}:${alias}" --format '{{json .Manifest}}' | jq -er .digest)"
+              test "${digest}" = "${expected}"
+            done
+            gh attestation verify "oci://${image}@${expected}" --repo "${GITHUB_REPOSITORY}" \
+              --signer-workflow "github.com/${GITHUB_REPOSITORY}/.github/workflows/publish-images.yml" \
+              --source-digest "${IMAGE_REVISION}"
+          done
+
+      - name: Test fresh installs and retries against the original images
+        id: tested
+        env:
+          COMPOSEBASTION_DOWNLOAD_BASE: http://127.0.0.1:18765
+        run: |
+          set -euo pipefail
+          node scripts/package-release-assets.mjs /tmp/release-assets
+          bash scripts/smoke-release-installers.sh
+          (cd /tmp/release-assets && sha256sum --check SHA256SUMS)
+          echo "checksums=$(sha256sum /tmp/release-assets/SHA256SUMS | cut -d' ' -f1)" >> "${GITHUB_OUTPUT}"
+
+  publish:
+    name: Publish the verified 1.3.0 draft
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      attestations: read
+      contents: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Replace only the tested installer and checksum file in the existing draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_CHECKSUMS: ${{ needs.verify.outputs.checksums }}
+        run: |
+          set -euo pipefail
+          require_draft() {
+            gh release view "${TAG}" --json databaseId,tagName,isDraft,isPrerelease |
+              jq -e '.databaseId == 499903846 and .tagName == "v1.3.0" and .isDraft and (.isPrerelease | not)'
+            test "$(gh api "repos/${GITHUB_REPOSITORY}/commits/${TAG}" --jq .sha)" = "${IMAGE_REVISION}"
+            test "$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)" = "${GITHUB_SHA}"
+          }
+          require_draft
+          node scripts/package-release-assets.mjs /tmp/release-assets
+          test "$(sha256sum /tmp/release-assets/SHA256SUMS | cut -d' ' -f1)" = "${TESTED_CHECKSUMS}"
+          node scripts/extract-release-notes.mjs 1.3.0 /tmp/original-notes.md
+          test "$(gh release view "${TAG}" --json body --jq .body)" = "$(cat /tmp/original-notes.md)"
+          gh release download "${TAG}" --dir /tmp/original
+          for asset in agent-compose.image.yml agent-compose.outbound.image.yml composebastion-agent-install.sh composebastion.env.example docker-compose.image.yml; do
+            cmp "/tmp/original/${asset}" "/tmp/release-assets/${asset}"
+          done
+          gh release upload "${TAG}" --clobber /tmp/release-assets/composebastion-install.sh /tmp/release-assets/SHA256SUMS
+          gh release download "${TAG}" --dir /tmp/verified
+          diff -qr /tmp/release-assets /tmp/verified
+          (cd /tmp/verified && sha256sum --check SHA256SUMS)
+          cp /tmp/original-notes.md /tmp/notes.md
+          printf '\n### Installer correction\n\nThe [manager installer](https://github.com/%s/blob/%s/install.sh) includes a retry fix from [commit %s](https://github.com/%s/commit/%s). It preserves the backup directory permissions after Docker takes ownership. Use the checksummed release asset. The Git tag and private images remain at %s.\n' \
+            "${GITHUB_REPOSITORY}" "${GITHUB_SHA}" "${GITHUB_SHA:0:7}" "${GITHUB_REPOSITORY}" "${GITHUB_SHA}" "${IMAGE_REVISION}" >> /tmp/notes.md
+          require_draft
+          gh release edit "${TAG}" --notes-file /tmp/notes.md --draft=false --latest
+
+      - name: Verify the immutable release and all public downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            if gh release verify "${TAG}"; then break; fi
+            if [ "${attempt}" = 5 ]; then exit 1; fi
+            sleep 5
+          done
+          mkdir /tmp/public-assets
+          for asset in /tmp/release-assets/*; do
+            name="$(basename "${asset}")"
+            curl --retry 5 --retry-all-errors -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${name}" -o "/tmp/public-assets/${name}"
+            cmp "${asset}" "/tmp/public-assets/${name}"
+          done
+          (cd /tmp/public-assets && sha256sum --check SHA256SUMS)
