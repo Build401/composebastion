@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -77,7 +78,10 @@ export function GithubDeployPanel({
   const { confirm } = useConfirm();
   const action = useAsyncAction();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [hostId, setHostId] = useState(hosts[0]?.id ?? "");
+  const [viewParams, setViewParams] = useSearchParams();
+  const routeHostId = viewParams.get("host");
+  const hostId = hosts.find((candidate) => candidate.id === routeHostId)?.id
+    ?? (!routeHostId && hosts.length === 1 ? hosts[0]!.id : "");
   const [source, setSource] = useState("");
   const [sourceType, setSourceType] = useState<DeploymentSourceType | "auto">("auto");
   const [composeYaml, setComposeYaml] = useState("");
@@ -85,8 +89,9 @@ export function GithubDeployPanel({
   const [credentialSecret, setCredentialSecret] = useState("");
   const [analysis, setAnalysis] = useState<DeploymentAnalysis | null>(null);
   const [variables, setVariables] = useState<Record<string, string>>({});
+  const [sourceError, setSourceError] = useState<string | null>(null);
+  const [loadingSources, setLoadingSources] = useState(true);
   const [sources, setSources] = useState<DeploymentSource[]>([]);
-  const [sourceTargets, setSourceTargets] = useState<Record<string, string>>({});
   const [editingSource, setEditingSource] = useState<DeploymentSource | null>(null);
   const [sourceEdit, setSourceEdit] = useState({
     name: "",
@@ -104,24 +109,35 @@ export function GithubDeployPanel({
   }
 
   useEffect(() => {
-    if (!hostId && hosts[0]?.id) setHostId(hosts[0].id);
-  }, [hostId, hosts]);
+    setAnalysis(null);
+    setSuccess(null);
+  }, [hostId]);
 
-  async function loadSources() {
-    const result = await api<{ sources: DeploymentSource[] }>("/api/deployment-sources");
-    setSources(result.sources);
-    setSourceTargets((current) => Object.fromEntries(result.sources.map((sourceCard) => [
-      sourceCard.id,
-      current[sourceCard.id] ?? sourceCard.defaultHostId ?? hostId
-    ])));
+  function chooseDestination(id: string) {
+    const next = new URLSearchParams(viewParams);
+    if (id) next.set("host", id);
+    else next.delete("host");
+    setViewParams(next, { replace: true });
   }
 
-  useEffect(() => {
-    void loadSources().catch(reportError);
-  }, []);
+  async function loadSources() {
+    setLoadingSources(true);
+    try {
+      const result = await api<{ sources: DeploymentSource[] }>("/api/deployment-sources");
+      setSources(result.sources);
+      setSourceError(null);
+    } catch (error) {
+      setSourceError(String(error));
+    } finally {
+      setLoadingSources(false);
+    }
+  }
+
+  useEffect(() => { void loadSources(); }, []);
 
   async function loadFinishedAnalysis(id: string) {
     const result = await api<{ analysis: DeploymentAnalysis }>(`/api/deploy/analyses/${id}`);
+    if (result.analysis.hostId !== hostId) throw new Error("The analysis destination changed. Select the host and analyze again.");
     setAnalysis(result.analysis);
     setVariables(initialVariableValues(result.analysis));
     return result.analysis;
@@ -131,6 +147,7 @@ export function GithubDeployPanel({
     const sourceValue = options.sourceValue ?? source;
     if (!hostId || !sourceValue.trim()) return;
     setSuccess(null);
+    setAnalysis(null);
     await action.run(async () => {
       const result = await runJob(() => postJson<AnalysisJobResponse>("/api/deploy/analyses", {
         hostId,
@@ -157,7 +174,7 @@ export function GithubDeployPanel({
   }
 
   async function deploy() {
-    if (!analysis) return;
+    if (!analysis || analysis.hostId !== hostId) return;
     await action.run(async () => {
       const result = await runJob(() => postJson<AnalysisJobResponse>(`/api/deploy/analyses/${analysis.id}/deploy`, {
         displayName: analysis.displayName ?? undefined,
@@ -175,7 +192,7 @@ export function GithubDeployPanel({
   }
 
   async function repairRegistry(registry: string) {
-    if (!analysis) return;
+    if (!analysis || analysis.hostId !== hostId) return;
     const host = hosts.find((candidate) => candidate.id === analysis.hostId);
     const approved = await confirm({
       title: "Trust HTTP registry",
@@ -198,15 +215,15 @@ export function GithubDeployPanel({
   }
 
   async function deploySource(sourceCard: DeploymentSource) {
-    const requestedHostId = sourceTargets[sourceCard.id] ?? sourceCard.defaultHostId ?? hostId;
-    const selectedHostId = hosts.some((host) => host.id === requestedHostId) ? requestedHostId : hostId;
-    if (selectedHostId !== hostId) setHostId(selectedHostId);
+    if (!hostId) return;
+    setAnalysis(null);
+    setSuccess(null);
     setSource(sourceCard.sourceLocator);
     setSourceType(sourceCard.sourceType);
     setComposeYaml("");
     await action.run(async () => {
       const result = await runJob(() => postJson<AnalysisJobResponse>("/api/deploy/analyses", {
-        hostId: selectedHostId,
+        hostId,
         source: sourceCard.sourceLocator,
         sourceId: sourceCard.id
       }));
@@ -269,9 +286,11 @@ export function GithubDeployPanel({
     || requiredMissing.length
   );
 
+
+  const libraryOnly = viewParams.get("view") === "library";
   return (
     <div className="universalDeploy">
-      <Panel title="Deploy an app">
+      {!libraryOnly && <Panel title="Deploy an app">
         <div className="deployHero">
           <div>
             <h2>Paste it. We&apos;ll work out the rest.</h2>
@@ -279,10 +298,7 @@ export function GithubDeployPanel({
           </div>
           <div className="deployHost">
             <span>Deploy to</span>
-            <HostSelect hosts={hosts} value={hostId} onChange={(value) => {
-              setHostId(value);
-              setAnalysis(null);
-            }} />
+            <HostSelect ariaLabel="Deploy to" hosts={hosts} value={hostId} disabled={action.busy} onChange={chooseDestination} />
           </div>
         </div>
 
@@ -352,19 +368,21 @@ export function GithubDeployPanel({
           <small>Host deploy keys are tried first. Credentials are encrypted, materialized only in a temporary mode-0600 file used by a protected askpass helper, and never written to the Git remote.</small>
         </details>
 
-        {selectedHost?.connectionMode !== "ssh" && (
+        {selectedHost && selectedHost.connectionMode !== "ssh" && (
           <div className="notice warning">This is an agent host. Compose and image inputs work; Git analysis currently requires an SSH-connected host.</div>
         )}
-        {action.error && <div className="notice error" role="alert">{action.error}</div>}
-        {success && <div className="notice success"><CheckCircle2 size={17} />{success}</div>}
-      </Panel>
+      </Panel>}
+      {!hostId && <div className="notice">Choose a destination host in the current scope before analyzing.</div>}
+      {action.error && <div className="notice error" role="alert">{action.error}</div>}
+      {success && <div className="notice success"><CheckCircle2 size={17} />{success}</div>}
 
-      {analysis && (
+      {analysis && analysis.hostId === hostId && (
         <Panel title="Review deployment">
           <div className="deployReviewHeader">
             <div>
               <InlineStatus tone={analysis.blockers.length ? "danger" : "success"}>
-                {analysis.blockers.length ? `${analysis.blockers.length} blocker${analysis.blockers.length === 1 ? "" : "s"}` : "Ready to deploy"}
+                {analysis.blockers.length ? `${analysis.blockers.length} blocker${analysis.blockers.length === 1 ? "" : "s"}`
+                  : analysis.status === "ready" ? "Ready to deploy" : analysis.status}
               </InlineStatus>
               <h3>{analysis.displayName}</h3>
               <p>{sourceTypeLabel(analysis.sourceType)} → {hosts.find((host) => host.id === analysis.hostId)?.name}</p>
@@ -413,6 +431,7 @@ export function GithubDeployPanel({
             </div>
           ))}
 
+          {analysis.error && <div className="notice error" role="alert">{analysis.error}</div>}
           {analysis.blockers.map((blocker) => (
             <div className="notice error deployNotice" key={blocker.code}><AlertTriangle size={17} />{blocker.message}</div>
           ))}
@@ -488,7 +507,11 @@ export function GithubDeployPanel({
 
       <Panel title={<><Library size={18} /> My Library</>} count={sources.length}>
         <div className="formHint">Every successful deployment is saved here. Re-analyze it, deploy to another host, or change safe defaults without touching running containers.</div>
-        {sources.length === 0 ? (
+        {sourceError && <div role="alert" className="notice error">
+          Library unavailable. {sourceError} <button disabled={loadingSources} onClick={() => void loadSources()}>Retry Library</button>
+        </div>}
+        {loadingSources && !sources.length && <p role="status">Loading Library…</p>}
+        {!sources.length && (loadingSources || sourceError) ? null : sources.length === 0 ? (
           <EmptyState headline="Your app library is empty" hint="Deploy your first source and it will appear here automatically." />
         ) : (
           <div className="deploymentLibraryGrid">
@@ -536,14 +559,13 @@ export function GithubDeployPanel({
                     </dl>
                     <label>
                       <span>Deploy to</span>
-                      <HostSelect
-                        hosts={hosts}
-                        value={sourceTargets[sourceCard.id] ?? sourceCard.defaultHostId ?? hostId}
-                        onChange={(targetHostId) => setSourceTargets({ ...sourceTargets, [sourceCard.id]: targetHostId })}
-                      />
+                      <HostSelect hosts={hosts} value={hostId} disabled={action.busy} onChange={chooseDestination} />
+                      {sourceCard.defaultHostId && sourceCard.defaultHostId !== hostId && (
+                        <small>Saved default · {hosts.find((item) => item.id === sourceCard.defaultHostId)?.name ?? "Outside this scope"}. The selected destination overrides this default.</small>
+                      )}
                     </label>
                     <ButtonRow>
-                      <button className="primary" onClick={() => void deploySource(sourceCard).catch(() => undefined)} disabled={action.busy}><Play size={16} />Analyze / Deploy</button>
+                      <button className="primary" onClick={() => void deploySource(sourceCard).catch(() => undefined)} disabled={action.busy || !hostId}><Play size={16} />Analyze / Deploy</button>
                       <button title="Edit safe defaults" onClick={() => beginSourceEdit(sourceCard)}><Pencil size={16} /></button>
                       <button className="danger" title="Remove from library" onClick={() => void removeSource(sourceCard).catch(() => undefined)}><Trash2 size={16} /></button>
                     </ButtonRow>

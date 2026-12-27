@@ -19,6 +19,7 @@ import {
   unlink
 } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
 import { z } from "zod";
@@ -895,7 +896,7 @@ export async function main() {
   await startOutboundAgentClient(env, AGENT_VERSION);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
     console.error(error);
     process.exit(1);

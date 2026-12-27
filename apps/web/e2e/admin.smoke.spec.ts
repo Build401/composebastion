@@ -13,8 +13,8 @@ test("first-run setup reaches the dashboard", { tag: ["@critical", "@setup"] }, 
   await page.getByLabel("Username").fill("admin");
   await page.getByLabel("Password").fill("long-enough-password");
   await page.getByRole("button", { name: "Create Admin" }).click();
-  await expect(page.getByRole("heading", { name: "All Docker hosts" })).toBeVisible();
-  await expect(page.getByText("No hosts added").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
+  await expect(page.getByText("Your apps will appear here")).toBeVisible();
   await expect(page.getByRole("button", { name: "Host", exact: true })).toBeVisible();
 });
 
@@ -25,24 +25,24 @@ test("login reaches the dashboard through the signed-out screen", { tag: ["@crit
   await page.getByLabel("Username or email").fill("admin");
   await page.getByLabel("Password").fill("long-enough-password");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page.getByRole("heading", { name: "All Docker hosts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
   await expect.poll(() => mock.requests).toContain("POST /api/auth/login");
 });
 
 test("keyboard focus and theme toggle are visible", { tag: ["@critical", "@navigation"] }, async ({ page }) => {
   await mockApi(page);
   await gotoApp(page, "/overview");
-  await expect(page.getByRole("heading", { name: "prod-01" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your apps" })).toBeVisible();
   await expect(page.locator(".globalSearch")).toHaveCSS("display", "grid");
   await page.keyboard.press("/");
-  await expect(page.getByRole("searchbox", { name: /Search hosts and resources/ })).toBeFocused();
+  await expect(page.getByRole("searchbox", { name: /Search apps, addresses, and hosts/ })).toBeFocused();
   const openSidebar = page.getByRole("button", { name: "Open sidebar" });
   if ((page.viewportSize()?.width ?? 1_440) <= 980) {
     await openSidebar.click();
     await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
   }
-  await page.getByRole("link", { name: /Admin/ }).click();
-  await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Appearance" }).click();
   await page.getByRole("button", { name: /dark mode/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -53,7 +53,7 @@ test("reduced-motion mode keeps focus and contrast usable", async ({ page }) => 
   await mockApi(page);
   await gotoApp(page, "/overview");
   await expect(page.locator(".globalSearch")).toHaveCSS("display", "grid");
-  const search = page.getByRole("searchbox", { name: /Search hosts and resources/ });
+  const search = page.getByRole("searchbox", { name: /Search apps, addresses, and hosts/ });
   await search.focus();
   await expect(search).toBeFocused();
 
@@ -172,7 +172,7 @@ test("high-impact deletion flows require exact typed confirmation", async ({ pag
   await page.keyboard.press("Escape");
 
   await gotoApp(page, "/admin");
-  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "General" }).click();
   await page.getByLabel("Backup passphrase").fill("qualification-passphrase");
   await page.getByRole("button", { name: "Import", exact: true }).click();
   dialog = page.getByRole("alertdialog", { name: "Import configuration" });
@@ -264,7 +264,7 @@ test("viewer alerts avoid operator endpoints and show read-only history", async 
 test("viewer direct restricted routes redirect without issuing mutation requests", { tag: ["@critical", "@rbac"] }, async ({ page }) => {
   const mock = await mockApi(page, { role: "viewer" });
   await gotoApp(page, "/deploy");
-  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole("link", { name: "Deploy", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Host", exact: true })).toHaveCount(0);
   await expect(page.locator('button[title="Open SSH terminal"]')).toHaveCount(0);
@@ -279,8 +279,8 @@ test("operator sees Docker controls but not terminal or administrator-only secti
   await expect(page.locator('button[title="Open SSH terminal"]')).toHaveCount(0);
   const openSidebar = page.getByRole("button", { name: "Open sidebar" });
   if (await openSidebar.isVisible()) await openSidebar.click();
-  await page.getByRole("link", { name: "Admin", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole("button", { name: "Users" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Audit" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Registries" })).toBeVisible();
@@ -300,7 +300,7 @@ test("owner sees terminal and administrator-only sections", async ({ page }) => 
 test("active sessions are reachable from admin settings", async ({ page }) => {
   await mockApi(page);
   await gotoApp(page, "/admin");
-  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "General" }).click();
   await expect(page.getByRole("heading", { name: "Active Sessions" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Config Backup" })).toBeVisible();
   await expect(page.getByText("This device")).toBeVisible();
@@ -320,7 +320,7 @@ test("admin about shows V1 licensing details", async ({ page }) => {
 test("configuration export and import remain encrypted, validated, and confirmed", { tag: ["@critical", "@admin"] }, async ({ page }) => {
   const mock = await mockApi(page);
   await gotoApp(page, "/settings");
-  await expect(page.getByRole("heading", { name: "Host Settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Config Backup" })).toBeVisible();
   const passphrase = "qualification-passphrase";
   await page.getByLabel("Backup passphrase").fill(passphrase);
 

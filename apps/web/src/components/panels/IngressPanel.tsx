@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Globe2, Plus, RefreshCw, ShieldOff } from "lucide-react";
 import type { ComposeStack, DockerHost, IngressGateway, IngressRoute } from "@composebastion/shared";
 import { api, deleteJson, postJson } from "../../api.js";
@@ -22,6 +23,11 @@ export function IngressPanel({
   const action = useAsyncAction();
   const { confirm } = useConfirm();
   const { pushToast } = useToast();
+  const appliedHost = useRef<string | null>(null);
+  const appliedStack = useRef<string | null>(null);
+  const [params] = useSearchParams();
+  const routeHostId = params.get("host");
+  const routeStackId = params.get("stack");
   const [gateways, setGateways] = useState<IngressGateway[]>([]);
   const [routes, setRoutes] = useState<IngressRoute[]>([]);
   const [gatewayForm, setGatewayForm] = useState({
@@ -54,11 +60,15 @@ export function IngressPanel({
 
   useEffect(() => { void action.run(load).catch(() => undefined); }, [action.run, load]);
   useEffect(() => {
-    if (!gatewayForm.hostId && hosts[0]) setGatewayForm((current) => ({ ...current, hostId: hosts[0]!.id }));
-  }, [gatewayForm.hostId, hosts]);
+    if (!routeHostId) appliedHost.current = null;
+    if (routeHostId && appliedHost.current !== routeHostId && hosts.some((host) => host.id === routeHostId)) { appliedHost.current = routeHostId; setGatewayForm((current) => ({ ...current, hostId: routeHostId })); }
+    else if (!gatewayForm.hostId && hosts[0]) setGatewayForm((current) => ({ ...current, hostId: hosts[0]!.id }));
+  }, [gatewayForm.hostId, hosts, routeHostId]);
   useEffect(() => {
-    if (!routeForm.stackId && stacks[0]) setRouteForm((current) => ({ ...current, stackId: stacks[0]!.id }));
-  }, [routeForm.stackId, stacks]);
+    if (!routeStackId) appliedStack.current = null;
+    if (routeStackId && appliedStack.current !== routeStackId && stacks.some((stack) => stack.id === routeStackId)) { appliedStack.current = routeStackId; setRouteForm((current) => ({ ...current, stackId: routeStackId, gatewayId: "" })); }
+    else if (!routeForm.stackId && stacks[0]) setRouteForm((current) => ({ ...current, stackId: stacks[0]!.id }));
+  }, [routeForm.stackId, stacks, routeStackId]);
 
   const routeGateways = useMemo(() => {
     const stack = stacks.find((candidate) => candidate.id === routeForm.stackId);

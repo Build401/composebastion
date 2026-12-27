@@ -20,9 +20,9 @@ successful target tests and restore drills.
 
 ## First Recovery Point
 
-1. Open Recovery Center.
-2. Choose an app.
-3. Review readiness.
+1. Open Recovery. Recovery points appear first.
+2. Choose Create recovery point, then choose an app.
+3. Review readiness; expand Advanced capture settings for hooks and path mappings.
 4. Create a recovery point.
 5. Wait for the job to complete.
 6. Run Verify.

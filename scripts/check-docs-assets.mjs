@@ -37,7 +37,7 @@ const screenshots = readdirSync("docs/assets/screenshots")
   .filter((file) => file.endsWith(".png"))
   .map((file) => `docs/assets/screenshots/${file}`)
   .sort();
-if (screenshots.length !== 31) failures.push(`expected 31 documentation screenshots, found ${screenshots.length}`);
+if (screenshots.length !== 32) failures.push(`expected 32 documentation screenshots, found ${screenshots.length}`);
 for (const screenshot of screenshots) {
   const dimensions = pngDimensions(screenshot);
   if (dimensions.width !== 1440 || dimensions.height !== 1040) failures.push(`${screenshot}: expected 1440x1040, got ${dimensions.width}x${dimensions.height}`);

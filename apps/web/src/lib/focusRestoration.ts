@@ -9,7 +9,7 @@ const interactiveSelector = [
   "[tabindex]:not([tabindex='-1'])"
 ].join(", ");
 
-const focusScopeSelector = ".cardSection, .panel, [role='region'], section, main, [role='main']";
+const focusScopeSelector = ".cardSection, .panel, [role='region']:not(.tableWrap), section, main, [role='main']";
 
 export type FocusReturnContext = {
   trigger: HTMLElement | null;

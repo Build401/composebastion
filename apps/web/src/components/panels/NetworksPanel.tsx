@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { DockerHost, ResourceSnapshot } from "@composebastion/shared";
@@ -7,7 +8,7 @@ import { ButtonRow, DataTable, Panel } from "../ui/primitives.js";
 import { hostName } from "../../lib/hostScope.js";
 import { useAuthorization } from "../AuthorizationContext.js";
 
-export function NetworksPanel({ host, hosts, networks, onAction }: { host: DockerHost; hosts: DockerHost[]; networks: ResourceSnapshot[]; onAction: (type: string, payload?: Record<string, unknown>, hostId?: string) => Promise<void> }) {
+export function NetworksPanel({ host, hosts, networks, onAction, selectedResourceId }: { selectedResourceId?: string; host?: DockerHost; hosts: DockerHost[]; networks: ResourceSnapshot[]; onAction: (type: string, payload?: Record<string, unknown>, hostId?: string) => Promise<void> }) {
   const { canOperate } = useAuthorization();
   const { confirm } = useConfirm();
   const [name, setName] = useState("");
@@ -17,13 +18,15 @@ export function NetworksPanel({ host, hosts, networks, onAction }: { host: Docke
   const builtIn = driver === "host" || driver === "none";
   const showHostColumn = new Set(networks.map((network) => network.hostId)).size > 1;
 
+  const visibleNetworks = selectedResourceId ? networks.filter((network) => network.id === selectedResourceId) : networks;
   return (
-    <Panel title="Networks" count={networks.length}>
-      {canOperate && <ButtonRow>
+    <Panel title="Networks" count={visibleNetworks.length}>
+      {selectedResourceId && <Link className="buttonLink" to="/networks">All networks</Link>}
+      {canOperate && host && <ButtonRow>
         <button
           type="button"
           onClick={() => void (async () => {
-            if (await confirm({ title: "Prune networks", tone: "danger", confirmLabel: "Prune", message: "Remove unused networks on this host?" })) {
+            if (await confirm({ title: "Prune networks", tone: "danger", confirmLabel: "Prune", message: `Remove unused networks on ${host.name}?` })) {
               await onAction("network.prune", {}, host.id);
             }
           })().catch(() => undefined)}
@@ -31,7 +34,7 @@ export function NetworksPanel({ host, hosts, networks, onAction }: { host: Docke
           <Trash2 size={18} />Prune Unused
         </button>
       </ButtonRow>}
-      {canOperate && <div className="split">
+      {canOperate && host && <div className="split">
         <form
           className="stack"
           onSubmit={(event) => {
@@ -56,7 +59,7 @@ export function NetworksPanel({ host, hosts, networks, onAction }: { host: Docke
         </aside>
       </div>}
       <DataTable
-        rows={networks}
+        rows={visibleNetworks}
         columns={showHostColumn
           ? ["Host", "Name", "Driver", "Scope", ...(canOperate ? ["Actions"] : [])]
           : ["Name", "Driver", "Scope", ...(canOperate ? ["Actions"] : [])]}

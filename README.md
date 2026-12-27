@@ -48,11 +48,11 @@ Current beta candidate: `v1.3.0-beta.1`.
 
 ## Product Screenshots
 
-![ComposeBastion fleet dashboard](docs/assets/screenshots/dashboard-overview.png)
+![ComposeBastion Home with direct app URLs](docs/assets/screenshots/dashboard-overview.png)
 
 | Services and recovery | Containers and image cleanup |
 |-----------------------|------------------------------|
-| ![Services inventory with source tracking and update status](docs/assets/screenshots/services-inventory.png) | ![Container inventory with live usage, web links, and console actions](docs/assets/screenshots/containers-console.png) |
+| ![Apps catalog with direct addresses and connection actions](docs/assets/screenshots/services-inventory.png) | ![Container inventory with live usage, web links, and console actions](docs/assets/screenshots/containers-console.png) |
 | ![Recovery Center with completed, partial, and failed recovery points](docs/assets/screenshots/recovery-center.png) | ![Image cleanup preview with removable and blocked image candidates](docs/assets/screenshots/images-cleanup.png) |
 
 | Deploy and operations | Security and observability |
@@ -64,6 +64,14 @@ Current beta candidate: `v1.3.0-beta.1`.
 |--------------------|----------------|
 | ![App migration planning and execution options](docs/assets/screenshots/recovery-move.png) | ![Operations dashboard with readiness, backup health, and failed job guidance](docs/assets/screenshots/admin-operations.png) |
 | ![Recovery backup storage targets](docs/assets/screenshots/backup-storage.png) | ![Users, sessions, and host settings](docs/assets/screenshots/users-and-sessions.png) |
+
+## Apps-first daily use
+
+Home puts pinned and recently used apps beside their full addresses, Open, and Connect actions. Apps provides the full searchable catalog. Configure a host's Browser address for LAN/VPN access, and save shared preferred URLs in app Connections. Runtime state and unverified address suggestions are shown separately. Personal layout, pins, and scope are saved per account.
+
+![App connection addresses and shared URL settings](docs/assets/screenshots/app-connections.png)
+
+See the [apps-first guide](docs/apps-first.md) for address priority, permissions, personalization, navigation, and older bookmarks. The [local verification report](docs/apps-first-verification.md) records the implementation checks and baseline findings.
 
 ## Install In 5 Minutes
 

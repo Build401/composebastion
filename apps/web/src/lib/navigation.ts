@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 export type Tab =
+  | "home"
   | "overview"
   | "apps"
   | "services"
@@ -63,7 +64,8 @@ export type Tab =
 export type HostScope = "selected" | "all" | "custom";
 
 export const tabs: Array<{ id: Tab; label: string; icon: typeof Box }> = [
-  { id: "overview", label: "Dashboard", icon: Activity },
+  { id: "home", label: "Home", icon: Grid3x3 },
+  { id: "overview", label: "Fleet overview", icon: Activity },
   { id: "services", label: "Services", icon: Boxes },
   { id: "containers", label: "Containers", icon: Box },
   { id: "networks", label: "Networks", icon: Network },
@@ -81,7 +83,7 @@ export const tabs: Array<{ id: Tab; label: string; icon: typeof Box }> = [
   { id: "files", label: "Files", icon: FileText },
   { id: "updates", label: "Updates", icon: RefreshCw },
   { id: "backups", label: "Backups", icon: ShieldCheck },
-  { id: "recovery", label: "Recovery Points", icon: ArchiveRestore },
+  { id: "recovery", label: "Recovery", icon: ArchiveRestore },
   { id: "recovery-move", label: "Migrate App", icon: Copy },
   { id: "recovery-schedules", label: "Schedules", icon: RefreshCw },
   { id: "recovery-targets", label: "Backup Storage", icon: HardDrive },
@@ -100,6 +102,8 @@ export const tabs: Array<{ id: Tab; label: string; icon: typeof Box }> = [
 ];
 
 export const hostlessTabs = new Set<Tab>([
+  "home",
+  "apps",
   "admin",
   "hosts",
   "ssh",
@@ -124,11 +128,9 @@ export const hostlessTabs = new Set<Tab>([
 ]);
 
 export const navigationGroups: Array<{ title: string; items: Tab[] }> = [
-  { title: "Docker", items: ["overview", "services", "containers", "images", "networks", "volumes", "hosts", "ssh", "host-metrics"] },
-  { title: "Deploy", items: ["deployments", "deploy", "ingress", "catalog", "files"] },
-  { title: "Recovery", items: ["recovery", "recovery-move", "recovery-schedules", "recovery-runs", "recovery-backups"] },
-  { title: "System", items: ["agents", "access", "admin"] },
-  { title: "Guide", items: ["learn"] }
+  { title: "Main", items: ["home", "apps", "hosts", "recovery", "settings"] },
+  { title: "Infrastructure", items: ["containers", "images", "networks", "volumes", "files", "ingress"] },
+  { title: "Help", items: ["learn"] }
 ];
 
 export const emptyCompose = `services:

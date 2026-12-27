@@ -339,6 +339,7 @@ const env = {
   SMTP_FROM: "acceptance@composebastion.invalid",
   ALLOW_PRIVATE_AGENT_URLS: "true",
   ALLOW_PRIVATE_WEBHOOK_URLS: "true",
+  ALLOW_PRIVATE_OIDC_URLS: "false",
   BLOCK_PRIVATE_S3_ENDPOINTS: "false",
   BACKUP_ENCRYPTION_KEYS: "",
   BACKUP_ENCRYPTION_ACTIVE_KEY_ID: "app_secret",

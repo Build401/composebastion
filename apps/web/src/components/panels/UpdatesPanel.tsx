@@ -30,6 +30,7 @@ export function UpdatesPanel({
 }) {
   const action = useAsyncAction();
   const [hostId, setHostId] = useState(hosts[0]?.id ?? "");
+  useEffect(() => { if (!hosts.some((host) => host.id === hostId)) setHostId(hosts[0]?.id ?? ""); }, [hosts, hostId]);
   const [updates, setUpdates] = useState<ImageUpdateCheck[]>([]);
   const [scannerStatus, setScannerStatus] = useState<ImageScannerStatus | null>(null);
   const [lastContainerUpdate, setLastContainerUpdate] = useState<{

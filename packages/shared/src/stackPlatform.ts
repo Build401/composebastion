@@ -1,3 +1,4 @@
+import { appConnectionSchema } from "./appAccess.js";
 import { z } from "zod";
 import { gitRepositoryUrlIssue } from "./gitUrls.js";
 
@@ -155,6 +156,11 @@ export const dockerAppUpdateSchema = z.object({
 });
 
 export const dockerAppSchema = z.object({
+  accessKey: z.string().optional(),
+  connection: appConnectionSchema.optional(),
+  containerCount: z.number().int().optional(),
+  healthIssue: z.string().nullable().optional(),
+  observedAt: z.string().nullable().optional(),
   id: z.string(),
   hostId: idSchema,
   hostName: z.string(),

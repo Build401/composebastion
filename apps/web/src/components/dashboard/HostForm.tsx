@@ -29,6 +29,7 @@ export function HostForm({
   const [form, setForm] = useState({
     name: "",
     hostname: "",
+    browserAddress: "",
     port: 22,
     username: "",
     connectionMode: defaultConnectionMode,
@@ -114,6 +115,7 @@ export function HostForm({
           <input placeholder="Agent token" type="password" value={form.agentToken} onChange={(event) => setForm({ ...form, agentToken: event.target.value })} required />
         </>
       )}
+      <label>Browser address (optional)<input aria-label="Browser address" placeholder="LAN IP or hostname" value={form.browserAddress} onChange={(event) => setForm({ ...form, browserAddress: event.target.value })} /></label>
       {action.error && <div className="notice error" role="alert">{action.error}</div>}
       <button className="primary" type="submit" disabled={action.busy}>
         <Plus size={18} />

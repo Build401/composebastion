@@ -21,6 +21,8 @@ const allowedGhcrOwners = new Set([
   "home-assistant",
   "open-webui"
 ]);
+// Only the versioned socket proxy used by managed ingress is approved for this owner.
+const managedIngressProxy = "tecnativa/docker-socket-proxy:v0.5.0";
 const failures = [];
 for (const file of tracked.stdout.toString("utf8").split("\0").filter(Boolean)) {
   // A release-policy change can remove a tracked file before the replacement
@@ -36,7 +38,11 @@ for (const file of tracked.stdout.toString("utf8").split("\0").filter(Boolean)) 
 
   for (const match of contents.matchAll(/ghcr\.io\/([a-z0-9_.-]+)/gi)) {
     const owner = match[1].toLowerCase();
-    if (!allowedGhcrOwners.has(owner)) failures.push(`${file}: unapproved GHCR fixture or image owner ${match[1]}`);
+    const isManagedIngressProxy = file === "apps/api/src/services/ingress.ts"
+      && contents.startsWith(`"ghcr.io/${managedIngressProxy}"`, match.index - 1);
+    if (!allowedGhcrOwners.has(owner) && !isManagedIngressProxy) {
+      failures.push(`${file}: unapproved GHCR fixture or image owner ${match[1]}`);
+    }
   }
 
   if (/\/Users\/(?!<)[^/\s]+\//.test(contents) || /[A-Za-z]:\\Users\\(?!<)[^\\\s]+\\/.test(contents)) {

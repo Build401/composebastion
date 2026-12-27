@@ -49,7 +49,7 @@ export function HostScopeControl({
       <div className="scopeControls">
         <label>
           <span>Management scope</span>
-          <select value={scope} onChange={(event) => onScopeChange(event.target.value as HostScope)}>
+          <select aria-label="Management scope" value={scope} onChange={(event) => onScopeChange(event.target.value as HostScope)}>
             <option value="selected">Current host</option>
             <option value="all">All hosts</option>
             <option value="custom">Selected hosts</option>
@@ -58,7 +58,7 @@ export function HostScopeControl({
         {scope === "selected" && (
           <label>
             <span>Host</span>
-            <HostSelect hosts={hosts} value={selectedHostId} onChange={onSelectedHostChange} />
+            <HostSelect ariaLabel="Host" hosts={hosts} value={selectedHostId} onChange={onSelectedHostChange} />
           </label>
         )}
         <div className="scopeSummary">

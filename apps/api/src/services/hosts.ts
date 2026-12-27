@@ -345,8 +345,8 @@ async function insertPreparedHost(client: PoolClient, prepared: Awaited<ReturnTy
   const id = uuid();
   const result = await client.query(
     `INSERT INTO docker_hosts
-      (id, name, hostname, port, username, connection_mode, ssh_auth_type, ssh_key_encrypted, ssh_key_passphrase_encrypted, ssh_password_encrypted, agent_url, agent_token_encrypted, docker_socket_path, tags)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+      (id, name, hostname, port, username, connection_mode, ssh_auth_type, ssh_key_encrypted, ssh_key_passphrase_encrypted, ssh_password_encrypted, agent_url, agent_token_encrypted, docker_socket_path, tags, browser_address)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
      RETURNING *`,
     [
       id,
@@ -362,7 +362,8 @@ async function insertPreparedHost(client: PoolClient, prepared: Awaited<ReturnTy
       parsed.agentUrl ?? null,
       prepared.agentTokenEncrypted,
       parsed.dockerSocketPath,
-      parsed.tags
+      parsed.tags,
+      parsed.browserAddress ?? null
     ]
   );
   return mapHost(result.rows[0]);
@@ -414,6 +415,7 @@ export async function updateHost(
     const updates = {
       name: parsed.name ?? current.name,
       hostname: parsed.hostname ?? current.hostname,
+      browserAddress: parsed.browserAddress === undefined ? current.browserAddress ?? null : parsed.browserAddress,
       port: parsed.port ?? current.port,
       username: parsed.username ?? current.username,
       connectionMode: parsed.connectionMode ?? current.connectionMode,
@@ -519,6 +521,7 @@ export async function updateHost(
            agent_token_encrypted = $12,
            docker_socket_path = $13,
            tags = $14,
+           browser_address = $15,
            updated_at = now()
        WHERE id = $1
          AND deleted_at IS NULL
@@ -537,7 +540,8 @@ export async function updateHost(
         updates.agentUrl,
         agentTokenEncrypted,
         updates.dockerSocketPath,
-        updates.tags
+        updates.tags,
+        updates.browserAddress
       ]
     );
     if (!result.rows[0]) return null;

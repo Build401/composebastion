@@ -1918,7 +1918,21 @@ export async function createDeploymentAnalysis(
       analysis: ReturnType<typeof mapAnalysis>;
       job: Awaited<ReturnType<typeof enqueueJobInTransaction>>;
     }
-  ) => Promise<void>
+  ) => Promise<void>,
+  internal: {
+    displayName?: string;
+    projectName?: string;
+    workingDir?: string;
+    environment?: string;
+    queueAction?: {
+      type: "deployment.githubCompatibility";
+      repositoryId: string;
+      mode: "api" | "host_clone";
+      repositoryUrl: string;
+      branch: string;
+      composePath: string;
+    };
+  } = {}
 ) {
   const parsed = deploymentAnalysisCreateSchema.parse(input);
   // Reject caller-supplied unsafe locators and unsupported credential modes
@@ -1996,13 +2010,15 @@ export async function createDeploymentAnalysis(
         sourceType,
         sourceInput,
         sourceLocator,
-        sourceRow?.name ?? null,
-        sourceRow?.project_name ?? null,
+        internal.displayName ?? sourceRow?.name ?? null,
+        internal.projectName ?? sourceRow?.project_name ?? null,
         parsed.branch ?? sourceRow?.branch ?? null,
         parsed.composePath ?? sourceRow?.compose_path ?? null,
-        sourceRow?.working_dir ?? null,
+        internal.workingDir ?? sourceRow?.working_dir ?? null,
         storedComposeYaml,
-        sourceRow?.env_encrypted ?? null,
+        internal.environment !== undefined
+          ? encryptSecret(internal.environment)
+          : sourceRow?.env_encrypted ?? null,
         parsed.credentialUsername ?? sourceRow?.credential_username ?? null,
         parsed.credentialSecret ? encryptSecret(parsed.credentialSecret) : sourceRow?.credential_secret_encrypted ?? null,
         createdBy ?? null,
@@ -2012,7 +2028,20 @@ export async function createDeploymentAnalysis(
     );
     const job = await enqueueJobInTransaction(
       client,
-      { type: "deploy.analyze", hostId: parsed.hostId, payload: { analysisId: id } },
+      internal.queueAction
+        ? {
+            type: internal.queueAction.type,
+            hostId: parsed.hostId,
+            payload: {
+              analysisId: id,
+              repositoryId: internal.queueAction.repositoryId,
+              mode: internal.queueAction.mode,
+              repositoryUrl: internal.queueAction.repositoryUrl,
+              branch: internal.queueAction.branch,
+              composePath: internal.queueAction.composePath
+            }
+          }
+        : { type: "deploy.analyze", hostId: parsed.hostId, payload: { analysisId: id } },
       createdBy
     );
     const queued = { analysis: mapAnalysis(inserted.rows[0]), job };
@@ -2197,7 +2226,7 @@ export async function analyzeDeployment(
         JSON.stringify(base.warnings),
         JSON.stringify(blockers),
         JSON.stringify(registryIssues),
-        base.sourceRevision ?? null,
+        base.sourceRevision ?? row.requested_source_revision ?? null,
         base.composeYaml ? composeSha256(base.composeYaml) : null,
         environmentSha256(base.env)
       ]

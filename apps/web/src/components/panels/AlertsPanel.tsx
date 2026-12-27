@@ -314,7 +314,7 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
               <button className="primary" disabled={action.busy}><Bell size={18} />Save Rule</button>
             </form>
           </div>
-          <DataTable rows={rules} columns={["Name", "Condition", "State", "Actions"]} render={(rule) => [
+          <DataTable tableLabel="Alert rules" rows={rules} columns={["Name", "Condition", "State", "Actions"]} render={(rule) => [
             rule.name,
             <div key="condition" className="alertRuleCondition">
               <strong>{conditionLabels[rule.condition]}</strong>
@@ -327,7 +327,7 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
             </div>,
             <button key="delete" className="danger" disabled={action.busy} onClick={() => void confirmDelete("rule", rule.id, rule.name).catch(() => undefined)}><Trash2 size={16} /></button>
           ]} />
-          <DataTable rows={channels} columns={["Channel", "Type", "Target", "Actions"]} render={(channel) => [
+          <DataTable tableLabel="Notification channels" rows={channels} columns={["Channel", "Type", "Target", "Actions"]} render={(channel) => [
             channel.name,
             channel.type,
             channel.emailTo ?? channel.webhookUrl ?? "",
@@ -342,7 +342,7 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
       {action.error && <div className="notice error" role="alert">{action.error}</div>}
       {channelTestError && <div className="notice error">{channelTestError}</div>}
       <div className="panelSectionTitle">Channel Test History</div>
-      <VirtualDataTable rows={channelTestEvents} maxRows={60} columns={["When", "Channel", "Status", "Error"]} render={(event) => [
+      <VirtualDataTable tableLabel="Channel test history" rows={channelTestEvents} maxRows={60} columns={["When", "Channel", "Status", "Error"]} render={(event) => [
         formatDate(event.testedAt),
         channels.find((channel) => channel.id === event.channelId)?.name ?? event.channelId,
         <StatusPill key="status" status={event.status} />,
@@ -373,7 +373,7 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
           <button className="primary" disabled={action.busy}><Clock size={16} />Silence</button>
         </form>
       )}
-      <VirtualDataTable rows={silences} maxRows={80} columns={canManage ? ["Name", "Scope", "Window", "Reason", "Actions"] : ["Name", "Scope", "Window", "Reason"]} render={(silence) => [
+      <VirtualDataTable tableLabel="Silences" rows={silences} maxRows={80} columns={canManage ? ["Name", "Scope", "Window", "Reason", "Actions"] : ["Name", "Scope", "Window", "Reason"]} render={(silence) => [
         silence.name,
         silence.ruleId ? `Rule ${rules.find((rule) => rule.id === silence.ruleId)?.name ?? silence.ruleId}` : `Host ${hosts.find((host) => host.id === silence.hostId)?.name ?? silence.hostId ?? "all"}`,
         `${formatDate(silence.startsAt)} - ${formatDate(silence.endsAt)}`,
@@ -381,7 +381,7 @@ export function AlertsPanel({ hosts, containers, refresh }: { hosts: DockerHost[
         ...(canManage ? [<button key="delete" className="danger" disabled={action.busy} onClick={() => void confirmDelete("silence", silence.id, silence.name).catch(() => undefined)}><Trash2 size={16} /></button>] : [])
       ]} />
       <div className="panelSectionTitle">History</div>
-      <VirtualDataTable rows={events} maxRows={100} columns={["When", "State", "Message", "Delivery"]} render={(event) => [
+      <VirtualDataTable tableLabel="Alert events" rows={events} maxRows={100} columns={["When", "State", "Message", "Delivery"]} render={(event) => [
         formatDate(event.createdAt),
         <StatusPill key="state" status={event.state} />,
         <div key="message" className="alertEventMessage">

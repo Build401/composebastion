@@ -3,17 +3,37 @@ import { expect, test } from "@playwright/test";
 const username = process.env.COMPOSEBASTION_LIVE_USERNAME;
 const password = process.env.COMPOSEBASTION_LIVE_PASSWORD;
 const expectedVersion = process.env.COMPOSEBASTION_LIVE_VERSION;
+const readinessTimeout = 120_000;
+const probeTimeout = 5_000;
 
-test("real API, database, Redis, worker, and browser are release-ready", { tag: ["@critical", "@live-matrix-safe"] }, async ({ page }) => {
+test.beforeAll("Wait for the live API and worker", async ({ request }) => {
   expect(username, "COMPOSEBASTION_LIVE_USERNAME must be set").toBeTruthy();
   expect(password, "COMPOSEBASTION_LIVE_PASSWORD must be set").toBeTruthy();
   expect(expectedVersion, "COMPOSEBASTION_LIVE_VERSION must be set").toBeTruthy();
 
+  // Give startup its own budget, separate from the browser workflow.
+  test.setTimeout(readinessTimeout + probeTimeout);
+  await expect(async () => {
+    const response = await request.get("/api/health/ready", { timeout: probeTimeout, maxRedirects: 0 });
+    try {
+      expect(response.status()).toBe(200);
+      // A draining worker can still return HTTP 200 during an update.
+      expect((await response.json()).ok).toBe(true);
+    } finally {
+      await response.dispose();
+    }
+  }, "Waiting for /api/health/ready to return HTTP 200 with ok=true").toPass({
+    timeout: readinessTimeout,
+    intervals: [1_000]
+  });
+});
+
+test("real API, database, Redis, worker, and browser are release-ready", { tag: ["@critical", "@live-matrix-safe"] }, async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Username or email").fill(username!);
   await page.getByLabel("Password").fill(password!);
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page.getByRole("heading", { name: "All Docker hosts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your apps" })).toBeVisible();
 
   const readyResponse = await page.request.get("/api/health/ready");
   expect(readyResponse.ok()).toBe(true);

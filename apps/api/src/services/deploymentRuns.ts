@@ -30,7 +30,7 @@ import { fetchRegistryManifestDigests, parseImageReference } from "./registryMan
 import { createRecoveryPoint, runRecoveryCreate } from "./recoveryCenter.js";
 import { emitProductEvent } from "./productEvents.js";
 import { decryptSecret } from "./crypto.js";
-import { executeDeployment, restoreGitDeploymentRevision } from "./deployments.js";
+import { analyzeDeployment, executeDeployment, restoreGitDeploymentRevision } from "./deployments.js";
 
 const planDeploymentRunSchema = z.object({
   stackId: z.string().uuid(),
@@ -56,7 +56,7 @@ const terminalStates: DeploymentRunState[] = [
   "cancelled"
 ];
 
-type DeploymentActor =
+export type DeploymentActor =
   | { id: string; type: "user" | "service_account" }
   | { id: null; type: "system" };
 
@@ -350,7 +350,18 @@ export async function planDeploymentRunFromAnalysis(
   analysisId: string,
   actor: DeploymentActor,
   idempotencyKey: string,
-  onPlanned?: (client: PoolClient, run: DeploymentRun) => Promise<void>
+  onPlanned?: (client: PoolClient, run: DeploymentRun) => Promise<void>,
+  options: {
+    allowInitialDeployment?: boolean;
+    approvalMode?: "manual" | "automatic";
+    githubCompatibility?: {
+      repositoryId: string;
+      repositoryUrl: string;
+      branch: string;
+      composePath: string;
+      mode: "api" | "host_clone";
+    };
+  } = {}
 ) {
   const existing = await query<any>(
     `SELECT * FROM deployment_runs
@@ -386,20 +397,28 @@ export async function planDeploymentRunFromAnalysis(
     [analysis.host_id, analysis.project_name, analysis.source_id]
   );
   const stack = stackResult.rows[0];
-  if (!stack) {
+  if (!stack && !options.allowInitialDeployment) {
     throw Object.assign(
       new Error("Git automation currently requires an existing stack linked to this deployment source so rollback has a known target."),
       { statusCode: 409 }
     );
   }
-  if (!stack.previous_version_id || !stack.source_current_commit_sha) {
+  if (stack && analysis.source_type !== "git" && stack.source_working_dir) {
+    throw Object.assign(
+      new Error("API-mode compatibility deployment cannot replace an existing folder-backed stack. Use host-clone mode so its checkout and rollback binding remain intact."),
+      { statusCode: 409 }
+    );
+  }
+  if (stack && (!stack.previous_version_id || (analysis.source_type === "git" && !stack.source_current_commit_sha))) {
     throw Object.assign(
       new Error("Git automation requires a current version and exact deployed Git revision before it can guarantee rollback."),
       { statusCode: 409 }
     );
   }
-  const previousSourceRevision = String(stack.source_current_commit_sha).toLowerCase();
-  if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(previousSourceRevision)) {
+  const previousSourceRevision = stack?.source_current_commit_sha
+    ? String(stack.source_current_commit_sha).toLowerCase()
+    : null;
+  if (analysis.source_type === "git" && previousSourceRevision && !/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(previousSourceRevision)) {
     throw Object.assign(new Error("The currently deployed Git revision is not an exact commit SHA."), { statusCode: 409 });
   }
   const environment = analysis.env_encrypted ? decryptSecret(analysis.env_encrypted) : "";
@@ -408,11 +427,14 @@ export async function planDeploymentRunFromAnalysis(
     throw Object.assign(new Error("Resolve every candidate image before creating the Git Safe Deploy plan."), { statusCode: 409 });
   }
   const imageOverrides = await resolveCandidateImageOverrides(candidateInspection.services);
-  const previousImageOverrides = await resolveCurrentImageOverrides(stack.host_id, stack.compose_yaml, stack.env ?? "");
+  const previousImageOverrides = stack
+    ? await resolveCurrentImageOverrides(stack.host_id, stack.compose_yaml, stack.env ?? "")
+    : {};
   const imageLockYaml = buildComposeImageLock(imageOverrides);
-  const stateful = stackHasPersistentData(analysis.compose_yaml) || stackHasPersistentData(stack.compose_yaml);
-  const policy = deploymentPolicySchema.parse({ approvalMode: "manual" });
-  const routeProbeUrl = await activeIngressHealthProbe(stack.id);
+  const stateful = stackHasPersistentData(analysis.compose_yaml)
+    || Boolean(stack && stackHasPersistentData(stack.compose_yaml));
+  const policy = deploymentPolicySchema.parse({ approvalMode: options.approvalMode ?? "manual" });
+  const routeProbeUrl = stack ? await activeIngressHealthProbe(stack.id) : null;
   const healthGate = deploymentHealthGateSchema.parse(routeProbeUrl ? { probeUrl: routeProbeUrl, validateTls: true } : {});
   const runId = uuid();
 
@@ -423,13 +445,19 @@ export async function planDeploymentRunFromAnalysis(
     if (!lockedAnalysis || lockedAnalysis.status !== "ready" || lockedAnalysis.source_revision !== analysis.source_revision) {
       throw Object.assign(new Error("The analyzed Git revision changed before it could be planned."), { statusCode: 409 });
     }
-    await client.query("SELECT id FROM compose_stacks WHERE id = $1 FOR UPDATE", [stack.id]);
-    const recoveryProfileId = stateful
+    if (stack) {
+      await client.query("SELECT id FROM compose_stacks WHERE id = $1 FOR UPDATE", [stack.id]);
+    }
+    const recoveryProfileId = stateful && stack
       ? await findRecoveryProfile(client, stack.host_id, stack.id)
       : null;
     if (stateful && !recoveryProfileId) {
       throw Object.assign(
-        new Error("This Git deployment is stateful. Create a ready Recovery Center profile before accepting Git triggers."),
+        new Error(
+          stack
+            ? "This Git deployment is stateful. Create a ready Recovery Center profile before accepting Git triggers."
+            : "A first stateful deployment cannot be automated safely because no existing stack can own a pre-deploy recovery profile. Deploy it manually once, create a ready Recovery Center profile, then retry."
+        ),
         { statusCode: 409 }
       );
     }
@@ -447,9 +475,9 @@ export async function planDeploymentRunFromAnalysis(
        ) RETURNING *`,
       [
         runId,
-        stack.id,
-        stack.host_id,
-        stack.project_name,
+        stack?.id ?? null,
+        analysis.host_id,
+        analysis.project_name,
         analysis.source_id,
         analysis.source_revision,
         analysis.compose_sha256,
@@ -457,7 +485,7 @@ export async function planDeploymentRunFromAnalysis(
         digest(imageLockYaml),
         imageLockYaml,
         imageOverrides,
-        stack.previous_version_id ?? stack.current_version_id ?? null,
+        stack?.previous_version_id ?? stack?.current_version_id ?? null,
         actor.type,
         actor.id,
         idempotencyKey,
@@ -465,14 +493,27 @@ export async function planDeploymentRunFromAnalysis(
         policy,
         healthGate,
         {
-          projectName: stack.project_name,
-          stackName: stack.name,
+          projectName: analysis.project_name,
+          stackName: stack?.name ?? analysis.display_name,
           analysisId,
           previousSourceRevision,
+          initialDeployment: !stack,
+          analysisSourceType: analysis.source_type,
           stateful,
           recoveryProfileId,
           imageOverrides,
-          previousImageOverrides
+          previousImageOverrides,
+          previousSource: stack ? {
+            type: stack.source_type ?? null,
+            repositoryUrl: stack.source_repository_url ?? null,
+            branch: stack.source_branch ?? null,
+            workingDir: stack.source_working_dir ?? null,
+            composePath: stack.source_compose_path ?? null,
+            currentCommitSha: stack.source_current_commit_sha ?? null,
+            latestCommitSha: stack.source_latest_commit_sha ?? null,
+            deploymentSourceId: stack.deployment_source_id ?? null
+          } : null,
+          githubCompatibility: options.githubCompatibility ?? null
         }
       ]
     );
@@ -488,10 +529,10 @@ export async function planDeploymentRunFromAnalysis(
       severity: "info",
       aggregateType: "deployment_run",
       aggregateId: runId,
-      hostId: stack.host_id,
+      hostId: analysis.host_id,
       actorType: actor.type,
       actorId: actor.id,
-      payload: { stackId: stack.id, analysisId, sourceRevision: analysis.source_revision },
+      payload: { stackId: stack?.id ?? null, analysisId, sourceRevision: analysis.source_revision },
       deduplicationKey: `deployment.planned:${runId}`
     }, client);
     await onPlanned?.(client, run);
@@ -584,6 +625,89 @@ export async function approveDeploymentRun(
   });
   await notifyJobQueued(result.job.id);
   return result;
+}
+
+export async function bindDeploymentRunToActiveJob(
+  id: string,
+  actor: DeploymentActor,
+  executionFence: JobExecutionFence
+) {
+  if (!executionFence.jobId) throw new Error("The compatibility deployment has no active job binding.");
+  return executionFence.withActiveLease(async (client) => {
+    const selected = await client.query<any>(
+      "SELECT * FROM deployment_runs WHERE id = $1 FOR UPDATE",
+      [id]
+    );
+    const row = selected.rows[0];
+    if (!row) throw new Error("Deployment run not found.");
+    if (row.state !== "awaiting_approval") {
+      throw new Error("Only a deployment awaiting approval can be bound to an active compatibility job.");
+    }
+    const updated = await client.query<any>(
+      `UPDATE deployment_runs
+       SET operation_job_id = $2, updated_at = now()
+       WHERE id = $1 AND state = 'awaiting_approval'
+       RETURNING *`,
+      [id, executionFence.jobId]
+    );
+    if (!updated.rows[0]) throw new Error("The deployment run changed before approval could be recorded.");
+    await emitProductEvent({
+      eventType: "deployment.approved",
+      severity: "info",
+      aggregateType: "deployment_run",
+      aggregateId: id,
+      hostId: row.host_id,
+      actorType: actor.type,
+      actorId: actor.id,
+      payload: { jobId: executionFence.jobId, compatibilityRoute: true },
+      deduplicationKey: `deployment.approved:${id}`
+    }, client);
+    return mapDeploymentRun(updated.rows[0]);
+  });
+}
+
+export async function executeGithubCompatibilityDeployment(
+  input: {
+    analysisId: string;
+    repositoryId: string;
+    repositoryUrl: string;
+    branch: string;
+    composePath: string;
+    mode: "api" | "host_clone";
+  },
+  createdBy: string | null,
+  executionFence: JobExecutionFence
+) {
+  const actor: DeploymentActor = createdBy
+    ? { type: "user", id: createdBy }
+    : { type: "system", id: null };
+  const analyzed = await analyzeDeployment(
+    input.analysisId,
+    executionFence,
+    executionFence.jobId && executionFence.attemptCount !== undefined
+      ? { jobId: executionFence.jobId, attemptCount: executionFence.attemptCount }
+      : undefined
+  );
+  const run = await planDeploymentRunFromAnalysis(
+    input.analysisId,
+    actor,
+    `github-compatibility:${executionFence.jobId ?? input.analysisId}`,
+    undefined,
+    {
+      allowInitialDeployment: true,
+      approvalMode: "automatic",
+      githubCompatibility: {
+        repositoryId: input.repositoryId,
+        repositoryUrl: input.repositoryUrl,
+        branch: input.branch,
+        composePath: input.composePath,
+        mode: input.mode
+      }
+    }
+  );
+  await bindDeploymentRunToActiveJob(run.id, actor, executionFence);
+  const result = await executeSafeDeploymentRun(run.id, executionFence);
+  return { ...result, analysis: analyzed.analysis, runId: run.id };
 }
 
 export async function cancelDeploymentRun(
@@ -834,15 +958,126 @@ export async function evaluateDeploymentHealthGate(
   };
 }
 
+type CompatibilitySourceSnapshot = {
+  type: string | null;
+  repositoryUrl: string | null;
+  branch: string | null;
+  workingDir: string | null;
+  composePath: string | null;
+  currentCommitSha: string | null;
+  latestCommitSha: string | null;
+  deploymentSourceId: string | null;
+};
+
+async function bindCompatibilityDeploymentSuccess(
+  runId: string,
+  stackId: string,
+  sourceRevision: string,
+  compatibility: {
+    repositoryId: string;
+    repositoryUrl: string;
+    branch: string;
+    composePath: string;
+    mode: "api" | "host_clone";
+  },
+  executionFence: JobExecutionFence
+) {
+  await executionFence.withActiveLease(async (client) => {
+    const stackSource = compatibility.mode === "host_clone" ? "git" : "github";
+    const updated = await client.query(
+      `UPDATE compose_stacks
+       SET source_type = $2,
+           source_repository_url = $3,
+           source_branch = $4,
+           source_working_dir = CASE WHEN $2 = 'github' THEN null ELSE source_working_dir END,
+           source_compose_path = CASE WHEN $2 = 'github' THEN $5 ELSE source_compose_path END,
+           source_current_commit_sha = $6,
+           source_latest_commit_sha = $6,
+           source_checked_at = now(),
+           source_check_error = null,
+           updated_at = now()
+       WHERE id = $1
+       RETURNING id`,
+      [stackId, stackSource, compatibility.repositoryUrl, compatibility.branch, compatibility.composePath, sourceRevision]
+    );
+    if (!updated.rows[0]) throw new Error("The deployed compatibility stack could not be bound to its GitHub revision.");
+    await client.query(
+      `UPDATE github_repositories
+       SET last_deployed_at = now(),
+           last_deployed_commit_sha = $2,
+           latest_commit_sha = $2,
+           update_checked_at = now(),
+           update_check_error = null,
+           last_error = null,
+           updated_at = now()
+       WHERE id = $1`,
+      [compatibility.repositoryId, sourceRevision]
+    );
+    await client.query(
+      `UPDATE deployment_runs
+       SET stack_id = COALESCE(stack_id, $2), updated_at = now()
+       WHERE id = $1
+         AND (stack_id IS NULL OR stack_id = $2)`,
+      [runId, stackId]
+    );
+  });
+}
+
+async function restoreCompatibilityStackVersion(
+  stackId: string,
+  previousVersionId: string,
+  previousSource: CompatibilitySourceSnapshot | null,
+  executionFence: JobExecutionFence
+) {
+  await executionFence.withActiveLease(async (client) => {
+    const restored = await client.query(
+      `UPDATE compose_stacks AS stacks
+       SET compose_yaml = versions.compose_yaml,
+           env = versions.env,
+           current_version_id = versions.id,
+           source_type = $3,
+           source_repository_url = $4,
+           source_branch = $5,
+           source_working_dir = $6,
+           source_compose_path = $7,
+           source_current_commit_sha = $8,
+           source_latest_commit_sha = $9,
+           deployment_source_id = $10,
+           updated_at = now()
+       FROM compose_stack_versions AS versions
+       WHERE stacks.id = $1
+         AND versions.id = $2
+         AND versions.stack_id = stacks.id
+       RETURNING stacks.id`,
+      [
+        stackId,
+        previousVersionId,
+        previousSource?.type ?? null,
+        previousSource?.repositoryUrl ?? null,
+        previousSource?.branch ?? null,
+        previousSource?.workingDir ?? null,
+        previousSource?.composePath ?? null,
+        previousSource?.currentCommitSha ?? null,
+        previousSource?.latestCommitSha ?? null,
+        previousSource?.deploymentSourceId ?? null
+      ]
+    );
+    if (!restored.rows[0]) throw new Error("The previous stack version is unavailable for compatibility rollback.");
+  });
+}
+
 export async function executeSafeDeploymentRun(
   id: string,
   executionFence: JobExecutionFence
 ) {
   await executionFence.assertActive();
   const selected = await query<any>(
-    `SELECT runs.*, stacks.project_name, stacks.compose_yaml, stacks.env
+    `SELECT runs.*,
+            COALESCE(stacks.project_name, runs.plan->>'projectName') AS project_name,
+            stacks.compose_yaml,
+            stacks.env
      FROM deployment_runs AS runs
-     JOIN compose_stacks AS stacks ON stacks.id = runs.stack_id
+     LEFT JOIN compose_stacks AS stacks ON stacks.id = runs.stack_id
      WHERE runs.id = $1`,
     [id]
   );
@@ -858,15 +1093,26 @@ export async function executeSafeDeploymentRun(
     projectName?: string;
     analysisId?: string;
     previousSourceRevision?: string | null;
+    initialDeployment?: boolean;
+    analysisSourceType?: string;
+    previousSource?: CompatibilitySourceSnapshot | null;
+    githubCompatibility?: {
+      repositoryId: string;
+      repositoryUrl: string;
+      branch: string;
+      composePath: string;
+      mode: "api" | "host_clone";
+    } | null;
   };
   let mutationStarted = false;
   let recoveryPointId: string | null = null;
+  let deployedStackId: string | null = initial.stack_id ?? null;
 
   try {
     await assertRunNotCancelled(id);
     await workerTransition(executionFence, id, ["awaiting_approval"], "preparing");
     if (plan.stateful) {
-      if (!plan.recoveryProfileId) throw new Error("Stateful Safe Deploy is missing its recovery profile binding.");
+      if (!plan.recoveryProfileId || !initial.stack_id) throw new Error("Stateful Safe Deploy is missing its recovery profile binding.");
       const point = await createRecoveryPoint({
         hostId: initial.host_id,
         name: `Pre-deploy recovery · ${initial.project_name}`,
@@ -906,12 +1152,25 @@ export async function executeSafeDeploymentRun(
         );
         if (!queued.rows[0]) throw new Error("The Git analysis is no longer ready for Safe Deploy.");
       });
-      await executeDeployment(
+      const deployed = await executeDeployment(
         plan.analysisId,
         executionFence,
         { jobId: executionFence.jobId!, attemptCount: executionFence.attemptCount! },
         { imageOverrides: plan.imageOverrides ?? {} }
       );
+      deployedStackId = deployed.stackId;
+      if (!deployedStackId) throw new Error("Safe Deploy completed without a durable stack identifier.");
+      await executionFence.withActiveLease(async (client) => {
+        const bound = await client.query(
+          `UPDATE deployment_runs
+           SET stack_id = COALESCE(stack_id, $2), updated_at = now()
+           WHERE id = $1
+             AND (stack_id IS NULL OR stack_id = $2)
+           RETURNING id`,
+          [id, deployedStackId]
+        );
+        if (!bound.rows[0]) throw new Error("The Safe Deploy stack binding changed during execution.");
+      });
     } else {
       await executeDockerAction({
         type: "compose.deploy",
@@ -927,6 +1186,18 @@ export async function executeSafeDeploymentRun(
     await workerTransition(executionFence, id, ["deploying"], "verifying");
     const health = await evaluateDeploymentHealthGate(initial.host_id, initial.project_name, gate);
     if (!health.ok) throw new Error(health.reason);
+    if (plan.githubCompatibility) {
+      if (!deployedStackId || !initial.source_revision) {
+        throw new Error("The compatibility deployment is missing its stack or immutable source revision.");
+      }
+      await bindCompatibilityDeploymentSuccess(
+        id,
+        deployedStackId,
+        initial.source_revision,
+        plan.githubCompatibility,
+        executionFence
+      );
+    }
     await workerTransition(executionFence, id, ["verifying"], "succeeded", {
       healthEvidence: health,
       reconciliationState: "reconciled",
@@ -962,15 +1233,43 @@ export async function executeSafeDeploymentRun(
     await workerTransition(executionFence, id, ["deploying", "verifying"], "rolling_back", { error: message });
     try {
       if (plan.analysisId) {
-        if (!initial.previous_stack_version_id || !plan.previousSourceRevision) {
-          throw new Error("Git configuration rollback is missing its previous version or revision binding.");
+        if (!deployedStackId) throw new Error("Configuration rollback is missing its deployed stack binding.");
+        if (plan.initialDeployment) {
+          await executeDockerAction({
+            type: "compose.remove",
+            hostId: initial.host_id,
+            payload: { stackId: deployedStackId, removeVolumes: false }
+          }, executionFence);
+        } else if (plan.analysisSourceType === "git") {
+          if (!initial.previous_stack_version_id || !plan.previousSourceRevision) {
+            throw new Error("Git configuration rollback is missing its previous version or revision binding.");
+          }
+          await restoreGitDeploymentRevision({
+            analysisId: plan.analysisId,
+            previousVersionId: initial.previous_stack_version_id,
+            previousRevision: plan.previousSourceRevision,
+            imageOverrides: plan.previousImageOverrides ?? {}
+          }, executionFence);
+        } else {
+          if (!initial.previous_stack_version_id) {
+            throw new Error("Configuration rollback is missing its previous stack version binding.");
+          }
+          await restoreCompatibilityStackVersion(
+            deployedStackId,
+            initial.previous_stack_version_id,
+            plan.previousSource ?? null,
+            executionFence
+          );
+          await executeDockerAction({
+            type: "compose.deploy",
+            hostId: initial.host_id,
+            payload: {
+              stackId: deployedStackId,
+              pullBeforeDeploy: false,
+              imageOverrides: plan.previousImageOverrides ?? {}
+            }
+          }, executionFence);
         }
-        await restoreGitDeploymentRevision({
-          analysisId: plan.analysisId,
-          previousVersionId: initial.previous_stack_version_id,
-          previousRevision: plan.previousSourceRevision,
-          imageOverrides: plan.previousImageOverrides ?? {}
-        }, executionFence);
       } else {
         await executeDockerAction({
           type: "compose.deploy",

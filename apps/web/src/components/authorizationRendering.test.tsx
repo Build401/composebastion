@@ -85,8 +85,8 @@ describe("role-aware rendering", () => {
         </AuthorizationProvider>
       </MemoryRouter>
     );
-    expect(operatorMarkup).toContain('href="/ssh"');
-    expect(operatorMarkup).toContain('href="/deploy"');
+    expect(operatorMarkup).toContain('href="/hosts"');
+    expect(operatorMarkup).toContain('href="/apps"');
   });
 
   it("keeps service inventory visible while removing viewer mutations", () => {

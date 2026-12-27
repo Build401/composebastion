@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import type { AdminUser } from "@composebastion/shared";
 import { api } from "./api.js";
 import { AuthPanel } from "./components/AuthPanel.js";
 import { ConfirmProvider } from "./components/ConfirmProvider.js";
-import { Dashboard } from "./components/Dashboard.js";
 import { LoadingBoot } from "./components/LoadingBoot.js";
 import { ToastProvider } from "./components/ToastProvider.js";
 import { applyTheme, getInitialTheme, watchSystemTheme, type Theme } from "./lib/theme.js";
+
+const Dashboard = lazy(async () => ({ default: (await import("./components/Dashboard.js")).Dashboard }));
 
 export function App() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
@@ -66,10 +67,14 @@ export function App() {
           <AuthPanel needsSetup={needsSetup} theme={theme} onToggleTheme={toggleTheme} onAuthenticated={setUser} />
         ) : (
           <Routes>
-            <Route path="/" element={<Navigate to="/overview" replace />} />
+            <Route path="/" element={<Navigate to="/home" replace />} />
             <Route
               path="/:tab"
-              element={<Dashboard user={user} theme={theme} onToggleTheme={toggleTheme} onLogout={() => setUser(null)} />}
+              element={
+                <Suspense fallback={<LoadingBoot />}>
+                  <Dashboard user={user} theme={theme} onToggleTheme={toggleTheme} onLogout={() => setUser(null)} />
+                </Suspense>
+              }
             />
           </Routes>
         )}

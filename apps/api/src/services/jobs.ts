@@ -78,7 +78,8 @@ const NON_IDEMPOTENT_WORKER_LOSS_RETRY_TYPES = new Set([
   "host.configureRegistryTrust",
   "deploy.analyze",
   "deploy.execute",
-  "deployment.run"
+  "deployment.run",
+  "deployment.githubCompatibility"
 ]);
 
 export type JobLease = {
@@ -285,7 +286,7 @@ export async function resolveDockerMutationScopeForJob(
       }
     });
   }
-  if (type === "deploy.analyze" && hostId) {
+  if ((type === "deploy.analyze" || type === "deployment.githubCompatibility") && hostId) {
     // Analysis can clone Git state, write an isolated staging tree, and pull
     // images. Until its exact remote primitive is terminal, conservatively
     // serialize it against every mutable Docker/path domain on this host.
@@ -343,6 +344,16 @@ function singleFlightScope(action: DockerActionRequest): SingleFlightScope | nul
       hostId: action.hostId,
       matches: (row) => row.payload?.runId === runId,
       conflictMessage: "This Safe Deploy run is already queued or running."
+    };
+  }
+  if (action.type === "deployment.githubCompatibility") {
+    const analysisId = action.payload.analysisId;
+    return {
+      key: `deployment:${analysisId}`,
+      types: ["deployment.githubCompatibility"],
+      hostId: action.hostId,
+      matches: (row) => row.payload?.analysisId === analysisId,
+      conflictMessage: "This GitHub compatibility deployment is already queued or running."
     };
   }
   if (action.type === "deploy.analyze" || action.type === "deploy.execute") {

@@ -7,9 +7,8 @@ export function SideNavigation({ currentTab, hasHost, onTabChange }: { currentTa
   const { allowedTabs } = useAuthorization();
   return (
     <nav className="sideNav" aria-label="Main navigation">
-      <div className="sidebarSectionTitle">Main</div>
       {navigationGroups.map((group) => (
-        <div className="sideNavGroup" key={group.title}>
+        <NavigationGroup title={group.title} expanded={group.title !== "Infrastructure" || group.items.includes(currentTab)} key={group.title}>
           <span className="sideNavLabel">{group.title}</span>
           {group.items.map((itemId) => {
             if (!allowedTabs.has(itemId)) return null;
@@ -32,8 +31,12 @@ export function SideNavigation({ currentTab, hasHost, onTabChange }: { currentTa
               </Link>
             );
           })}
-        </div>
+        </NavigationGroup>
       ))}
     </nav>
   );
+}
+
+function NavigationGroup({ title, expanded, children }: { title: string; expanded: boolean; children: React.ReactNode }) {
+  return title === "Infrastructure" ? <details className="sideNavGroup infrastructureNav" open={expanded || undefined}><summary>Infrastructure</summary>{children}</details> : <div className="sideNavGroup">{children}</div>;
 }

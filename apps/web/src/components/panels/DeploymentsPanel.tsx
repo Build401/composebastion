@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, History, Play, RefreshCw, RotateCcw, ShieldCheck, X } from "lucide-react";
 import type { ComposeStack, DeploymentRun, OperationJob } from "@composebastion/shared";
 import { api, postJson } from "../../api.js";
@@ -61,39 +62,61 @@ export function DeploymentsPanel({
   const { confirm } = useConfirm();
   const action = useAsyncAction();
   const [runs, setRuns] = useState<DeploymentRun[]>([]);
+  const [viewParams] = useSearchParams();
+  const appliedStack = useRef<string | null>(null);
+  const requestedHostId = viewParams.get("host");
+  const requestedStackId = viewParams.get("stack");
   const [selectedStackId, setSelectedStackId] = useState(stacks[0]?.id ?? "");
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DeploymentRunDetail | null>(null);
 
   const stackById = useMemo(() => new Map(stacks.map((stack) => [stack.id, stack])), [stacks]);
 
-  async function loadRuns() {
-    const result = await api<{ runs: DeploymentRun[] }>("/api/deployment-runs?limit=100");
-    setRuns(result.runs);
-    const nextId = selectedRunId && result.runs.some((run) => run.id === selectedRunId)
-      ? selectedRunId
-      : result.runs[0]?.id ?? null;
-    setSelectedRunId(nextId);
-    if (nextId) setDetail(await api<DeploymentRunDetail>(`/api/deployment-runs/${nextId}`));
-    else setDetail(null);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [lastLoaded, setLastLoaded] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const pending = useRef<AbortController | null>(null);
+
+  async function loadRuns(preferredId = selectedRunId) {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    const { signal } = controller;
+    setLoading(true);
+    try {
+      const result = await api<{ runs: DeploymentRun[] }>("/api/deployment-runs?limit=100", { signal });
+      const visible = result.runs.filter((run) => (!requestedStackId || run.stackId === requestedStackId) && (!requestedHostId || run.hostId === requestedHostId));
+      const id = visible.find((run) => run.id === preferredId)?.id ?? visible[0]?.id ?? null;
+      const nextDetail = id ? await api<DeploymentRunDetail>(`/api/deployment-runs/${id}`, { signal }) : null;
+      if (signal.aborted) return;
+      setRuns(visible);
+      setSelectedRunId(id);
+      setDetail(nextDetail);
+      setLastLoaded(Date.now());
+      setHistoryError(null);
+    } catch (error) {
+      if (!signal.aborted) setHistoryError(String(error));
+    } finally {
+      if (!signal.aborted) setLoading(false);
+    }
   }
 
   useEffect(() => {
-    void loadRuns().catch(() => undefined);
-  }, []);
+    void loadRuns();
+    return () => pending.current?.abort();
+  }, [requestedStackId, requestedHostId]);
 
   useEffect(() => {
-    if (!runs.some((run) => !terminalStates.has(run.state))) return;
-    const timer = window.setInterval(() => void loadRuns().catch(() => undefined), 3_000);
-    return () => window.clearInterval(timer);
-  }, [runs, selectedRunId]);
+    if (loading || !runs.some((run) => !terminalStates.has(run.state))) return;
+    const timer = window.setTimeout(() => void loadRuns(), 3_000);
+    return () => window.clearTimeout(timer);
+  }, [runs, selectedRunId, loading]);
 
   async function plan() {
     if (!selectedStackId) return;
     await action.run(async () => {
       const result = await postJson<{ run: DeploymentRun }>("/api/deployment-runs", { stackId: selectedStackId });
-      setSelectedRunId(result.run.id);
-      await loadRuns();
+      await loadRuns(result.run.id);
     });
   }
 
@@ -117,14 +140,15 @@ export function DeploymentsPanel({
     });
   }
 
-  async function selectRun(id: string) {
-    setSelectedRunId(id);
-    setDetail(await api<DeploymentRunDetail>(`/api/deployment-runs/${id}`));
-  }
-
+  useEffect(() => {
+    if (!requestedStackId) appliedStack.current = null;
+    if (requestedStackId && appliedStack.current !== requestedStackId && stacks.some((stack) => stack.id === requestedStackId)) { appliedStack.current = requestedStackId; setSelectedStackId(requestedStackId); }
+    else if (!stacks.some((stack) => stack.id === selectedStackId)) setSelectedStackId(stacks[0]?.id ?? "");
+  }, [requestedStackId, selectedStackId, stacks]);
+  const automationView = viewParams.get("view") === "automation";
   return (
     <div className="deploymentWorkspace">
-      <Panel title="Safe Deploy">
+      {!automationView && <Panel title="Safe Deploy">
         <div className="safeDeployHero">
           <div>
             <h2>Recovery-backed deployment</h2>
@@ -146,11 +170,16 @@ export function DeploymentsPanel({
           )}
         </div>
         {action.error && <div className="notice error" role="alert">{action.error}</div>}
-      </Panel>
+      </Panel>}
 
-      {authorization.canOperate && <GitAutomationPanel />}
+      {authorization.canOperate && (automationView ? <GitAutomationPanel /> : <details><summary>Git automation</summary><GitAutomationPanel /></details>)}
 
-      {runs.length === 0 ? (
+      {historyError && <div className="notice error" role="alert">
+        Deployment history unavailable. {historyError} {lastLoaded && `Showing data from ${new Date(lastLoaded).toLocaleString()}.`}
+        <button type="button" onClick={() => void loadRuns()} disabled={loading}>Retry history</button>
+      </div>}
+      {loading && !lastLoaded && <p role="status">Loading deployment history…</p>}
+      {!runs.length && (!lastLoaded || historyError) ? null : runs.length === 0 ? (
         <Panel title="Deployment history">
           <EmptyState headline="No Safe Deploy runs yet" hint="Choose a saved Compose stack and create its first immutable deployment plan." />
         </Panel>
@@ -159,7 +188,7 @@ export function DeploymentsPanel({
           <Panel title="Runs" count={runs.length}>
             <div className="deploymentRunList">
               {runs.map((run) => (
-                <button key={run.id} className={selectedRunId === run.id ? "selected" : undefined} onClick={() => void selectRun(run.id).catch(() => undefined)}>
+                <button key={run.id} className={selectedRunId === run.id ? "selected" : undefined} onClick={() => void loadRuns(run.id)}>
                   <span><strong>{stackById.get(run.stackId ?? "")?.name ?? run.targetKey}</strong><small>{new Date(run.createdAt).toLocaleString()}</small></span>
                   <StatusPill status={run.state} />
                 </button>

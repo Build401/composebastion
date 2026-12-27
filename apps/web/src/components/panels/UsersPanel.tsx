@@ -75,7 +75,7 @@ export function UsersPanel({ currentUser }: { currentUser: AdminUser }) {
         <button className="primary" disabled={action.busy}><Users size={18} />Add</button>
       </form>
       {action.error && <div className="notice error" role="alert">{action.error}</div>}
-      <DataTable rows={users} columns={["Name", "Username", "Email", "Role", "Active", "Actions"]} render={(user) => [
+      <DataTable tableLabel="Users" rows={users} columns={["Name", "Username", "Email", "Role", "Active", "Actions"]} render={(user) => [
         user.name ?? "",
         user.username ?? "",
         user.email,

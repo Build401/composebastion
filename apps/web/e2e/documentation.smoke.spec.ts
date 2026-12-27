@@ -37,14 +37,16 @@ test("current product documentation screenshots", { tag: "@docs-screenshot" }, a
     });
   };
 
-  await capture("/overview", "dashboard-overview.png");
-  await capture("/services", "services-inventory.png");
+  await capture("/home", "dashboard-overview.png");
+  await capture("/apps", "services-inventory.png");
+  await capture(`/apps?app=${encodeURIComponent(app.id)}&section=connections`, "app-connections.png");
   await capture("/containers", "containers-console.png", async () => {
-    await page.getByTitle("Open logs, stats, inspect, and exec").click();
+    await page.getByTitle("Open logs, stats, inspect, and exec").filter({ visible: true }).click();
     await expect(page.getByRole("heading", { name: "web" })).toBeVisible();
   });
   await capture("/images", "images-inventory.png");
   await capture("/images", "images-cleanup.png", async () => {
+    await page.getByLabel("Action host").selectOption(host.id);
     await page.getByRole("button", { name: "Clean unused" }).click();
     await expect(page.getByRole("heading", { name: "Clean unused images" })).toBeVisible();
   });
@@ -77,7 +79,7 @@ test("current product documentation screenshots", { tag: "@docs-screenshot" }, a
     await expect(page.getByRole("heading", { name: "Registries" })).toBeVisible();
   });
   await capture("/admin", "users-and-sessions.png", async () => {
-    await page.getByRole("button", { name: "Settings" }).click();
+    await page.getByRole("button", { name: "General" }).click();
     await expect(page.getByRole("heading", { name: "Active Sessions" })).toBeVisible();
   });
   await capture("/admin", "audit-log.png", async () => {

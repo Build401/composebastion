@@ -187,7 +187,8 @@ test("container run and every bulk lifecycle control submit job-backed action bo
   const actionBodies = () => (mock.requestBodies[actionKey] ?? []) as Array<{ type?: string; payload?: unknown }>;
 
   await gotoApp(page, "/containers");
-  await page.getByRole("button", { name: "Run container" }).click();
+  if ((page.viewportSize()?.width ?? 1440) <= 700) await page.getByText("Filters and actions", { exact: true }).click();
+  await page.getByRole("button", { name: /Run container/ }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Create Container" }).click();
   await page.getByPlaceholder("Image, e.g. nginx:alpine").fill("alpine:3.21");
   await page.getByPlaceholder("Container name").fill("qualification-alpine");
@@ -212,7 +213,7 @@ test("container run and every bulk lifecycle control submit job-backed action bo
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Containers" })).toBeVisible();
     const prior = actionBodies().filter((body) => body.type === item.type).length;
-    await page.getByLabel("Select row").click();
+    await page.getByRole("checkbox", { name: (page.viewportSize()?.width ?? 1440) <= 700 ? "Select web" : "Select row", exact: true }).click();
     await page.getByTitle(item.title, { exact: true }).click();
     await page.getByRole("alertdialog", { name: item.dialog }).getByRole("button", { name: item.confirm }).click();
     await expect.poll(() => actionBodies().filter((body) => body.type === item.type).length).toBe(prior + 1);
@@ -224,7 +225,7 @@ test("container run and every bulk lifecycle control submit job-backed action bo
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Containers" })).toBeVisible();
-  await page.getByLabel("Select row").click();
+  await page.getByRole("checkbox", { name: (page.viewportSize()?.width ?? 1440) <= 700 ? "Select web" : "Select row", exact: true }).click();
   await page.getByTitle("Delete selected").click();
   await page.getByRole("alertdialog", { name: "Delete multiple containers" }).getByRole("button", { name: "Delete All" }).click();
   await expect.poll(() => actionBodies().find((body) => body.type === "container.remove")).toEqual({
@@ -300,6 +301,7 @@ test("host controls wire check, sync, secret-preserving edit, and confirmed dele
   ]));
 
   await hostRow.getByTitle("Host settings").click();
+  await page.getByText(`Selected host settings: ${host.name}`, { exact: true }).click();
   const settings = page.locator(".panel", { has: page.getByRole("heading", { name: "Host Settings" }) });
   const form = settings.locator("form.composeForm");
   await form.locator("input").nth(0).fill("prod-qualified");
@@ -308,6 +310,7 @@ test("host controls wire check, sync, secret-preserving edit, and confirmed dele
   await expect.poll(() => mock.requestBodies[`PUT /api/hosts/${host.id}`]?.at(-1)).toEqual({
     name: "prod-qualified",
     hostname: host.hostname,
+    browserAddress: null,
     port: host.port,
     username: host.username,
     connectionMode: "ssh",
@@ -526,6 +529,7 @@ test("recovery target and schedule CRUD preserve secrets and submit retention co
 test("recovery profile, capture, verify, and clone restore controls submit durable contracts", async ({ page }) => {
   const mock = await mockApi(page);
   await gotoApp(page, "/recovery");
+  await page.getByRole("button", { name: "Create recovery point", exact: true }).click();
   await page.getByRole("button", { name: "Analyze" }).click();
   await expect.poll(() => mock.requestBodies["POST /api/recovery/analyze"]?.at(-1)).toMatchObject({
     hostId: host.id

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { dockerAppToRecoveryIdentity, recoveryIdentityKey } from "../../lib/recovery.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import type {
   Backup,
@@ -48,6 +49,7 @@ function recoverySectionLabel(section: RecoverySection) {
 
 export function RecoveryCenterPanel({
   hosts,
+  migrationHosts,
   apps,
   readiness,
   resources,
@@ -56,9 +58,12 @@ export function RecoveryCenterPanel({
   refresh,
   runJob,
   section,
+  appFilter,
+  scopeHostIds,
   onSectionChange
 }: {
   hosts: DockerHost[];
+  migrationHosts?: DockerHost[];
   apps: DockerApp[];
   readiness?: RecoveryReadiness[];
   resources: ResourceSnapshot[];
@@ -67,6 +72,8 @@ export function RecoveryCenterPanel({
   refresh: () => Promise<void>;
   runJob: <T extends Jobish>(request: () => Promise<T>) => Promise<T>;
   section?: RecoverySection;
+  appFilter?: DockerApp;
+  scopeHostIds?: string[];
   onSectionChange?: (section: RecoverySection) => void;
 }) {
   const { canOperate } = useAuthorization();
@@ -75,9 +82,14 @@ export function RecoveryCenterPanel({
   const [targets, setTargets] = useState<BackupTarget[]>([]);
   const [schedules, setSchedules] = useState<RecoverySchedule[]>([]);
   const [runs, setRuns] = useState<MigrationRun[]>([]);
-  const [readinessItems, setReadinessItems] = useState<RecoveryReadiness[]>(readiness ?? []);
+  const identityKey = appFilter ? recoveryIdentityKey(dockerAppToRecoveryIdentity(appFilter)) : null;
+  const appHostId = appFilter?.hostId;
+  const hostKey = JSON.stringify(scopeHostIds ?? hosts.map((host) => host.id));
+  const readinessItems = useMemo(() => (readiness ?? []).filter((item) => !identityKey
+    || (item.hostId === appHostId && recoveryIdentityKey(item.appIdentity) === identityKey)), [readiness, identityKey, appHostId]);
   const [plannedRun, setPlannedRun] = useState<MigrationRun | null>(null);
-  const [loading, setLoading] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const targetNames = useMemo(
@@ -98,37 +110,39 @@ export function RecoveryCenterPanel({
     blocked: readinessItems.filter((item) => item.status === "blocked").length
   }), [readinessItems]);
 
-  useEffect(() => {
-    setReadinessItems(readiness ?? []);
-  }, [readiness]);
-
   const loadRecoveryData = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const { signal } = controller;
     setLoading(true);
     setError(null);
     try {
-      const [pointsResult, targetsResult, schedulesResult, runsResult, readinessResult] = await Promise.all([
-        api<{ points: RecoveryPointListItem[] }>("/api/recovery/points"),
-        api<{ targets: BackupTarget[] }>("/api/recovery/targets"),
+      const [pointsResult, targetsResult, schedulesResult, runsResult] = await Promise.all([
+        api<{ points: RecoveryPointListItem[] }>("/api/recovery/points", { signal }),
+        api<{ targets: BackupTarget[] }>("/api/recovery/targets", { signal }),
         canOperate
-          ? api<{ schedules: RecoverySchedule[] }>("/api/recovery/schedules")
+          ? api<{ schedules: RecoverySchedule[] }>("/api/recovery/schedules", { signal })
           : Promise.resolve({ schedules: [] as RecoverySchedule[] }),
-        api<{ runs: MigrationRun[] }>("/api/recovery/migrations"),
-        api<{ readiness: RecoveryReadiness[] }>("/api/recovery/readiness")
+        api<{ runs: MigrationRun[] }>("/api/recovery/migrations", { signal })
       ]);
-      setPoints(pointsResult.points);
+      if (signal.aborted) return;
+      const allowedIds = new Set<string>(JSON.parse(hostKey));
+      const visiblePoints = pointsResult.points.filter((point) => allowedIds.has(point.hostId));
+      setPoints(identityKey ? visiblePoints.filter((point) => recoveryIdentityKey(point.appIdentity) === identityKey && point.hostId === appHostId) : visiblePoints);
       setTargets(targetsResult.targets);
-      setSchedules(schedulesResult.schedules);
-      setRuns(runsResult.runs);
-      setReadinessItems(readinessResult.readiness);
+      setSchedules(schedulesResult.schedules.filter((schedule) => allowedIds.has(schedule.hostId)));
+      setRuns(runsResult.runs.filter((run) => allowedIds.has(run.sourceHostId) || allowedIds.has(run.targetHostId)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      if (!signal.aborted) setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [canOperate]);
+  }, [canOperate, identityKey, appHostId, hostKey]);
 
   useEffect(() => {
     void loadRecoveryData();
+    return () => request.current?.abort();
   }, [loadRecoveryData]);
 
   useEffect(() => {
@@ -152,8 +166,8 @@ export function RecoveryCenterPanel({
           <RefreshCw size={16} className={loading ? "spin" : undefined} />
         </button>
       </div>
-      {error && <div className="notice error">{error}</div>}
-      <div className="readinessSummaryPanel">
+      {error && <div role="alert" className="notice error">Recovery data unavailable. {error} <button onClick={() => void loadRecoveryData()}>Retry recovery</button></div>}
+      <details className="readinessDetails"><summary>Recovery readiness</summary><div className="readinessSummaryPanel">
         {(["ready", "needs_profile", "risky", "blocked"] as const).map((status) => (
           <button
             key={status}
@@ -166,10 +180,11 @@ export function RecoveryCenterPanel({
             <strong>{readinessSummary[status]}</strong>
           </button>
         ))}
-        <button type="button" className="topbarRefresh readinessRefresh" onClick={() => void loadRecoveryData()} disabled={loading} title="Refresh readiness">
+        <button type="button" className="topbarRefresh readinessRefresh" onClick={() => void refresh()} disabled={loading} title="Refresh readiness">
           <RefreshCw size={16} className={loading ? "spin" : undefined} />
         </button>
       </div>
+      </details>
       <div className="adminLayout">
         <nav className="adminNav" aria-label="Recovery Center sections">
           {visibleSections.map((item) => (
@@ -202,6 +217,8 @@ export function RecoveryCenterPanel({
           {activeSection === "move" && (
             <MoveAppPanel
               hosts={hosts}
+              destinations={migrationHosts ?? hosts}
+              fixedSource={Boolean(appFilter)}
               apps={apps}
               resources={resources}
               jobs={jobs}

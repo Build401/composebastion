@@ -66,11 +66,10 @@ async function projectFleetHost(hostId: string, metrics: Record<string, unknown>
     images: counts.image,
     volumes: counts.volume,
     networks: counts.network,
-    cpuPercent: Number(metricStats?.cpuPercent ?? 0),
-    memoryPercent: memoryTotal > 0 ? Math.round(memoryUsed / memoryTotal * 100) : 0,
-    diskPercent,
-    networkRxBytesPerSecond: Number(metricStats?.network?.rxBytesPerSec ?? 0),
-    networkTxBytesPerSecond: Number(metricStats?.network?.txBytesPerSec ?? 0)
+    ...(metricStats?.cpuPercent != null ? { cpuPercent: Number(metricStats.cpuPercent) } : {}),
+    ...(memoryTotal > 0 ? { memoryPercent: Math.round(memoryUsed / memoryTotal * 100) } : {}),
+    ...(metricStats?.disks?.length ? { diskPercent } : {}),
+    ...(metricStats?.network ? { networkRxBytesPerSecond: Number(metricStats.network.rxBytesPerSec), networkTxBytesPerSecond: Number(metricStats.network.txBytesPerSec) } : {})
   };
   const recoveryReady = stacks.rows.length === 0 || Number(profiles.rows[0]?.count ?? 0) >= stacks.rows.length;
   const agentStatus = host.connection_mode === "outbound_agent"
@@ -164,7 +163,7 @@ export async function getFleetSummary(filters: { tag?: string; status?: string }
   );
   const generatedAt = new Date();
   const hosts = result.rows.map((row) => {
-    const observedAt = row.observed_at ? new Date(row.observed_at) : generatedAt;
+    const observedAt = row.observed_at ? new Date(row.observed_at) : new Date(0);
     const connectivity = row.connectivity ?? "unknown";
     return {
       hostId: row.host_id,

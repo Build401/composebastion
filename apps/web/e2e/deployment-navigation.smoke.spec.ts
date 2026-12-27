@@ -14,7 +14,7 @@ test("mobile navigation opens and supports keyboard-visible links", async ({ pag
   await expect(page.getByLabel("Close sidebar")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: /Dashboard/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Home", exact: true })).toBeVisible();
 });
 
 test("mobile drawer remains open while initial host selection settles", async ({ page }) => {
@@ -28,19 +28,20 @@ test("mobile drawer remains open while initial host selection settles", async ({
   });
   await mockApi(page, { hostsReady });
   await gotoApp(page, "/overview");
-  await expect(page.getByRole("heading", { name: "All Docker hosts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
 
   await page.getByLabel("Open sidebar").click();
   const sidebar = page.locator("aside.sidebar");
   await expect(sidebar).toHaveClass(/\bopen\b/);
 
   releaseHosts();
-  await expect(page.getByText("1/1 online")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your apps" })).toBeVisible();
   await page.waitForFunction(
     (hostId) => window.localStorage.getItem("composebastion.selectedHostId") === hostId,
     host.id
   );
   await expect(sidebar).toHaveClass(/\bopen\b/);
+  await page.getByText("Infrastructure", { exact: true }).first().click();
   const containersLink = page.getByRole("link", { name: "Containers", exact: true });
   await expect(containersLink).toBeInViewport();
   await containersLink.click();
@@ -52,10 +53,10 @@ test("mobile admin settings remain reachable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 820 });
   await mockApi(page);
   await gotoApp(page, "/admin");
-  await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Operations" }).click();
   await expect(page.getByRole("heading", { name: "Readiness checks" })).toBeVisible();
-  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "General" }).click();
   await expect(page.getByRole("heading", { name: "Active Sessions" })).toBeVisible();
 });
 
@@ -124,7 +125,7 @@ test("host SSH terminal action opens a visible warning drawer", async ({ page })
 test("hosts add button opens the host form inline", async ({ page }) => {
   await mockApi(page);
   await gotoApp(page, "/hosts");
-  await expect(page.getByRole("heading", { name: "Hosts", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hosts", exact: true, level: 2 })).toBeVisible();
   await page.getByRole("button", { name: "Add host" }).click();
   await expect(page.getByRole("button", { name: "Close form" })).toBeVisible();
   await expect(page.getByPlaceholder("Hostname or IP")).toBeVisible();
@@ -135,7 +136,7 @@ test("dedicated SSH route manages SSH connections", async ({ page }) => {
   await mockApi(page);
   await gotoApp(page, "/ssh");
   await expect(page.getByRole("heading", { name: "SSH connections" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /SSH/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Connections", exact: true })).toBeVisible();
   await expect(page.getByText("docker@prod-01.local:22")).toBeVisible();
   await expect(page.getByText("Terminal ready")).toBeVisible();
 
@@ -170,7 +171,7 @@ test("universal deploy analyzes Git, deploys, and saves the source to My Library
 
 test("apps compatibility route renders the services experience", async ({ page }) => {
   await mockApi(page);
-  await gotoApp(page, "/apps");
+  await gotoApp(page, `/apps?app=${encodeURIComponent(app.id)}&section=advanced`);
   await expect(page.getByRole("heading", { name: "Services" })).toBeVisible();
   const versionRow = page.locator(".serviceVersionRow", { hasText: "Current" });
   await expect(versionRow).toBeVisible();
@@ -182,7 +183,7 @@ test("apps compatibility route renders the services experience", async ({ page }
 
 test("services load GitHub versions and select a tracked ref", async ({ page }) => {
   const mock = await mockApi(page);
-  await gotoApp(page, "/apps");
+  await gotoApp(page, `/apps?app=${encodeURIComponent(app.id)}&section=advanced`);
   const versionButton = page.locator('button[title="GitHub versions for Web"]');
   await expect(versionButton).toHaveCount(1);
   await versionButton.click();
@@ -298,13 +299,14 @@ test("container create and detail action failures remain contained and visible",
   });
   await gotoApp(page, "/containers");
 
-  await page.getByRole("button", { name: "Run container" }).click();
+  if ((page.viewportSize()?.width ?? 1440) <= 700) await page.getByText("Filters and actions", { exact: true }).click();
+  await page.getByRole("button", { name: /Run container/ }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Create Container" }).click();
   await page.getByPlaceholder("Image, e.g. nginx:alpine").fill("alpine:3.21");
   await page.locator("form.composeForm").filter({ has: page.getByPlaceholder("Image, e.g. nginx:alpine") }).getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Docker mutation service is unavailable" }).first()).toBeVisible();
 
-  await page.getByTitle("Open logs, stats, inspect, and exec").click();
+  await page.getByTitle("Open logs, stats, inspect, and exec").filter({ visible: true }).click();
   const detail = page.locator(".containerDetailDrawer");
   await detail.getByRole("button", { name: "Start", exact: true }).click();
   await expect(detail.getByRole("alert").filter({ hasText: "Docker mutation service is unavailable" })).toBeVisible();
@@ -402,12 +404,12 @@ test("files route uses an in-panel host selector and resets paths", async ({ pag
   await gotoApp(page, "/files");
   await expect(page.getByRole("heading", { name: "Host Files" }).first()).toBeVisible();
   await expect(page.getByLabel("Management scope")).toHaveCount(0);
-  await expect(page.getByLabel("Host")).toHaveValue(host.id);
+  await expect(page.getByRole("combobox", { name: /^Host/ })).toHaveValue(host.id);
   await expect(page.locator("form.inlineForm input.monoText").first()).toHaveValue("/home/docker");
   await expect(page.getByText("DemoApp")).toBeVisible();
 
-  await page.getByLabel("Host").selectOption(fileHost.id);
-  await expect(page.getByLabel("Host")).toHaveValue(fileHost.id);
+  await page.getByRole("combobox", { name: /^Host/ }).selectOption(fileHost.id);
+  await expect(page.getByRole("combobox", { name: /^Host/ })).toHaveValue(fileHost.id);
   await expect(page.locator("form.inlineForm input.monoText").first()).toHaveValue("/home/deploy");
   await expect(page.getByText("OtherApp")).toBeVisible();
 });
@@ -451,7 +453,7 @@ test("catalog imports external discovery as a review draft", async ({ page }) =>
   await mockApi(page);
   await gotoApp(page, "/catalog");
   await expect(page.getByRole("heading", { name: "Catalog", level: 2 })).toBeVisible();
-  await page.getByRole("button", { name: "Load" }).click();
+  await page.getByRole("button", { name: "Load", exact: true }).click();
   await expect(page.getByText("ArchiveBox")).toBeVisible();
   await page.getByRole("button", { name: "Import draft" }).click();
   await expect(page.getByRole("heading", { name: "Custom template" })).toBeVisible();

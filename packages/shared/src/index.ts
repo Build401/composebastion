@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { parseReleaseVersion } from "./versions.js";
 export * from "./versions.js";
+export * from "./appAccess.js";
+import { browserAddressSchema } from "./appAccess.js";
 export * from "./access.js";
 export * from "./capabilities.js";
 export * from "./deploymentAutomation.js";
@@ -136,6 +138,7 @@ const dockerHostAgentUrlSchema = z.string().url().refine((value) => {
 const dockerHostBaseSchema = z.object({
   name: z.string().min(1).max(80),
   hostname: z.string().min(1).max(255),
+  browserAddress: browserAddressSchema.nullable().optional(),
   port: z.coerce.number().int().min(1).max(65535).default(22),
   username: z.string().min(1).max(80),
   connectionMode: z.enum(["ssh", "agent", "outbound_agent"]).default("ssh"),
@@ -195,6 +198,7 @@ export const dockerHostSchema = z.object({
   id: idSchema,
   name: z.string(),
   hostname: z.string(),
+  browserAddress: browserAddressSchema.nullable().optional(),
   port: z.number(),
   username: z.string(),
   connectionMode: z.enum(["ssh", "agent", "outbound_agent"]),
@@ -700,6 +704,14 @@ export const dockerActionSchema = z.discriminatedUnion("type", [
   withHost("deployment.run", {
     runId: idSchema,
     stackId: idSchema
+  }),
+  withHost("deployment.githubCompatibility", {
+    analysisId: idSchema,
+    repositoryId: idSchema,
+    mode: z.enum(["api", "host_clone"]),
+    repositoryUrl: z.string().trim().min(1).max(2048),
+    branch: z.string().trim().min(1).max(255),
+    composePath: composePathSchema
   }),
   withHost("migration.execute", {
     migrationRunId: idSchema,

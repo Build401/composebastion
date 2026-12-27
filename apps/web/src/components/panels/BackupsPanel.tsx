@@ -578,6 +578,7 @@ export function BackupsPanel({
 
       {activeBackupJobs.length > 0 && (
         <DataTable
+          tableLabel="Backup jobs"
           compact
           rows={activeBackupJobs}
           columns={["Job", "Status", "Host", "Updated"]}
@@ -592,6 +593,7 @@ export function BackupsPanel({
 
       {canOperate && schedules.length > 0 && (
         <DataTable
+          tableLabel="Backup schedules"
           compact
           rows={schedules}
           columns={["Schedule", "Host", "Type", "Target", "Keep", "Next run", "Status", ""]}
@@ -620,6 +622,8 @@ export function BackupsPanel({
       )}
 
       <DataTable
+
+        tableLabel="Backups"
         rows={rows}
         columns={[
           "Name",

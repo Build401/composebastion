@@ -29,6 +29,7 @@ export function RecoveryRunsPanel({
     <div className="stack">
       <Panel title="Migration Runs" count={runs.length}>
         <DataTable
+          tableLabel="Migration runs"
           rows={runs}
           columns={["Mode", "App", "Source", "Target", "Status", "Created", "Error"]}
           render={(run) => [
@@ -44,6 +45,7 @@ export function RecoveryRunsPanel({
       </Panel>
       <Panel title="Recent Restore / Migration Jobs" count={recoveryJobs.length}>
         <DataTable
+          tableLabel="Recovery jobs"
           rows={recoveryJobs}
           columns={["Type", "Host", "Status", "Created", "Error"]}
           render={(job) => [

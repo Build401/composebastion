@@ -1,5 +1,6 @@
 import {
   alertRuleCreateSchema,
+  appAccessInputSchema,
   appSourceLinkInputSchema,
   backupTargetCreateSchema,
   canonicalizeGithubRepositoryUrl,
@@ -62,6 +63,7 @@ type ConfigBackupPayload = {
   deploymentSources?: Array<Record<string, any>>;
   appSourceLinks?: Array<Record<string, any>>;
   backupTargets?: Array<Record<string, any>>;
+  appAccessSettings?: Array<Record<string, any>>;
 };
 
 function decryptNullable(value: string | null | undefined) {
@@ -150,6 +152,7 @@ async function normalizeImportedHosts(hosts: Array<Record<string, any>>) {
     const parsed = dockerHostCreateSchema.safeParse({
       name: host.name,
       hostname: host.hostname,
+      browserAddress: host.browserAddress ?? null,
       port: host.port,
       username: host.username,
       connectionMode: host.connectionMode ?? "ssh",
@@ -748,7 +751,9 @@ export async function exportConfigBackup(passphrase: string) {
   const activeHostRows = hosts.rows.filter((row: any) => row.deleted_at == null);
   const activeHostIds = new Set(activeHostRows.map((row: any) => row.id));
 
+  const appAccessSettings = await query<any>("SELECT * FROM app_access_settings ORDER BY host_id, access_key");
   const payload: ConfigBackupPayload = {
+    appAccessSettings: appAccessSettings.rows.filter((row) => activeHostIds.has(row.host_id)).map((row) => ({ hostId: row.host_id, accessKey: row.access_key, preferredUrl: row.preferred_url, endpointId: row.endpoint_id, protocol: row.protocol })),
     app: CONFIG_BACKUP_APP_NAME,
     formatVersion: CONFIG_BACKUP_FORMAT_VERSION,
     version: APP_VERSION,
@@ -760,6 +765,7 @@ export async function exportConfigBackup(passphrase: string) {
         id: row.id,
         name: row.name,
         hostname: row.hostname,
+        browserAddress: row.browser_address ?? null,
         port: Number(row.port),
         username: row.username,
         connectionMode,
@@ -941,6 +947,12 @@ export async function importConfigBackup(
   const payload = decryptConfigBackupPayload(backup, passphrase);
   validateConfigBackupPayload(payload);
   const normalizedHosts = await normalizeImportedHosts(payload.hosts);
+  const importedHostIds = new Set(normalizedHosts.map((host) => host.id));
+  const normalizedAccessSettings = (payload.appAccessSettings ?? []).map((setting) => {
+    const hostId = idSchema.parse(setting.hostId).toLowerCase();
+    if (!importedHostIds.has(hostId) || typeof setting.accessKey !== "string" || !/^(compose|container):.{1,512}$/.test(setting.accessKey)) throw configImportError("Invalid app access identity");
+    return { hostId, accessKey: setting.accessKey, ...appAccessInputSchema.parse(setting) };
+  });
   const normalizedRegistries = normalizeImportedRegistries(payload.registries ?? []);
   const normalizedGithubRepositories = normalizeImportedGithubRepositories(payload.githubRepositories ?? []);
   const normalizedDeploymentSources = normalizeImportedDeploymentSources(payload.deploymentSources ?? []);
@@ -1001,11 +1013,12 @@ export async function importConfigBackup(
       await client.query(
         `INSERT INTO docker_hosts
           (id, name, hostname, port, username, connection_mode, ssh_auth_type, ssh_key_encrypted,
-           ssh_key_passphrase_encrypted, ssh_password_encrypted, agent_url, agent_token_encrypted, docker_socket_path, tags)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+           ssh_key_passphrase_encrypted, ssh_password_encrypted, agent_url, agent_token_encrypted, docker_socket_path, tags, browser_address)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
          ON CONFLICT (id)
          DO UPDATE SET name = EXCLUDED.name,
                        hostname = EXCLUDED.hostname,
+                       browser_address = EXCLUDED.browser_address,
                        port = EXCLUDED.port,
                        username = EXCLUDED.username,
                        connection_mode = EXCLUDED.connection_mode,
@@ -1039,7 +1052,8 @@ export async function importConfigBackup(
           host.agentUrl ?? null,
           encryptNullable(host.agentToken),
           host.dockerSocketPath ?? "/var/run/docker.sock",
-          host.tags ?? []
+          host.tags ?? [],
+          host.browserAddress ?? null
         ]
       );
       counts.hosts += 1;
@@ -1448,6 +1462,11 @@ export async function importConfigBackup(
       counts.backupTargets += 1;
     }
 
+    for (const setting of normalizedAccessSettings) {
+      await client.query(`INSERT INTO app_access_settings (host_id, access_key, preferred_url, endpoint_id, protocol)
+        VALUES ($1, $2, $3, $4, $5) ON CONFLICT (host_id, access_key) DO UPDATE SET preferred_url = EXCLUDED.preferred_url, endpoint_id = EXCLUDED.endpoint_id, protocol = EXCLUDED.protocol, updated_at = now()`,
+        [setting.hostId, setting.accessKey, setting.preferredUrl, setting.endpointId, setting.protocol]);
+    }
     const result = {
       imported: counts,
       exportedAt: payload.exportedAt,

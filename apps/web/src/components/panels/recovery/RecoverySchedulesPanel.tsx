@@ -140,6 +140,8 @@ export function RecoverySchedulesPanel({
       {action.error && <div className="notice error" role="alert">{action.error}</div>}
 
       <DataTable
+
+        tableLabel="Recovery schedules"
         rows={schedules}
         columns={["Name", "Host", "Interval", "Capture", "Retention", "Next run", "Drill", "Enabled", ""]}
         render={(schedule) => [

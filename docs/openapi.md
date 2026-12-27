@@ -64,6 +64,14 @@ Stable JSON endpoints are documented under `/api/v1/*`. Existing `/api/*` endpoi
 | POST | `/api/v1/recovery/migrations/execute` | operator | Execute a single-use reviewed migration plan |
 | GET | `/api/v1/recovery/migrations` | viewer | List migration plan and execution runs |
 | GET | `/api/v1/recovery/migrations/{id}` | viewer | Read one migration plan or execution run |
+| PUT | `/api/v1/apps/{appId}/access` | operator | Save shared app connection settings |
+| GET | `/api/v1/me/app-preferences` | session | Read personal pins and recent apps |
+| PUT | `/api/v1/me/app-preferences/{appId}` | session | Pin or record use of an authorized app |
+| GET | `/api/v1/me/ui-preferences` | session | Read personal layout and host scope |
+| PUT | `/api/v1/me/ui-preferences` | session | Save personal layout and host scope |
+| GET | `/api/v1/fleet/resources` | viewer | Read paginated authorized fleet inventory |
+| GET | `/api/v1/fleet/problems` | viewer | Read unresolved failed operations across authorized targets |
+| GET | `/api/v1/search` | viewer | Search authorized apps, URLs, hosts and resources |
 | GET | `/api/v1/apps` | viewer | List managed apps |
 | GET | `/api/v1/github/repos` | operator | List tracked GitHub repositories |
 | POST | `/api/v1/github/repos` | operator | Create a tracked GitHub repository |

@@ -303,19 +303,19 @@ export function OverviewPanel({ host, hosts, apps, resources, backups, jobs, sco
               </span>,
               <span key="cpu" className="fleetMetricCell">
                 <MiniMeter value={cpuPercent} tone={toneForPercent(cpuPercent, 65, 85)} />
-                <small>{cpuPercent === null ? "n/a" : `${cpuPercent}%`}</small>
+                <small>{cpuPercent === null ? "Unavailable" : `${cpuPercent}%`}</small>
               </span>,
               <span key="memory" className="fleetMetricCell">
                 <MiniMeter value={memoryPercent} tone={toneForPercent(memoryPercent, 70, 88)} />
-                <small>{memoryPercent === null ? "n/a" : `${memoryPercent}%`}</small>
+                <small>{memoryPercent === null ? "Unavailable" : `${memoryPercent}%`}</small>
               </span>,
               <span key="disk" className="fleetMetricCell">
                 <MiniMeter value={diskPercent} tone={toneForPercent(diskPercent, 75, 90)} />
-                <small>{diskPercent === null ? "n/a" : `${diskPercent}%`}</small>
+                <small>{diskPercent === null ? "Unavailable" : `${diskPercent}%`}</small>
               </span>,
               <span key="containers">{runningContainers !== undefined && totalContainers !== undefined ? `${runningContainers}/${totalContainers}` : "n/a"}</span>,
               <span key="network" className="fleetNetworkCell">
-                {row.resources
+                {row.resources?.networkRxBytesPerSecond !== undefined
                   ? `${formatBytes(row.resources.networkRxBytesPerSecond ?? 0)}/s in, ${formatBytes(row.resources.networkTxBytesPerSecond ?? 0)}/s out`
                   : row.stats?.network ? `${formatBytes(row.stats.network.rxBytesPerSec)}/s in, ${formatBytes(row.stats.network.txBytesPerSec)}/s out` : "n/a"}
               </span>

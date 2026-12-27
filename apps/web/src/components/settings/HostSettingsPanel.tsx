@@ -7,7 +7,6 @@ import { useAsyncAction } from "../../hooks/useAsyncAction.js";
 import { describeAgentCompatibility } from "../../lib/agentCompatibility.js";
 import { hostFormPayload } from "../../lib/hostScope.js";
 import { ButtonRow, Panel } from "../ui/primitives.js";
-import { ConfigBackupPanel } from "./ConfigBackupPanel.js";
 import { useAuthorization } from "../AuthorizationContext.js";
 
 export function HostSettingsPanel({ host, onChanged }: { host: DockerHost; onChanged: () => Promise<void> }) {
@@ -18,6 +17,7 @@ export function HostSettingsPanel({ host, onChanged }: { host: DockerHost; onCha
   const [form, setForm] = useState({
     name: host.name,
     hostname: host.hostname,
+    browserAddress: host.browserAddress ?? "",
     port: host.port,
     username: host.username,
     connectionMode: host.connectionMode,
@@ -36,6 +36,7 @@ export function HostSettingsPanel({ host, onChanged }: { host: DockerHost; onCha
     setForm({
       name: host.name,
       hostname: host.hostname,
+      browserAddress: host.browserAddress ?? "",
       port: host.port,
       username: host.username,
       connectionMode: host.connectionMode,
@@ -95,6 +96,7 @@ export function HostSettingsPanel({ host, onChanged }: { host: DockerHost; onCha
           <input value={form.hostname} onChange={(event) => setForm({ ...form, hostname: event.target.value })} required />
           <input type="number" min={1} max={65535} value={form.port} onChange={(event) => setForm({ ...form, port: Number(event.target.value) })} />
         </div>
+        <label>Browser address (optional)<input aria-label="Browser address" placeholder="LAN IP or hostname; defaults to connection hostname" value={form.browserAddress} onChange={(event) => setForm({ ...form, browserAddress: event.target.value })} /></label>
         <div className="two">
           <input value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} required />
           <input value={form.dockerSocketPath} onChange={(event) => setForm({ ...form, dockerSocketPath: event.target.value })} />
@@ -167,7 +169,6 @@ export function HostSettingsPanel({ host, onChanged }: { host: DockerHost; onCha
           <button type="button" className="danger" disabled={action.busy} onClick={() => void remove().catch(() => undefined)}><Trash2 size={18} />Delete Host</button>
         </ButtonRow>
       </form>
-      {canAdminister && <ConfigBackupPanel onImported={onChanged} />}
     </Panel>
   );
 }

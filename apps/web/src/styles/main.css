@@ -1372,6 +1372,7 @@ a.sideNavItem[aria-disabled="true"] {
 }
 
 .recoveryActionRow button {
+  scroll-margin-block: 48px;
   width: fit-content;
 }
 
@@ -4055,6 +4056,15 @@ a.sideNavItem[aria-disabled="true"] {
   min-height: auto;
 }
 
+/* Keep native checkbox focus from changing the height of the form. */
+.checkLine input[type="checkbox"] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 2px;
+}
+
 .compactDrawer {
   margin-top: 8px;
   border: 1px solid var(--border);
@@ -4199,7 +4209,29 @@ a.sideNavItem[aria-disabled="true"] {
   justify-content: flex-end;
 }
 
+.adminShell, .recoveryShell, .adminPane {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:is(.adminShell, .recoveryShell) :is(.adminLayout, .panel, .cardSection, .adminNav, .buttonRow, .toolbar, form, details, label) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+:is(.adminShell, .recoveryShell) :is(select, input, textarea, button, .pill) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.backupHealthHost, .backupHealthOverall {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
 .tableWrap {
+  min-width: 0;
+  max-width: 100%;
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -4212,6 +4244,54 @@ table {
   border-collapse: separate;
   border-spacing: 0;
   min-width: var(--table-min);
+}
+
+.compactColumnLabel { display: none; }
+
+@media (max-width: 600px) {
+  .adminPane .tableWrap table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .adminPane .tableWrap thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .adminPane .tableWrap tbody, .adminPane .tableWrap tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adminPane .tableWrap tr {
+    padding: 6px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .adminPane .tableWrap td {
+    white-space: normal;
+    text-align: left;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 6px;
+  }
+
+  .adminPane .tableWrap .compactColumnLabel::before { content: attr(data-label); }
+  .adminPane .tableWrap .compactColumnLabel {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .adminPane .tableWrap td:first-child { order: -3; }
+  .adminPane .tableWrap td:is([data-column="Status"], [data-column="Health"], [data-column="Enabled"]) { order: -2; }
+  .adminPane .tableWrap td[data-column="Actions"] { order: -1; }
+  .adminPane .tableWrap :is(.buttonRow, .toolbar, .backupRestoreRow) { flex-wrap: wrap; }
+  .adminPane .tableWrap :is(button, code, small) { white-space: normal; overflow-wrap: anywhere; }
 }
 
 .tableWrap.compactTableWrap table {
@@ -4351,14 +4431,19 @@ code {
   padding: 0 10px;
 }
 
-.restoreRow > button,
-.buttonLink {
+.restoreRow > button {
   width: 32px;
   min-height: 30px;
   padding: 0;
 }
 
 .buttonLink {
+  width: auto;
+  min-width: 30px;
+  padding: 0 10px;
+  gap: 8px;
+  white-space: nowrap;
+  font: inherit;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   background: var(--surface);
@@ -5166,7 +5251,7 @@ code {
   .appsSummary,
   .sshSummary,
   .adminLayout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .aboutFacts div {
@@ -6665,6 +6750,8 @@ input[type="radio"] {
 /* ---- Universal deployment workflow ---- */
 .universalDeploy {
   display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--workspace-gap);
 }
 
@@ -7077,6 +7164,13 @@ input[type="radio"] {
   .deployHero,
   .deployReviewHeader {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .universalDeploy :is(.panel, .deploySourceForm, .deploySourceForm textarea, .deployHost select) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   .deployHost {
@@ -7351,4 +7445,107 @@ html[data-theme="dark"] .drawer {
 
   .gitAutomationGrid { grid-template-columns: 1fr; }
   .webhookUrl { grid-column: auto; }
+}
+
+/* App access is the primary daily workflow. */
+.appsToolbar { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:8px 0 20px; }
+.appsToolbar > input { flex:1; min-width:180px; }
+.appsToolbar p { margin:0; color:var(--muted); }
+.appCatalog { display:grid; gap:14px; }
+.appCatalog-cards { grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr)); }
+.appCatalogItem { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px; min-width:0; }
+.appCatalogIdentity { display:flex; gap:10px; align-items:center; }
+.appNameButton { font-size:17px; font-weight:600; color:var(--text); text-align:left; overflow-wrap:anywhere; }
+.appRuntimeStatus { margin-left:auto; font-size:12px; color:var(--muted); text-transform:capitalize; }
+.appRuntimeStatus.running { color:var(--success-text); }
+.appRuntimeStatus.unhealthy,.appRuntimeStatus.restarting { color:var(--danger-text); }
+.appCatalogItem > small { display:block; color:var(--muted); margin-top:6px; }
+.appPin { padding:6px; flex-shrink:0; }
+.appPin[aria-pressed="true"] { color:var(--accent); }
+.appCatalogAddress { min-width:0; margin:18px 0; overflow-wrap:anywhere; color:var(--muted); }
+.appCatalogAddress code { white-space:normal; color:var(--text); font-size:13px; }
+.appCatalogActions { display:flex; flex-wrap:wrap; gap:8px; }
+.appCatalogActions .primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+.appCatalog-list .appCatalogItem { display:grid; grid-template-columns:minmax(200px,1fr) auto; gap:5px 20px; }
+.appCatalog-list .appCatalogIdentity,.appCatalog-list .appCatalogItem > small,.appCatalog-list .appCatalogAddress { grid-column:1; }
+.appCatalog-list .appCatalogAddress { margin:6px 0; }
+.appCatalog-list .appCatalogActions { grid-column:2; grid-row:1 / span 3; align-self:center; }
+.appConnections { margin-top:18px; }
+.appEndpoint { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:16px 0; border-bottom:1px solid var(--border); }
+.appEndpoint > div:first-child { min-width:160px; }
+.appEndpoint small { display:block; color:var(--muted); }
+.appEndpoint code { overflow-wrap:anywhere; }
+.appEndpoint .endpointAddress { flex:1; min-width:180px; font-family:monospace; }
+.appAccessEditor,.homeMaintenance,.readinessDetails { margin:20px 0; }
+.appAccessEditor summary,.homeMaintenance summary,.readinessDetails summary,.captureAdvanced summary { cursor:pointer; color:var(--muted); padding:8px 0; }
+.appAccessEditor form { display:grid; gap:12px; max-width:720px; margin-top:12px; }
+.appAccessEditor label { display:grid; gap:6px; }
+.appAccessEditor small { color:var(--muted); }
+.appAccessEditor button { justify-self:start; }
+.appDetailTabs { flex-wrap:wrap; margin-top:18px; }
+.appOverview { margin-top:18px; }
+.homeProblems { margin-top:24px; }
+.homeProblems > div,.homeMaintenance > div { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:12px 0; border-bottom:1px solid var(--border); }
+.homeProblems span { flex:1; color:var(--muted); overflow-wrap:anywhere; min-width:140px; }
+.workspaceSubnav { display:flex; gap:8px; flex-wrap:wrap; grid-column:1/-1; padding:8px; }
+.workspaceSubnav a { color:var(--text); padding:6px 10px; border-radius:6px; }
+.workspaceSubnav a:hover { background:var(--accent-soft); }
+.infrastructureNav > summary { padding:12px 8px; color:var(--sidebar-text); cursor:pointer; }
+.infrastructureNav .sideNavLabel { display:none; }
+.containerWebLinks { flex-wrap:wrap; max-width:320px; }
+.containerWebLinks a { overflow-wrap:anywhere; white-space:normal; }
+.mobileContainers { display:none; }
+.captureAdvanced { flex-basis:100%; }
+.captureAdvanced[open] { display:flex; flex-wrap:wrap; gap:8px; }
+.captureAdvanced summary { width:100%; }
+@media(max-width:700px) {
+  .appsToolbar { align-items:stretch; gap:10px; }
+  .appsToolbar > input { width:100%; min-width:0; }
+  .appCatalog-list .appCatalogItem { display:block; }
+  .appCatalog-list .appCatalogActions { margin-top:12px; }
+  .appCatalogIdentity { flex-wrap:wrap; }
+  .appNameButton { flex:1; min-width:0; }
+  .appEndpoint .endpointAddress { flex-basis:100%; min-width:0; }
+  .desktopContainers { display:none; }
+  .mobileContainers { display:grid; gap:12px; }
+  .mobileContainer { background:var(--surface); padding:14px; border:1px solid var(--border); border-radius:10px; min-width:0; }
+  .mobileContainer small,.mobileContainer code { display:block; margin:7px 0; overflow-wrap:anywhere; white-space:normal; }
+  .containerFilterToolbar { display:grid; grid-template-columns:1fr 1fr; }
+  .containerFilterToolbar > input { grid-column:1/-1; width:100%; }
+  .containerFilterToolbar > select,.containerFilterToolbar > .checkLine,.containerFilterToolbar > button { display:none; }
+  .containerFilterToolbar:focus-within > select,.containerFilterToolbar:focus-within > .checkLine,.containerFilterToolbar:focus-within > button { display:flex; }
+  .topbarNoKpis { gap:10px; padding:12px; }
+  .topbarNoKpis .topbarTitle h2 { font-size:21px; }
+  .topbarNoKpis .topbarEyebrow { display:none; }
+  .topbarNoKpis .scopeSummary { display:none; }
+  .topbarNoKpis .scopeBar { padding:0; background:none; border:0; }
+  .topbarNoKpis .scopeControls { gap:8px; }
+  .topbarNoKpis .scopeControls > label > span { display:none; }
+  .topbarNoKpis .globalSearch { width:100%; padding:8px 10px; }
+}
+@media(pointer:coarse) { .appCatalog button,.appCatalog a,.mobileContainer button,.mobileContainer a { min-height:44px; } }
+.containerMobileOptions { display:none; }
+.containerMetricsOption { margin:12px 0; }
+@media(max-width:700px) {
+  .containerMobileOptions { display:block; margin:8px 0 14px; }
+  .containerMobileOptions[open] > select,.containerMobileOptions[open] > button { margin:6px 4px 6px 0; max-width:100%; }
+  .containerMetricsOption { display:none; }
+  .containerFilterToolbar:focus-within > select,.containerFilterToolbar:focus-within > .checkLine,.containerFilterToolbar:focus-within > button { display:none; }
+}
+
+.appCatalogAddress > small { display:block; margin-top:6px; font-size:11px; color:var(--muted); }
+
+.connectionCommandTarget { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:14px 0; }
+.connectionCommandTarget select { max-width:100%; }
+
+.appCatalogTools { margin: 0 0 16px; }
+.appCatalogTools > summary { color: var(--muted); cursor: pointer; padding: 8px 0; }
+
+.topbarRefresh { grid-column:2; grid-row:1; justify-self:end; align-self:center; width:max-content; min-width:0; min-height:32px; }
+@container workspace (max-width:820px) { .topbarRefresh { grid-column:1; grid-row:auto; } }
+@media(max-width:700px) {
+  .topbar.topbarNoKpis { grid-template-columns:40px minmax(0,1fr) auto; }
+  .topbarNoKpis .topbarTitle { min-width:0; }
+  .topbarNoKpis .topbarRefresh { grid-column:3; grid-row:1; padding:6px 8px; gap:6px; }
+  .topbarNoKpis .topbarScopeBar,.topbarNoKpis .globalSearch { grid-column:1/-1; }
 }

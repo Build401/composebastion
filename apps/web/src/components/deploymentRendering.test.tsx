@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DockerHost } from "@composebastion/shared";
@@ -31,13 +32,13 @@ const runJob = async <T extends Jobish>(request: () => Promise<T>) => request();
 
 function render(host: DockerHost) {
   return renderToStaticMarkup(
-    <ConfirmProvider>
+    <MemoryRouter><ConfirmProvider>
       <GithubDeployPanel
         hosts={[host]}
         refresh={refresh}
         runJob={runJob}
       />
-    </ConfirmProvider>
+    </ConfirmProvider></MemoryRouter>
   );
 }
 

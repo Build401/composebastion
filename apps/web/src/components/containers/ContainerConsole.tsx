@@ -1,3 +1,4 @@
+import { handleTabKeys } from "../../lib/tabKeyboard.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Play, RefreshCw, RotateCcw, Square, Terminal, X } from "lucide-react";
 import type { DockerHost, ResourceSnapshot } from "@composebastion/shared";
@@ -26,7 +27,7 @@ const tabs: Array<{ id: DetailTab; label: string }> = [
   { id: "logs", label: "Logs" },
   { id: "stats", label: "Stats" },
   { id: "inspect", label: "Inspect" },
-  { id: "exec", label: "Exec" }
+  { id: "exec", label: "Run command" }
 ];
 
 function compactPorts(inspect: ContainerInspectDetails | null, rawPorts: unknown) {
@@ -64,8 +65,10 @@ export function ContainerDetailDrawer({
   container,
   usageRows,
   onClose,
-  onAction
+  onAction,
+  initialSection = "overview"
 }: {
+  initialSection?: DetailTab;
   host: DockerHost;
   container: ResourceSnapshot;
   usageRows: Record<string, unknown>[];
@@ -74,7 +77,7 @@ export function ContainerDetailDrawer({
 }) {
   const { canOperate } = useAuthorization();
   const visibleTabs = canOperate ? tabs : tabs.filter((tab) => tab.id !== "exec");
-  const [activeTab, setActiveTab] = useState<DetailTab>("overview");
+  const [activeTab, setActiveTab] = useState<DetailTab>(canOperate || initialSection !== "exec" ? initialSection : "overview");
   const [logs, setLogs] = useState<string[]>([]);
   const [logFilter, setLogFilter] = useState("");
   const [wrapLogs, setWrapLogs] = useState(true);
@@ -196,9 +199,9 @@ export function ContainerDetailDrawer({
         <button onClick={onClose} title="Close"><X size={16} /></button>
       </div>
 
-      <div className="drawerTabs" role="tablist" aria-label="Container detail sections">
+      <div className="drawerTabs" role="tablist" aria-label="Container detail sections" onKeyDown={handleTabKeys}>
         {visibleTabs.map((tab) => (
-          <button key={tab.id} className={activeTab === tab.id ? "active" : ""} onClick={() => setActiveTab(tab.id)}>
+          <button key={tab.id} role="tab" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? "active" : ""} onClick={() => setActiveTab(tab.id)}>
             {tab.label}
           </button>
         ))}
@@ -292,7 +295,7 @@ export function ContainerDetailDrawer({
         <div className="detailStack">
           <form className="inlineForm" onSubmit={(event) => void exec(event).catch(() => undefined)}>
             <input value={command} onChange={(event) => setCommand(event.target.value)} />
-            <button className="primary"><Terminal size={18} />Exec</button>
+            <button className="primary"><Terminal size={18} />Run command</button>
           </form>
           {output && <pre className="terminal">{output}</pre>}
         </div>

@@ -14,6 +14,7 @@ export const auditActions = [
   "api_token.create",
   "api_token.revoke",
   "api_token.use",
+  "app.access_update",
   "app.rename",
   "app.source_link",
   "app.source_unlink",

@@ -1078,7 +1078,7 @@ export function ServicesPanel({
                         <Tags size={15} />
                       </button>
                     )}
-                    {canOperate && app && (
+                    {canOperate && app && (group.kind !== "compose" || group.stack || app.repositoryId || app.sourceLink?.workingDir) && (
                       <button
                         type="button"
                         className={app.update.status === "update_available" ? "servicePrimaryAction" : undefined}

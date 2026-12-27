@@ -7,6 +7,7 @@ test("1.3 control-plane navigation exposes the integrated operator workflows", {
   await gotoApp(page, "/deployments");
   await expect(page.getByRole("heading", { name: "Safe Deploy" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Recovery-backed deployment" })).toBeVisible();
+  await page.getByText("Git automation", { exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Git automation" })).toBeVisible();
 
   await gotoApp(page, "/agents");
@@ -25,7 +26,7 @@ test("1.3 control-plane navigation exposes the integrated operator workflows", {
   await expect(page.getByRole("heading", { name: "Event subscriptions" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Delivery history" })).toBeVisible();
 
-  await gotoApp(page, "/overview");
+  await gotoApp(page, "/hosts?view=metrics");
   await expect(page.getByRole("heading", { name: "Fleet metrics" })).toBeVisible();
 
   await expect.poll(() => mock.requests).toEqual(expect.arrayContaining([

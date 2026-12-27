@@ -85,7 +85,10 @@ import { APP_VERSION } from "./services/version.js";
 import { runRetentionCleanup } from "./services/retention.js";
 import { reconcileOutboundAgentStatuses } from "./services/outboundAgents.js";
 import { runNotificationDeliveries } from "./services/notifications.js";
-import { executeSafeDeploymentRun } from "./services/deploymentRuns.js";
+import {
+  executeGithubCompatibilityDeployment,
+  executeSafeDeploymentRun
+} from "./services/deploymentRuns.js";
 import { reconcileIngressDeployment } from "./services/ingress.js";
 import {
   clearWorkerReadinessMarker,
@@ -183,6 +186,12 @@ async function processJobLane() {
           );
         } else if (action.type === "deployment.run") {
           result = await executeSafeDeploymentRun(action.payload.runId, executionFence);
+        } else if (action.type === "deployment.githubCompatibility") {
+          result = await executeGithubCompatibilityDeployment(
+            action.payload,
+            job.createdBy,
+            executionFence
+          );
         } else if (action.type === "host.configureRegistryTrust") {
           result = await configureRegistryTrust(
             action.hostId,

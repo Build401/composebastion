@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ComposeStack, DockerHost } from "@composebastion/shared";
@@ -26,7 +27,7 @@ const stack = {
 describe("ingress operations rendering", () => {
   it("renders managed gateway and structural route workflows", () => {
     const markup = renderToStaticMarkup(
-      <ConfirmProvider><ToastProvider><IngressPanel hosts={[host]} stacks={[stack]} canOperate /></ToastProvider></ConfirmProvider>
+      <MemoryRouter><ConfirmProvider><ToastProvider><IngressPanel hosts={[host]} stacks={[stack]} canOperate /></ToastProvider></ConfirmProvider></MemoryRouter>
     );
     expect(markup).toContain("Traefik gateways");
     expect(markup).toContain("Install managed Traefik");

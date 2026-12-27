@@ -1,3 +1,6 @@
+import type { OperationJob } from "@composebastion/shared";
+import { unresolvedJobs } from "../../src/lib/appExperience.js";
+import { containerEndpoints, resolveAppConnection, logicalAppKey } from "@composebastion/shared";
 import { createRequire } from "node:module";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -452,6 +455,7 @@ export type MockApiOptions = {
   role?: "owner" | "admin" | "operator" | "viewer";
   failChannelTest?: boolean;
   appOverride?: Record<string, unknown>;
+  apps?: Array<Record<string, any>>;
   containerImage?: string;
   imageTags?: string[];
   githubRepositories?: unknown[];
@@ -513,6 +517,10 @@ test.afterEach(async ({ page }) => {
 
 function allowedMockMethods(path: string): ReadonlySet<string> {
   const rules: Array<[RegExp, readonly string[]]> = [
+    [/^\/api\/apps\/[^/]+\/access$/, ["PUT"]],
+    [/^\/api\/me\/app-preferences$/, ["GET"]],
+    [/^\/api\/me\/app-preferences\/[^/]+$/, ["PUT"]],
+    [/^\/api\/me\/ui-preferences$/, ["GET", "PUT"]],
     [/^\/api\/auth\/(?:setup|login)$/, ["POST"]],
     [/^\/api\/auth\/(?:logout|logout-all)$/, ["POST"]],
     [/^\/api\/auth\/sessions\/[^/]+$/, ["DELETE"]],
@@ -606,6 +614,15 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
       Image: options.containerImage ?? containerResource.data.Image
     }
   };
+  let preferences: Array<Record<string, any>> = [];
+  let uiPreferences = { layout: "cards", hostScope: "all", selectedHostId: null, customHostIds: [] } as Record<string, any>;
+  let accessSettings = { preferredUrl: null, endpointId: null, protocol: null } as any;
+  const appRows = () => (options.apps ?? [{ ...appData, branch: selectedGitRef }]).map((row) => {
+    const members = (options.resources ?? [currentContainerResource]).filter((resource: any) => resource.hostId === row.hostId && row.containerIds.includes(resource.externalId)) as any[];
+    const rowHost = (hostList as any[]).find((candidate) => candidate.id === row.hostId) ?? host;
+    return { ...row, accessKey: row.accessKey ?? logicalAppKey(row.projectName ?? null, members[0]?.name ?? row.name, row.hostId), containerCount: members.length, observedAt: fixtureNow,
+      connection: row.connection ?? resolveAppConnection(members.flatMap((resource) => containerEndpoints(rowHost, resource)), accessSettings) };
+  });
   let channelTestFailed = false;
   let selectedGitRef = appData.branch;
   let deploymentFinished = false;
@@ -641,6 +658,36 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
       return json({ error: forcedFailure.error }, forcedFailure.status ?? 500);
     }
 
+    if (path === "/api/me/app-preferences") return json({ preferences });
+    if (path.startsWith("/api/me/app-preferences/") && request.method() === "PUT") {
+      const row = appRows().find((row) => row.id === decodeURIComponent(path.split("/").pop()!));
+      const body = request.postDataJSON();
+      if (!row) return json({ error: "App not found" }, 404);
+      const existing = preferences.find((item) => item.accessKey === row.accessKey && item.hostId === row.hostId);
+      const preference = { hostId: row.hostId, accessKey: row.accessKey, pinned: body.pinned ?? existing?.pinned ?? false, lastOpenedAt: body.opened ? fixtureNow : existing?.lastOpenedAt ?? null };
+      preferences = preferences.filter((item) => item.accessKey !== row.accessKey || item.hostId !== row.hostId).concat(preference);
+      return json({ preference });
+    }
+    if (path === "/api/me/ui-preferences") {
+      if (request.method() === "PUT") uiPreferences = request.postDataJSON();
+      return json({ preferences: uiPreferences });
+    }
+    if (path.endsWith("/access") && path.startsWith("/api/apps/") && request.method() === "PUT") { accessSettings = request.postDataJSON(); return json({ connection: appRows()[0]?.connection }); }
+    if (path === "/api/fleet/resources") {
+      const ids = url.searchParams.get("hostIds")?.split(",");
+      const kind = url.searchParams.get("kind");
+      const rows = (options.resources ?? [currentContainerResource]).filter((row: any) => (!ids || ids.includes(row.hostId)) && (!kind || row.kind === kind));
+      const offset = Number(url.searchParams.get("offset") ?? 0), limit = Number(url.searchParams.get("limit") ?? 100);
+      return json({ resources: rows.slice(offset, offset + limit), total: rows.length, nextOffset: offset + limit < rows.length ? offset + limit : null, observedAt: fixtureNow });
+    }
+    if (path === "/api/search") {
+      const q = (url.searchParams.get("q") ?? "").toLowerCase(), ids = url.searchParams.get("hostIds")?.split(",");
+      const appResults = appRows().filter((row) => (!ids || ids.includes(row.hostId)) && [row.name, row.hostName, ...row.imageReferences, ...(row.connection?.endpoints.map((endpoint: any) => endpoint.url ?? endpoint.address) ?? [])].join(" ").toLowerCase().includes(q)).map((row) => ({ kind: "app", appId: row.id, hostId: row.hostId, label: row.name, detail: row.connection?.primary?.url ?? row.hostName, tab: "apps" }));
+      const resourceTabs = { container: "containers", image: "images", network: "networks", volume: "volumes" } as Record<string, string>;
+      const resourceResults = (options.resources ?? [currentContainerResource]).filter((row: any) => (!ids || ids.includes(row.hostId)) && [row.name, row.externalId].join(" ").toLowerCase().includes(q)).map((row: any) => ({ kind: "resource", resourceId: row.id, hostId: row.hostId, label: row.name, detail: row.kind, tab: resourceTabs[row.kind] }));
+      const hostResults = (hostList as any[]).filter((row) => (!ids || ids.includes(row.id)) && [row.name, row.hostname].join(" ").toLowerCase().includes(q)).map((row) => ({ kind: "host", hostId: row.id, label: row.name, detail: row.hostname, tab: "hosts" }));
+      return json({ results: [...appResults, ...hostResults, ...resourceResults] });
+    }
     if (path === "/api/auth/setup-state") return json({ needsSetup: Boolean(options.needsSetup) });
     if (path === "/api/auth/oidc/status") return json({ enabled: false });
     if (path === "/api/auth/me") return authenticated ? json({ user: currentUser }) : json({ error: "Authentication required" }, 401);
@@ -1050,7 +1097,8 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
         }
       });
     }
-    if (path === "/api/apps") return json({ apps: [{ ...appData, branch: selectedGitRef }] });
+    if (path === "/api/fleet/problems") return json({ operations: unresolvedJobs(options.jobs ?? [{ id: "33333333-3333-4333-8333-333333333333", type: "host.sync", status: "failed", hostId: host.id, payload: {}, error: "sync failed", createdAt: fixtureNow } as OperationJob]).filter((operation) => !operation.hostId || !url.searchParams.get("hostIds") || url.searchParams.get("hostIds")!.split(",").includes(operation.hostId)) });
+    if (path === "/api/apps") return json({ apps: appRows() });
     if (path === `/api/apps/${appData.id}/name` && request.method() === "PUT") {
       appData = { ...appData, name: (request.postDataJSON() as { name?: string }).name ?? appData.name };
       return json({ app: appData });

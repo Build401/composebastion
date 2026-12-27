@@ -18,6 +18,8 @@ test("recovery points surface restore drill status", async ({ page }) => {
   await mockApi(page);
   await gotoApp(page, "/recovery");
   await expect(page.getByRole("heading", { name: "Recovery Center" })).toBeVisible();
+  await page.getByText("Recovery readiness", { exact: true }).click();
+  await page.getByRole("button", { name: "Create recovery point", exact: true }).click();
   await expect(page.locator(".readinessSummaryPanel")).toContainText("Ready");
   await expect(page.locator(".readinessDetailPanel")).toContainText("Volume web_data -> /data");
   await expect(page.getByText(/Last passed|Passed/).first()).toBeVisible();
@@ -27,7 +29,7 @@ test("backups route renders recovery-owned backups with sparse backup pages", as
   await mockApi(page);
   await gotoApp(page, "/backups");
   await expect(page.getByRole("heading", { name: "Recovery Center" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Backups" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Recovery", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Backups" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Backup inventory" })).toBeVisible();
   await expect(page.getByText("Create backup")).toBeVisible();
@@ -69,7 +71,7 @@ test("restore run surfaces render V1 labels", async ({ page }) => {
   await mockApi(page);
   await gotoApp(page, "/recovery-runs");
   await expect(page.getByRole("heading", { name: "Recovery Center" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Restore Runs" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Recovery", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Restore / Migration Runs" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Recent Restore / Migration Jobs" })).toBeVisible();
 });
@@ -89,16 +91,16 @@ test("container detail drawer exposes logs, stats, inspect, and exec tabs", asyn
   await mockApi(page);
   await gotoApp(page, "/containers");
   await expect(page.getByRole("heading", { name: "Containers" })).toBeVisible();
-  await page.getByTitle("Open logs, stats, inspect, and exec").click();
+  await page.getByTitle("Open logs, stats, inspect, and exec").filter({ visible: true }).click();
   await expect(page.getByRole("heading", { name: "web" })).toBeVisible();
-  await page.getByRole("button", { name: "Logs", exact: true }).click();
+  await page.getByRole("tab", { name: "Logs", exact: true }).click();
   await expect(page.getByText("server started")).toBeVisible();
-  await page.getByRole("button", { name: "Stats", exact: true }).click();
+  await page.getByRole("tab", { name: "Stats", exact: true }).click();
   await expect(page.getByText("CPUPerc")).toBeVisible();
-  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await page.getByRole("tab", { name: "Inspect", exact: true }).click();
   await expect(page.getByText("SECRET=<redacted>")).toBeVisible();
-  await page.getByRole("button", { name: "Exec", exact: true }).first().click();
-  await expect(page.locator("form.inlineForm").getByRole("button", { name: "Exec" })).toBeVisible();
+  await page.getByRole("tab", { name: "Run command", exact: true }).first().click();
+  await expect(page.locator("form.inlineForm").getByRole("button", { name: "Run command" })).toBeVisible();
 });
 
 test("container usage consumes production-shaped streamed updates", { tag: "@sse" }, async ({ page }) => {
@@ -118,7 +120,9 @@ test("container usage consumes production-shaped streamed updates", { tag: "@sse
   });
   try {
     await gotoApp(page, "/containers");
-    const containerRow = page.locator(".containerTable tbody tr", { hasText: "web" });
+    if ((page.viewportSize()?.width ?? 1440) <= 700) await page.getByText("Filters and actions", { exact: true }).click();
+    await page.getByRole("checkbox", { name: (page.viewportSize()?.width ?? 1440) <= 700 ? "Show mobile usage metrics" : "Show usage metrics", exact: true }).check();
+    const containerRow = page.locator(".containerTable tbody tr, .mobileContainer", { hasText: "web" }).filter({ visible: true });
     await expect(containerRow).toContainText("73.5%");
     await expect(containerRow).toContainText("64.2%");
   } finally {
@@ -129,7 +133,7 @@ test("container usage consumes production-shaped streamed updates", { tag: "@sse
 test("Docker lifecycle submits a container stop job", { tag: ["@critical", "@docker-lifecycle"] }, async ({ page }) => {
   const mock = await mockApi(page);
   await gotoApp(page, "/containers");
-  const containerRow = page.locator(".containerTable tbody tr", { hasText: "web" });
+  const containerRow = page.locator(".containerTable tbody tr, .mobileContainer", { hasText: "web" }).filter({ visible: true });
   await containerRow.getByTitle("Stop").click();
   await expect.poll(() => mock.requests).toContain(`POST /api/hosts/${host.id}/actions`);
 });

@@ -7,6 +7,9 @@ import { pool } from "../../src/db/pool.js";
 const integrationEnabled = process.env.COMPOSEBASTION_INTEGRATION === "1";
 const strongPassword = "Very-Secure-Pass1";
 
+// These cases run ten real bcrypt checks in sequence, which can exceed 5s on a busy runner.
+const repeatedLoginTimeoutMs = 20_000;
+
 describe.skipIf(!integrationEnabled)("login lockout integration", () => {
   let app: FastifyInstance;
 
@@ -73,7 +76,7 @@ describe.skipIf(!integrationEnabled)("login lockout integration", () => {
     expect(audits.rows.every((row) => row.ip_address === "203.0.113.10")).toBe(true);
     expect(JSON.stringify(audits.rows)).not.toContain("admin");
     expect(JSON.stringify(audits.rows)).not.toContain("wrong-password");
-  });
+  }, repeatedLoginTimeoutMs);
 
   it("does not let one attacker IP lock the account for a legitimate IP", async () => {
     for (let attempt = 0; attempt < 10; attempt += 1) {
@@ -83,7 +86,7 @@ describe.skipIf(!integrationEnabled)("login lockout integration", () => {
     const allowed = await login(strongPassword, "203.0.113.21");
     expect(allowed.statusCode).toBe(200);
     expect(allowed.json().user.username).toBe("admin");
-  });
+  }, repeatedLoginTimeoutMs);
 
   it("locks one attacking IP across credential-stuffing attempts for different identifiers", async () => {
     for (let attempt = 0; attempt < 10; attempt += 1) {
@@ -102,7 +105,7 @@ describe.skipIf(!integrationEnabled)("login lockout integration", () => {
     const locked = await login(strongPassword, "203.0.113.22");
     expect(locked.statusCode).toBe(429);
     expect(locked.json().code).toBe("ACCOUNT_LOCKED");
-  });
+  }, repeatedLoginTimeoutMs);
 
   it("rolls back the failed-attempt counter when its required audit insert fails", async () => {
     await pool.query(`

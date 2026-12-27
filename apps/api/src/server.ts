@@ -2,6 +2,7 @@ import "./types.js";
 import { randomUUID } from "node:crypto";
 import { accessSync, constants, existsSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
@@ -17,6 +18,7 @@ import { registerAuditRoutes } from "./routes/audit.js";
 import { registerBackupRoutes } from "./routes/backups.js";
 import { registerBackupScheduleRoutes } from "./routes/backupSchedules.js";
 import { registerAlertRoutes } from "./routes/alerts.js";
+import { registerAppExperienceRoutes } from "./routes/appExperience.js";
 import { registerAppRoutes } from "./routes/apps.js";
 import { registerCatalogRoutes } from "./routes/catalog.js";
 import { registerCapabilityRoutes } from "./routes/capabilities.js";
@@ -253,6 +255,7 @@ export async function buildServer() {
   await registerHostTerminalRoutes(app);
   await registerOutboundAgentRoutes(app);
   await registerAppRoutes(app);
+  await registerAppExperienceRoutes(app);
   await registerContainerRoutes(app);
   await registerDemoRoutes(app);
   await registerDeploymentRoutes(app);
@@ -304,7 +307,7 @@ async function main() {
   await app.listen({ host: env.API_HOST, port: env.API_PORT });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
     console.error(error);
     process.exit(1);

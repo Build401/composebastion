@@ -2,6 +2,10 @@
 
 Version covered: `v1.2.1`.
 
+Installation and release examples use the published stable version. The Home and Apps instructions describe the apps-first workspace preview.
+
+Start with [Find, open, and connect to your apps](apps-first.md) for the daily Home and Apps workflow.
+
 This guide covers the day-to-day workflows that are easiest to forget when you
 only use them occasionally. For installation-first docs, start with
 [installation.md](installation.md).
@@ -23,13 +27,11 @@ recovery flows without connecting real infrastructure.
 
 ![ComposeBastion demo fleet dashboard](assets/screenshots/dashboard-overview.png)
 
-The seeded dashboard opens with three online hosts, fleet KPIs, services needing
-attention, and non-running containers.
+Home opens with available apps, full primary addresses, Open and Connect, and personal pin controls. Problems and maintenance appear when relevant.
 
 ![Demo services inventory](assets/screenshots/services-inventory.png)
 
-Services groups Compose projects and standalone containers with source tracking,
-image update state, recovery readiness, ports, and direct lifecycle actions.
+Apps groups Compose projects and standalone containers. Daily cards show runtime status and full addresses; versions, recovery readiness, and lifecycle tools live in app details.
 
 ![Demo Recovery Center](assets/screenshots/recovery-center.png)
 

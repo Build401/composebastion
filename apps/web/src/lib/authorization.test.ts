@@ -32,7 +32,7 @@ describe("web authorization capabilities", () => {
 
   it("redirects disallowed tabs and nested admin sections to safe defaults", () => {
     const viewer = authorizationForRole("viewer");
-    expect(resolveAuthorizedTab("users", viewer.allowedTabs)).toBe("overview");
+    expect(resolveAuthorizedTab("users", viewer.allowedTabs)).toBe("home");
     expect(resolveAuthorizedTab("containers", viewer.allowedTabs)).toBe("containers");
     expect(resolveAdminSection("users", viewer.allowedAdminSections)).toBe("settings");
   });

@@ -6,13 +6,15 @@ export function isTab(value: string | undefined): value is Tab {
   return Boolean(value && tabIds.has(value as Tab));
 }
 
-export function tabFromPath(segment: string | undefined, fallback: Tab = "overview"): Tab {
-  if (segment === "compose") return "services";
+export function tabFromPath(segment: string | undefined, fallback: Tab = "home"): Tab {
+  if (segment === "overview") return "home";
+  if (segment === "compose" || segment === "services") return "apps";
   return isTab(segment) ? segment : fallback;
 }
 
 export function tabPath(tab: Tab) {
-  if (tab === "compose") return "/services";
+  if (tab === "overview") return "/home";
+  if (tab === "compose" || tab === "services") return "/apps";
   return `/${tab}`;
 }
 

@@ -1,3 +1,4 @@
+import { attachAppConnections } from "./appAccess.js";
 import { v4 as uuid } from "uuid";
 import type { AppGithubVersionSelect, AppGithubVersions, AppRenameInput, AppSourceLink, AppSourceLinkInput, AuthPrincipal, ComposeStack, DockerActionRequest, DockerApp, DockerAppUpdate, GithubRepository, ImageUpdateCheck, ResourceSnapshot } from "@composebastion/shared";
 import { sanitizeGitRepositoryUrl } from "@composebastion/shared";
@@ -72,7 +73,7 @@ function latestTimestamp(values: Array<string | null | undefined>) {
     .filter((value): value is string => Boolean(value))
     .map((value) => new Date(value).getTime())
     .filter(Number.isFinite);
-  return new Date(Math.max(...timestamps, Date.now())).toISOString();
+  return new Date(timestamps.length ? Math.max(...timestamps) : Date.now()).toISOString();
 }
 
 function projectNameFromAppName(name: string) {
@@ -557,8 +558,8 @@ export async function listApps(hostId?: string, principal?: AuthPrincipal): Prom
   const scopedHostIds = authorizedHostIds ? (hostId ? [hostId] : authorizedHostIds) : hostId ? [hostId] : null;
   const [hostRows, resourceRows, stackRows, repoRows, sourceLinkRows, updates] = await Promise.all([
     scopedHostIds
-      ? query<any>("SELECT id, name, hostname FROM docker_hosts WHERE id = ANY($1::uuid[])", [scopedHostIds])
-      : query<any>("SELECT id, name, hostname FROM docker_hosts ORDER BY name ASC"),
+      ? query<any>("SELECT id, name, hostname, browser_address FROM docker_hosts WHERE id = ANY($1::uuid[])", [scopedHostIds])
+      : query<any>("SELECT id, name, hostname, browser_address FROM docker_hosts ORDER BY name ASC"),
     scopedHostIds
       ? query<any>("SELECT * FROM resource_snapshots WHERE host_id = ANY($1::uuid[]) AND kind IN ('container', 'image') ORDER BY name ASC", [scopedHostIds])
       : query<any>("SELECT * FROM resource_snapshots WHERE kind IN ('container', 'image') ORDER BY host_id, name ASC"),
@@ -632,6 +633,36 @@ export async function listApps(hostId?: string, principal?: AuthPrincipal): Prom
     });
   }
 
+  // Docker discovery can arrive before stack reconciliation. Keep its project together.
+  const discovered = new Map<string, { project: string; members: ResourceSnapshot[] }>();
+  for (const container of containers.filter((item) => !representedContainers.has(item.id))) {
+    const project = readLabel(container.data, "com.docker.compose.project");
+    if (!project) continue;
+    const key = `${container.hostId}:${project}`;
+    const group = discovered.get(key) ?? { project, members: [] };
+    group.members.push(container);
+    discovered.set(key, group);
+    representedContainers.add(container.id);
+  }
+  for (const { project, members } of discovered.values()) {
+    const hostId = members[0]!.hostId;
+    const repo = repoByHostProject.get(`${hostId}:${project}`);
+    const link = sourceLinkByContainer.get(`${hostId}:${members[0]!.externalId}`) ?? null;
+    const source = repo ? "git" : link?.sourceType ?? "compose";
+    const imageReferences = Array.from(new Set(members.map(containerImage).filter(Boolean)));
+    const containerIds = members.map((container) => container.externalId);
+    apps.push({
+      id: repo ? `git:${repo.id}` : `container:${members[0]!.id}`,
+      hostId, hostName: hostNames.get(hostId) ?? "Unknown host", hostHostname: hostHostnames.get(hostId) ?? "localhost",
+      name: repo?.name ?? link?.name ?? project, source, status: aggregateStatus(members, "unknown"),
+      imageReferences, ports: Array.from(new Set(members.map(containerPorts).filter(Boolean))).join(", "),
+      containerIds, primaryContainerId: containerIds[0] ?? null, stackId: null, repositoryId: repo?.id ?? null,
+      repositoryUrl: repo?.repositoryUrl ?? link?.repositoryUrl ?? null, branch: repo?.branch ?? link?.branch ?? null, projectName: project, sourceLink: link,
+      update: chooseUpdate(source, repo ? gitUpdateFor(repo) : sourceLinkGitUpdateFor(link), imageUpdateFor({ hostId, imageReferences, containerIds, updates })),
+      updatedAt: latestTimestamp(members.map((container) => container.updatedAt))
+    });
+  }
+
   for (const container of containers.filter((item) => !representedContainers.has(item.id))) {
     const link = sourceLinkByContainer.get(`${container.hostId}:${container.externalId}`) ?? null;
     const imageReferences = [link?.imageReference ?? containerImage(container)].filter(Boolean);
@@ -688,7 +719,7 @@ export async function listApps(hostId?: string, principal?: AuthPrincipal): Prom
     });
   }
 
-  return apps.sort((a, b) => a.name.localeCompare(b.name));
+  return attachAppConnections(apps.sort((a, b) => a.name.localeCompare(b.name)), containers, hostRows.rows, hostRows.rows.map((host) => host.id));
 }
 
 export async function checkAppUpdates(hostId?: string) {

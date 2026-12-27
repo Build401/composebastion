@@ -5,6 +5,10 @@ NAT-friendly outbound host agent.
 Use SSH when you already have trusted admin access to the host. Use the agent
 when you want Docker-only operations exposed to the manager.
 
+## Browser address
+
+Set an optional **Browser address** in host settings when LAN/VPN access from your browser uses a different address from SSH or the agent. Use a hostname or IP without a scheme, port, or path. Wildcard published ports use this address; otherwise they fall back to the existing hostname. Loopback bindings remain explicitly host-local. See [app connections](apps-first.md) for endpoint selection and preferred URLs.
+
 ## SSH Mode
 
 The SSH user must be able to run Docker without an interactive `sudo` prompt.
@@ -37,7 +41,7 @@ Outbound mode is the recommended agent transport for remote, edge, home-lab,
 and NAT-restricted hosts. The host opens an encrypted WebSocket connection to
 the manager; no inbound port is published on the Docker host.
 
-1. Open **Agents** in ComposeBastion and create an enrollment. The displayed
+1. Open **Settings → Agents** in ComposeBastion and create an enrollment. The displayed
    `cbe_...` token is valid for 15 minutes and can be consumed only once.
 2. Download the release's `agent-compose.outbound.image.yml` onto the Docker
    host and create a mode-`0600` `.env` containing the displayed manager URL
