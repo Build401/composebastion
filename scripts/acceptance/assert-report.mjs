@@ -5,11 +5,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { cleanupEvidenceFailures } from "./qualification-policy.mjs";
 import { acceptanceScenarioManifest } from "./scenario-manifest.mjs";
+import { isPrerelease, sourceUpgradeReason, validSourceImage } from "./source-upgrades.mjs";
 import { acceptanceUpgradeBaselines, acceptanceUpgradeBridge } from "./upgrade-baselines.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const acceptanceResultsDir = path.join(root, "test-results", "acceptance");
-const reportPath = process.argv[2] ?? path.join(root, "test-results", "acceptance", "report.json");
+const sourceUpgrades = process.argv.includes("--source-upgrades");
+const reportPath = process.argv.slice(2).find((arg) => arg !== "--source-upgrades") ?? path.join(root, "test-results", "acceptance", "report.json");
 const report = JSON.parse(await readFile(reportPath, "utf8"));
 const failures = [];
 
@@ -23,14 +25,19 @@ function hasEvidence(value) {
   return true;
 }
 
-if (report.status !== "passed") failures.push(`status is ${JSON.stringify(report.status)}, expected "passed"`);
-if (report.releaseQualification?.automatedAcceptanceQualifying !== true) {
-  failures.push("automatedAcceptanceQualifying is not true");
+if (sourceUpgrades) {
+  if (!isPrerelease(report.candidateVersion) || report.environment?.sourceUpgrades !== true
+      || report.status !== "passed_nonqualifying" || report.releaseQualification?.automatedAcceptanceQualifying !== false
+      || JSON.stringify(report.releaseQualification?.nonqualifyingReasons) !== JSON.stringify([sourceUpgradeReason])) {
+    failures.push("Expected a complete prerelease source-upgrade run with no additional exclusions");
+  }
+} else {
+  if (report.environment?.sourceUpgrades) failures.push("Source fixtures cannot qualify a published release");
+  if (report.status !== "passed") failures.push(`status is ${JSON.stringify(report.status)}, expected "passed"`);
+  if (report.releaseQualification?.automatedAcceptanceQualifying !== true) failures.push("automatedAcceptanceQualifying is not true");
+  if ((report.releaseQualification?.nonqualifyingReasons ?? []).length !== 0) failures.push("nonqualifyingReasons is not empty");
 }
 if (report.releaseQualification?.manifestComplete !== true) failures.push("manifestComplete is not true");
-if ((report.releaseQualification?.nonqualifyingReasons ?? []).length !== 0) {
-  failures.push("nonqualifyingReasons is not empty");
-}
 const expectedDeferredGates = ["real-nas", "real-cloud"];
 const actualDeferredGates = (report.releaseQualification?.deferredGates ?? []).map((gate) => gate.id);
 if (JSON.stringify(actualDeferredGates) !== JSON.stringify(expectedDeferredGates)) {
@@ -78,7 +85,17 @@ for (const baseline of acceptanceUpgradeBaselines) {
   const scenario = (report.scenarios ?? []).find(
     (item) => item.id === baseline.scenarioId
   );
-  if (scenario?.detail?.from !== baseline.version
+  if (sourceUpgrades) {
+    const detail = scenario?.detail;
+    const bindings = detail?.imageBindings;
+    const portBase = report.environment?.portBase;
+    if (detail?.from !== baseline.version || detail?.to !== report.candidateVersion
+        || detail?.bridgeVersion !== acceptanceUpgradeBridge.version
+        || !validSourceImage(detail?.publicImage, baseline.version, portBase, bindings?.publicApp, bindings?.publicWorker)
+        || !validSourceImage(detail?.bridge, acceptanceUpgradeBridge.version, portBase, bindings?.bridgeApp, bindings?.bridgeWorker)) {
+      failures.push(`${baseline.scenarioId} does not prove the pinned historical source and runtime images`);
+    }
+  } else if (scenario?.detail?.from !== baseline.version
       || scenario?.detail?.to !== report.candidateVersion
       || scenario?.detail?.publicImage?.version !== baseline.version
       || scenario?.detail?.publicImage?.releaseTag !== baseline.releaseTag
@@ -221,5 +238,7 @@ if (failures.length > 0) {
   console.error(`Acceptance report is not release-qualifying:\n- ${failures.join("\n- ")}`);
   process.exitCode = 1;
 } else {
-  console.log(`Acceptance report is release-qualifying: ${reportPath}`);
+  console.log(sourceUpgrades
+    ? `Prerelease source upgrades verified. Published image qualification still required. Report at ${reportPath}`
+    : `Acceptance report is release-qualifying: ${reportPath}`);
 }

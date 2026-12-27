@@ -319,6 +319,16 @@ Chromium, Firefox, and WebKit at desktop and mobile widths. The mocked
 `npm run smoke:web` suite remains a fast developer check, but it is not a
 release-qualification gate.
 
+Prerelease PRs and prerelease pushes to `main` run the complete acceptance
+suite with `npm run acceptance:local -- --source-upgrades`. The fixture
+builds use the application and lockfile from the pinned commits behind
+`v1.0.6`, `v1.1.2` and `v1.1.6`. CI checks the Git trees, build contexts,
+local registry digests and running app and worker revisions. Both upgrade
+paths must pass rollback and re-upgrade. Run
+`npm run acceptance:assert-report -- --source-upgrades` to validate this
+report. It cannot qualify a stable release. The default acceptance commands
+still require the original three published images by immutable GHCR digest.
+
 The qualifying acceptance run must also start and finish on the same clean
 candidate commit. Its report records the full HEAD/tree identity and commit
 timestamp and verifies matching version/revision/created labels on the app and

@@ -318,9 +318,19 @@ if (liveAcceptanceCheckout?.with?.["fetch-depth"] !== 0) {
 }
 const installBrowser = (liveAcceptance?.steps ?? []).find((step) => String(step.run ?? "").includes("playwright install --with-deps chromium"));
 if (!installBrowser) fail(`${ciFile}:live-acceptance: live Playwright requires an explicit Chromium installation`);
-if (!(liveAcceptance?.steps ?? []).some((step) => String(step.run ?? "").trim() === "npm run acceptance:local")
-    || !(liveAcceptance?.steps ?? []).some((step) => String(step.run ?? "").includes("acceptance:assert-report"))) {
-  fail(`${ciFile}:live-acceptance: full release acceptance and its qualifying-report assertion are both required`);
+const upgradeSelector = liveAcceptance.steps.find((step) => step.id === "upgrades");
+if (!upgradeSelector?.run?.includes('[[ "$version" == *-* && ("$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_REF" == refs/heads/main) ]]')
+    || !upgradeSelector.run.includes("require('./package.json').version")) {
+  fail(`${ciFile}:live-acceptance: source upgrades are restricted to prerelease PRs and main`);
+}
+for (const [args, condition] of [
+  ["", "steps.upgrades.outputs.source != 'true'"],
+  [" -- --source-upgrades", "steps.upgrades.outputs.source == 'true'"]
+]) {
+  for (const [command, guard] of [["local", condition], ["assert-report", `always() && ${condition}`]]) {
+    const step = liveAcceptance.steps.find((item) => item.run === `npm run acceptance:${command}${args}`);
+    if (step?.if !== guard) fail(`${ciFile}:live-acceptance: missing required acceptance:${command}${args} with its matching guard`);
+  }
 }
 const ciGateNeeds = Array.isArray(ciGate?.needs) ? ciGate.needs : [ciGate?.needs].filter(Boolean);
 for (const dependency of ["browser-smoke", "production-build", "live-acceptance"]) {
