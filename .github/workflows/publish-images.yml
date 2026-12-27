@@ -20,8 +20,6 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  APP_IMAGE: ghcr.io/${{ github.repository_owner }}/composebastion-app
-  AGENT_IMAGE: ghcr.io/${{ github.repository_owner }}/composebastion-agent
   SYFT_IMAGE: ghcr.io/anchore/syft:v1.50.0@sha256:1288ea4c8b38767b4e620c1e312c8cb26b6e887a99b4f07ab6cd19fc6f225026
 
 jobs:
@@ -31,6 +29,7 @@ jobs:
     outputs:
       version: ${{ steps.release.outputs.version }}
       created: ${{ steps.release.outputs.created }}
+      image_owner: ${{ steps.release.outputs.image_owner }}
     steps:
       - name: Checkout repository history
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -65,6 +64,7 @@ jobs:
             echo "::error::The beta image alias requires an explicit prerelease version, got ${version}."
             exit 1
           fi
+          echo "image_owner=${GITHUB_REPOSITORY_OWNER,,}" >> "${GITHUB_OUTPUT}"
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
           echo "created=${created}" >> "${GITHUB_OUTPUT}"
 
@@ -322,6 +322,9 @@ jobs:
               || github.ref == 'refs/heads/beta')
           && needs.build-scan.result == 'success' && needs.release-image-gate.result == 'success' }}
     needs: [metadata, build-scan, release-image-gate]
+    env:
+      APP_IMAGE: ghcr.io/${{ needs.metadata.outputs.image_owner }}/composebastion-app
+      AGENT_IMAGE: ghcr.io/${{ needs.metadata.outputs.image_owner }}/composebastion-agent
     permissions:
       attestations: write
       artifact-metadata: write
@@ -577,6 +580,9 @@ jobs:
     name: Rescan tagged ${{ matrix.component }} ${{ matrix.arch }}
     if: ${{ always() && startsWith(github.ref, 'refs/tags/') }}
     needs: metadata
+    env:
+      APP_IMAGE: ghcr.io/${{ needs.metadata.outputs.image_owner }}/composebastion-app
+      AGENT_IMAGE: ghcr.io/${{ needs.metadata.outputs.image_owner }}/composebastion-agent
     permissions:
       attestations: read
       contents: read
@@ -757,6 +763,9 @@ jobs:
     # propagation for the stable mutation.
     if: ${{ always() && startsWith(github.ref, 'refs/tags/') && needs.metadata.result == 'success' && needs.rescan-tag-images.result == 'success' && needs.release-image-gate.result == 'success' }}
     needs: [metadata, rescan-tag-images, release-image-gate]
+    env:
+      APP_IMAGE: ghcr.io/${{ needs.metadata.outputs.image_owner }}/composebastion-app
+      AGENT_IMAGE: ghcr.io/${{ needs.metadata.outputs.image_owner }}/composebastion-agent
     permissions:
       attestations: read
       contents: read
@@ -856,6 +865,9 @@ jobs:
     name: Publish immutable installer release
     if: ${{ always() && startsWith(github.ref, 'refs/tags/') && needs.metadata.result == 'success' && needs.promote-tag.result == 'success' }}
     needs: [metadata, promote-tag]
+    env:
+      APP_IMAGE: ghcr.io/${{ needs.metadata.outputs.image_owner }}/composebastion-app
+      AGENT_IMAGE: ghcr.io/${{ needs.metadata.outputs.image_owner }}/composebastion-agent
     permissions:
       contents: write
       packages: read

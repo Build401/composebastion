@@ -1,14 +1,10 @@
-# ComposeBastion 1.3 Beta Candidate
+# ComposeBastion 1.3 Beta Archive
 
 Beta version: `v1.3.0-beta.1`.
 
-This candidate is prepared for qualification. It has not been published, no
-Git tag has been created, and no `beta`, `latest`, or stable image alias should
-move without explicit release approval.
-
-The stable fallback remains `v1.2.1`. A future approved beta publication will
-produce immutable app and agent images for `linux/amd64` and `linux/arm64` and
-may then move only the prerelease `beta` aliases.
+These historical notes describe the candidate that became 1.3.0. Follow the
+[stable installation instructions](installation.md) and [upgrade guide](upgrade-guide.md)
+for current images, backup requirements, and rollback procedures.
 
 ## What this beta proves
 

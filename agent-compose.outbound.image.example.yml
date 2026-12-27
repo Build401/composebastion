@@ -2,10 +2,10 @@
 # screen, copy the manager URL and token into a private .env file, then run:
 #   docker compose --env-file .env -f agent-compose.outbound.yml up -d
 # No host port is published. The agent initiates its manager connection over WSS.
-# This v1.2.1 release definition falls back to its exact stable agent tag.
+# This v1.3.0 release definition falls back to its exact stable agent tag.
 services:
   composebastion-agent:
-    image: ${COMPOSEBASTION_AGENT_IMAGE:-ghcr.io/composebastion-admin/composebastion-agent}:${COMPOSEBASTION_AGENT_VERSION:-1.2.1}
+    image: ${COMPOSEBASTION_AGENT_IMAGE:-ghcr.io/build401/composebastion-agent}:${COMPOSEBASTION_AGENT_VERSION:-1.3.0}
     pull_policy: always
     environment:
       AGENT_TOKEN: ${AGENT_TOKEN:?Set a private random loopback token of at least 24 characters}

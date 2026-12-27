@@ -16,7 +16,7 @@ gate and applicable manual gate has passed.
 
 ## Publication Rules
 
-1. Authenticate as exactly `composebastion-admin` before pushing branches,
+1. Verify the Build401 release maintainer account before pushing branches,
    tags, images, releases, or version changes.
 2. Publish app and agent images together from the same protected commit.
 3. Confirm GHCR packages and all supported platform manifests are anonymously

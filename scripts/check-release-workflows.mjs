@@ -319,9 +319,9 @@ if (liveAcceptanceCheckout?.with?.["fetch-depth"] !== 0) {
 const installBrowser = (liveAcceptance?.steps ?? []).find((step) => String(step.run ?? "").includes("playwright install --with-deps chromium"));
 if (!installBrowser) fail(`${ciFile}:live-acceptance: live Playwright requires an explicit Chromium installation`);
 const upgradeSelector = liveAcceptance.steps.find((step) => step.id === "upgrades");
-if (!upgradeSelector?.run?.includes('[[ "$version" == *-* && ("$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_REF" == refs/heads/main) ]]')
+if (!upgradeSelector?.run?.includes('[[ ("$version" == *-* || "$version" == 1.3.0) && ("$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_REF" == refs/heads/main) ]]')
     || !upgradeSelector.run.includes("require('./package.json').version")) {
-  fail(`${ciFile}:live-acceptance: source upgrades are restricted to prerelease PRs and main`);
+  fail(`${ciFile}:live-acceptance: PRs and main may use source upgrades only for prereleases and 1.3.0`);
 }
 for (const [args, condition] of [
   ["", "steps.upgrades.outputs.source != 'true'"],

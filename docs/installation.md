@@ -33,13 +33,11 @@ the base images all support the device.
 
 ## Current Published Release
 
-The most recent published stable release is `v1.2.1`.
+The most recent published stable release is `v1.3.0`.
 
-- App image: `ghcr.io/composebastion-admin/composebastion-app`
-- Agent image: `ghcr.io/composebastion-admin/composebastion-agent`
-- Exact release tags: `1.2.1` and `v1.2.1`
-- The `beta` tag remains a prerelease channel for both app and agent; the
-  [archived 1.2 beta notes](beta-release.md) describe the promotion candidate.
+- App image: `ghcr.io/build401/composebastion-app`
+- Agent image: `ghcr.io/build401/composebastion-agent`
+- Exact release tags: `1.3.0` and `v1.3.0`
 - Moving `main`, stable-only `latest`, and full-commit `sha-*` indexes are
   available for explicitly selected update and verification workflows.
 
@@ -56,7 +54,7 @@ full repository.
 Install and start ComposeBastion:
 
 ```bash
-curl -fsSL https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh | sh
+curl -fsSL https://github.com/Build401/composebastion/releases/download/v1.3.0/composebastion-install.sh | sh
 ```
 
 The installer creates a private `~/composebastion` directory, verifies the
@@ -76,7 +74,7 @@ It defaults to `SECURE_COOKIES=false` for a trusted direct-HTTP homelab install.
 When HTTPS is already configured, enable secure cookies in the same command:
 
 ```bash
-curl -fsSL https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh \
+curl -fsSL https://github.com/Build401/composebastion/releases/download/v1.3.0/composebastion-install.sh \
   | COMPOSEBASTION_SECURE_COOKIES=true sh
 ```
 
@@ -99,7 +97,7 @@ instead of pointing the installer at another release.
 For example, bind a reverse-proxied install to loopback on port 9080:
 
 ```bash
-curl -fsSL https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh \
+curl -fsSL https://github.com/Build401/composebastion/releases/download/v1.3.0/composebastion-install.sh \
   | COMPOSEBASTION_HTTP_BIND_ADDRESS=127.0.0.1 \
     COMPOSEBASTION_HTTP_PORT=9080 \
     COMPOSEBASTION_SECURE_COOKIES=true sh
@@ -109,8 +107,8 @@ For a checksum-verified manual bootstrap:
 
 ```bash
 mkdir composebastion-installer && cd composebastion-installer
-curl -fsSLO https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh
-curl -fsSLO https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/SHA256SUMS
+curl -fsSLO https://github.com/Build401/composebastion/releases/download/v1.3.0/composebastion-install.sh
+curl -fsSLO https://github.com/Build401/composebastion/releases/download/v1.3.0/SHA256SUMS
 grep ' composebastion-install.sh$' SHA256SUMS | sha256sum --check
 sh composebastion-install.sh
 ```
@@ -206,7 +204,7 @@ from the manager; do not expose it to the public Internet.
 Clone the repository:
 
 ```bash
-git clone https://github.com/composebastion-admin/composebastion.git
+git clone https://github.com/Build401/composebastion.git
 cd composebastion
 cp .env.example .env
 ```
@@ -357,11 +355,9 @@ Compose directory, starts the script detached from the worker, pulls the app and
 worker images, and restarts those services. The browser may disconnect briefly
 while the new app container starts.
 
-The supported pre-1.2 route is `1.0.6/1.1.2/1.1.3/1.1.4/1.1.5 -> 1.1.6 -> 1.2`. Select the
-`1.1.6` bridge first and verify it is healthy; only then target 1.2. The bridge
-keeps the existing Compose file, performs compatibility work through the pulled
-candidate, and starts app/worker with dependency recreation disabled. Direct
-pre-1.2-to-1.2 updates are not release-qualified. Manual updates require the
+Before upgrading, review the [new GHCR paths and bridge requirements](upgrade-guide.md).
+Pre-1.2 installations still require the 1.1.6 bridge, which is unavailable on
+GHCR. Stop if you cannot verify a preserved copy. Manual updates require the
 matching target-release Compose file and `scripts/upgrade-image.sh`.
 
 Following `latest` is a homelab convenience, not the production-qualified
@@ -379,7 +375,7 @@ names and run the target release's wrapper:
 ```bash
 cd ~/composebastion
 chmod 755 upgrade-image.target.sh
-./upgrade-image.target.sh --version 1.2.1 \
+./upgrade-image.target.sh --version 1.3.0 \
   --compose docker-compose.image.yml docker-compose.image.target.yml
 ```
 

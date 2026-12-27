@@ -1,5 +1,40 @@
 # Changelog
 
+## [v1.3.0] - 2026-12-27
+
+### What's new
+
+- Manage apps from a single dashboard with direct access links and fleet
+  summaries. Safe Deploy records the source, image versions, recovery point,
+  health checks and rollback outcome for each run.
+- Connect hosts behind NAT with outbound agents. Configure OIDC, scoped API
+  tokens, service accounts, Git automation, notifications, authenticated
+  Prometheus metrics and Traefik v3 ingress.
+- Install the manager or agent from the checksummed release assets. Both
+  images support Linux on amd64 and arm64.
+
+### Security and upgrades
+
+- Review private network access before upgrading. List trusted LAN Compose
+  download origins in `COMPOSE_PRIVATE_ORIGINS` and enable private OIDC
+  endpoints only when needed.
+- Back up the database, volumes and configuration and retain the current
+  images before applying migrations 039 through 046. Image rollback leaves
+  volume data in place.
+- Update existing image overrides to `ghcr.io/build401/composebastion-app:1.3.0`
+  and `ghcr.io/build401/composebastion-agent:1.3.0`. See the
+  [upgrade guide](https://github.com/Build401/composebastion/blob/v1.3.0/docs/upgrade-guide.md)
+  for the matching Compose files and bridge requirements.
+
+### Upgrade test coverage
+
+The original GHCR images for 1.0.6, 1.1.2 and 1.1.6 are unavailable. For
+1.3.0 only, upgrade, rollback and re-upgrade tests use rebuilds from verified
+Git commits and trees for these three versions. The original image digests
+could not be tested. Pre-1.2 installations still need a verified 1.1.6 bridge.
+This stable release targets homelabs. Production qualification still requires
+separate testing against real NAS and cloud storage.
+
 ## [v1.3.0-beta.1] - 2026-08-31
 
 > Prepared beta candidate. Publication, tags, and moving image aliases still

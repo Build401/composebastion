@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { acceptanceUpgradeBaselines, acceptanceUpgradeBridge } from "./upgrade-baselines.mjs";
 import { digestGitBuildContext, materializeGitBuildContext } from "../materialize-git-context.mjs";
 
 // Public release history is immutable even if a registry stops serving the images.
@@ -22,12 +23,18 @@ export const upgradeSources = Object.freeze({
 });
 
 export const legacyNodeBase = "node:20-bookworm-slim@sha256:2cf067cfed83d5ea958367df9f966191a942351a2df77d6f0193e162b5febfc0";
-export const sourceUpgradeReason = "Prerelease upgrades use pinned Git source fixtures. Published image qualification remains required for stable releases.";
+export const sourceUpgradeReason = "Prerelease upgrades use pinned Git source fixtures. This prerelease report cannot qualify a stable release.";
 // The 1.1.6 updater checks this original label on both services before handoff and on rollback.
 const historicalImageSource = "https://github.com/composebastion-admin/composebastion";
 
 export function isPrerelease(version) {
   return typeof version === "string" && /^\d+\.\d+\.\d+-[0-9A-Za-z.-]+$/.test(version);
+}
+
+// Only 1.3.0 may qualify against rebuilt fixtures after the old GHCR images disappeared.
+export function qualifiesWithPinnedSources(version) {
+  const versions = [...acceptanceUpgradeBaselines, acceptanceUpgradeBridge].map((image) => image.version).sort();
+  return version === "1.3.0" && versions.join(",") === "1.0.6,1.1.2,1.1.6";
 }
 
 function matchesSource(source, version) {

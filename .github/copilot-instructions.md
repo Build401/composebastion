@@ -2,9 +2,9 @@
 
 ## Repository Ownership
 
-- The canonical repository is `https://github.com/composebastion-admin/composebastion`.
-- Pushes, tags, releases, and version updates must use the `composebastion-admin`
-  GitHub account.
+- The canonical repository is `https://github.com/Build401/composebastion`.
+- Pushes, tags, releases, and version updates must use the authorized Build401
+  release maintainer account.
 - Do not reintroduce personal owner or repository references.
 - Work only in the user-designated checkout. Do not create temporary worktrees,
   alternate clones, or sibling repo folders unless the user explicitly asks.
@@ -60,8 +60,8 @@
   `.env.example`, `README.md`, `docs/installation.md`, `docs/upgrade-guide.md`,
   and `.github/RELEASE_PROCESS.md` aligned with the current package version and
   image names:
-  - `ghcr.io/composebastion-admin/composebastion-app`
-  - `ghcr.io/composebastion-admin/composebastion-agent`
+  - `ghcr.io/build401/composebastion-app`
+  - `ghcr.io/build401/composebastion-agent`
 - Main image publishing must use deterministic `sha-<full-commit>-amd64` and
   `sha-<full-commit>-arm64` platform tags and a `sha-<full-commit>` index.
   Immutable version tags such as `${VERSION}` and `v${VERSION}` must only be

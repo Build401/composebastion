@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/composebastion-admin/composebastion/releases"><img alt="Release" src="https://img.shields.io/badge/release-v1.2.1-e0a23f"></a>
-  <a href="https://github.com/composebastion-admin/composebastion/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/composebastion-admin/composebastion/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/composebastion-admin/composebastion/pkgs/container/composebastion-app"><img alt="Container image" src="https://img.shields.io/badge/ghcr.io-composebastion--app-2496ed"></a>
+  <a href="https://github.com/Build401/composebastion/releases"><img alt="Release" src="https://img.shields.io/badge/release-v1.3.0-e0a23f"></a>
+  <a href="https://github.com/Build401/composebastion/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Build401/composebastion/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/Build401/composebastion/pkgs/container/composebastion-app"><img alt="Container image" src="https://img.shields.io/badge/ghcr.io-composebastion--app-2496ed"></a>
   <a href="https://discord.gg/g25tEafYDX"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&amp;logoColor=white"></a>
   <a href="LICENSE.md"><img alt="License" src="https://img.shields.io/badge/license-source--available-df7d27"></a>
   <img alt="Node" src="https://img.shields.io/badge/node-%3E%3D24-3f7f5f">
@@ -31,13 +31,10 @@ devices, Proxmox Docker VMs/LXCs, Portainer stacks, and any native Docker host o
 
 ## Published Release
 
-Latest published stable release: `v1.2.1`.
+Latest published stable release: `v1.3.0`.
 
-Current beta candidate: `v1.3.0-beta.1`.
-
-- Package and OpenAPI version: `1.3.0-beta.1`.
-- GitHub stable release images: `1.2.1` and `v1.2.1`.
-- GitHub beta images: `beta` for both app and agent.
+- Package and OpenAPI version: `1.3.0`.
+- GitHub stable release images: `1.3.0` and `v1.3.0`.
 - Published platforms: `linux/amd64` and `linux/arm64` for both app and agent.
 - Release gates include CI/OpenAPI, per-workspace coverage, separate
   mocked and live browser suites, the full dependency audit, Compose contracts,
@@ -83,18 +80,18 @@ needed only for source development.
 ### Option A: Pull The Published Image
 
 ```bash
-curl -fsSL https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh | sh
+curl -fsSL https://github.com/Build401/composebastion/releases/download/v1.3.0/composebastion-install.sh | sh
 ```
 
 The checksummed installer creates `~/composebastion`, generates unique secrets,
-downloads the immutable v1.2.1 Compose definition, pulls the images, waits for
+downloads the immutable v1.3.0 Compose definition, pulls the images, waits for
 the readiness endpoint, and prints local and remote browser addresses. A failed
 pull or startup can be retried with the same command without replacing secrets.
 It defaults to trusted direct HTTP for a simple homelab first install. When
 HTTPS is already configured, run:
 
 ```bash
-curl -fsSL https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh \
+curl -fsSL https://github.com/Build401/composebastion/releases/download/v1.3.0/composebastion-install.sh \
   | COMPOSEBASTION_SECURE_COOKIES=true sh
 ```
 
@@ -102,8 +99,8 @@ To verify the installer before running it:
 
 ```bash
 mkdir composebastion-installer && cd composebastion-installer
-curl -fsSLO https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/composebastion-install.sh
-curl -fsSLO https://github.com/composebastion-admin/composebastion/releases/download/v1.2.1/SHA256SUMS
+curl -fsSLO https://github.com/Build401/composebastion/releases/download/v1.3.0/composebastion-install.sh
+curl -fsSLO https://github.com/Build401/composebastion/releases/download/v1.3.0/SHA256SUMS
 grep ' composebastion-install.sh$' SHA256SUMS | sha256sum --check
 sh composebastion-install.sh
 ```
@@ -137,35 +134,32 @@ Use the published image install for NAS devices, Proxmox Docker VMs/LXCs,
 Portainer stacks, and home servers. Use the source build only when you are
 developing ComposeBastion or intentionally customizing the checkout.
 Normal stable users should install the exact versioned release and follow the
-upgrade guide for later versions. The moving `latest`, `main`, and `beta`
-channels are opt-in testing or convenience channels; normal users should not
-check out `dev` and compile the release toolchain on the server.
+upgrade guide for later versions. Choose `latest` to follow stable releases or `main`
+to test a protected-branch build.
 
 Published images:
 
-- `ghcr.io/composebastion-admin/composebastion-app`
-- `ghcr.io/composebastion-admin/composebastion-agent`
+- `ghcr.io/build401/composebastion-app`
+- `ghcr.io/build401/composebastion-agent`
 
 Image tags:
 
 | Tag | Use |
 |-----|-----|
 | `latest` | Latest verified stable release for simple homelab/NAS updates. |
-| `1.2.1` or `v1.2.1` | Exact stable release pin for controlled homelab deployments. |
+| `1.3.0` or `v1.3.0` | Exact stable release pin for controlled homelab deployments. |
 | `main` | Latest fully scanned build from the protected main branch. |
-| `beta` | Latest fully scanned beta candidate for app and agent testing. |
 | `sha-*` | Immutable full-commit verification or rollback testing. |
 
-Main and beta builds publish their branch alias and full-commit `sha-*` indexes
+Stable builds on `main` publish the branch alias and full-commit `sha-*` indexes
 from the already scanned platform archives. Stable release tags rescan the
-protected main indexes and then promote them to version tags such as `1.2.1`
-and `v1.2.1`, the minor tag, and `latest`; they do not rebuild. The archived
-[1.2 beta testing notes](docs/beta-release.md) describe the preceding beta.
+protected main indexes and then promote them to version tags such as `1.3.0`
+and `v1.3.0`, the minor tag, and `latest` without rebuilding.
 
 ### Option B: Build From Source
 
 ```bash
-git clone https://github.com/composebastion-admin/composebastion.git
+git clone https://github.com/Build401/composebastion.git
 cd composebastion
 cp .env.example .env
 ```
@@ -185,11 +179,10 @@ the handoff. ComposeBastion writes a short host-side update script, pulls the
 selected app and worker images, restarts them, and shows the latest handoff job
 so you can confirm the update completed.
 
-The release-qualified in-app path is `1.0.6/1.1.2/1.1.3/1.1.4/1.1.5 -> 1.1.6 -> 1.2`. Update to
-the compatibility-only 1.1.6 bridge first; direct pre-1.2-to-1.2 updates are not
-qualified. The bridge can retain the pre-1.2 `docker-compose.image.yml`, pull
-and prepare the 1.2 candidate, and start only app/worker with dependency
-recreation disabled. Manual image updates must download the matching
+Review the [upgrade guide](docs/upgrade-guide.md) before switching to the new
+`ghcr.io/build401` image paths. Pre-1.2 installations require the 1.1.6 bridge.
+The original bridge is unavailable on GHCR. Keep a verified local copy and
+stop if you cannot verify it. Manual image updates must download the matching
 target-release Compose file so its initializer services and durable transition
 receipt volume are available, and must use the target release's
 `scripts/upgrade-image.sh` so those files are promoted only after verification.

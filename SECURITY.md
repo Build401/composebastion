@@ -3,7 +3,7 @@
 Please do not publicly disclose security vulnerabilities before they have been
 reviewed.
 
-Report vulnerabilities through [GitHub private vulnerability reporting](https://github.com/composebastion-admin/composebastion/security/advisories/new).
+Report vulnerabilities through [GitHub private vulnerability reporting](https://github.com/Build401/composebastion/security/advisories/new).
 If that service is unavailable, open a minimal public Security Report issue and
 ask for a private contact path before sharing sensitive details.
 
@@ -24,7 +24,7 @@ We will review reports as soon as practical.
 ## Supported Versions
 
 Security fixes are expected to target the current `main` branch and the latest
-public release (`v1.2.1`) unless a separate written support agreement applies.
+public release (`v1.3.0`) unless a separate written support agreement applies.
 
 ## Deployment
 

@@ -8,11 +8,32 @@ every production update.
 - `/api/v1` is the public compatibility boundary for V1.
 - Use additive API changes whenever possible.
 - Keep app and agent images on the same release when possible. The latest
-  published release is `v1.2.1`. Pre-1.2 image installs must first use the
+  published release is `v1.3.0`. Pre-1.2 image installs must first use the
   immutable 1.1.6 compatibility bridge described below.
 - New database migrations must use the next clean `NNN_snake_case.sql` filename.
   The existing duplicate `018_` migration prefix is a published legacy exception;
   do not create new duplicates.
+
+## Moving to 1.3.0
+
+Back up the database, volumes, configuration, and current image IDs before
+upgrading. Preserve verified rollback images locally. The old GHCR location
+no longer serves the original images. Check existing `.env` and Compose
+overrides and use the new manager and agent repositories together.
+
+```dotenv
+COMPOSEBASTION_IMAGE=ghcr.io/build401/composebastion-app
+COMPOSEBASTION_AGENT_IMAGE=ghcr.io/build401/composebastion-agent
+COMPOSEBASTION_VERSION=1.3.0
+COMPOSEBASTION_AGENT_VERSION=1.3.0
+```
+
+Use the matching 1.3.0 Compose definitions. If you run a pre-1.2 version,
+stop unless you have a verified copy of the 1.1.6 bridge. Do not jump
+directly to 1.3.0. The 1.3.0 tests use pinned Git rebuilds of 1.0.6, 1.1.2
+and 1.1.6 because the original registry digests are unavailable. These test
+fixtures are for CI only. Migrations 039 through 046 add the 1.3 features.
+Rollback of the application image leaves persistent data in place.
 
 ## Standard Upgrade
 
@@ -36,7 +57,7 @@ Admin -> Operations -> ComposeBastion self-update is available for disposable
 evaluation and homelab image installs managed over SSH. It currently accepts
 `latest` or a SemVer tag and does not consume a durable signed app/agent
 release-pair manifest, so it is not the production-qualified update path.
-The release-qualified in-app route is `1.0.6/1.1.2/1.1.3/1.1.4/1.1.5 -> 1.1.6 -> 1.2`.
+The historical in-app route across the 1.2 boundary is `1.0.6/1.1.2/1.1.3/1.1.4/1.1.5 -> 1.1.6 -> 1.2`.
 First update explicitly to `1.1.6`; do not target 1.2 directly from an older
 release. The compatibility-only bridge keeps the existing pre-1.2 Compose file,
 then uses the pulled 1.2 image to prepare storage and the exact managed legacy
@@ -83,8 +104,8 @@ v1.2.1-or-newer release installer update through the target release's pinned
 installer while preserving their token, bind address, port, and rate limits:
 
 ```bash
-TARGET_RELEASE=v1.2.1 # replace with the reviewed target release
-curl -fsSL "https://github.com/composebastion-admin/composebastion/releases/download/${TARGET_RELEASE}/composebastion-agent-install.sh" | sh
+TARGET_RELEASE=v1.3.0 # replace with the reviewed target release
+curl -fsSL "https://github.com/Build401/composebastion/releases/download/${TARGET_RELEASE}/composebastion-agent-install.sh" | sh
 ```
 
 For a non-default directory, add

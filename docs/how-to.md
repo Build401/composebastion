@@ -1,6 +1,6 @@
 # ComposeBastion How-To Guide
 
-Version covered: `v1.2.1`.
+Version covered: `v1.3.0`.
 
 Installation and release examples use the published stable version. The Home and Apps instructions describe the apps-first workspace preview.
 

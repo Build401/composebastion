@@ -22,7 +22,7 @@ import {
 } from "./self-update-outcome.mjs";
 import { hasManagedCanonicalDatabaseOverride } from "./manager-environment.mjs";
 import { acceptanceScenarioManifest } from "./scenario-manifest.mjs";
-import { buildUpgradeFixture, isPrerelease, legacyNodeBase, sourceUpgradeReason, verifyUpgradeFixture } from "./source-upgrades.mjs";
+import { buildUpgradeFixture, isPrerelease, legacyNodeBase, qualifiesWithPinnedSources, sourceUpgradeReason, verifyUpgradeFixture } from "./source-upgrades.mjs";
 import { acceptanceUpgradeBaselines, acceptanceUpgradeBridge } from "./upgrade-baselines.mjs";
 import { assertSafeTestResultsPath, digestGitBuildContext, materializeGitBuildContext } from "../materialize-git-context.mjs";
 
@@ -60,8 +60,9 @@ const requiredSourceComposeControls = await composeControlNames([
   sourceAcceptanceComposeFile
 ]);
 const sourceUpgrades = process.argv.includes("--source-upgrades");
-if (sourceUpgrades && (!isPrerelease(candidateVersion) || process.env.COMPOSEBASTION_ACCEPTANCE_BRIDGE_IMAGE)) {
-  throw new Error("Source upgrades require a prerelease and the pinned bridge source");
+const pinnedRelease = sourceUpgrades && qualifiesWithPinnedSources(candidateVersion);
+if (sourceUpgrades && ((!pinnedRelease && !isPrerelease(candidateVersion)) || process.env.COMPOSEBASTION_ACCEPTANCE_BRIDGE_IMAGE)) {
+  throw new Error("Source upgrades require a prerelease or 1.3.0 and the pinned bridge source");
 }
 const externalImageReferences = Object.freeze([
   ...(sourceUpgrades ? [legacyNodeBase] : []),
@@ -156,7 +157,7 @@ const nonqualifyingReasons = acceptanceNonqualifyingReasons({
   keep
 });
 
-if (sourceUpgrades) nonqualifyingReasons.push(sourceUpgradeReason);
+if (sourceUpgrades && !pinnedRelease) nonqualifyingReasons.push(sourceUpgradeReason);
 
 const portBase = Number(process.env.ACCEPTANCE_PORT_BASE ?? 18000);
 if (!Number.isInteger(portBase) || portBase < 1024 || portBase > 64535) throw new Error("ACCEPTANCE_PORT_BASE must be an integer between 1024 and 64535");
@@ -3408,6 +3409,7 @@ async function writeReport() {
   const markdown = `# ComposeBastion Acceptance Report
 
 - Candidate: \`${candidateVersion}\`
+- Upgrade fixtures: ${sourceUpgrades ? "verified Git source rebuilds of 1.0.6, 1.1.2 and 1.1.6" : "registry images"}
 - HEAD: \`${report.source.headSha}\`
 - Commit timestamp: \`${report.source.commitTimestamp}\`
 - Context: \`${report.source.contextIdentity}\`
@@ -3819,7 +3821,7 @@ try {
     && report.releaseQualification.automatedAcceptanceQualifying === true
     && report.releaseQualification.manifestComplete === true;
   const allowedDeveloperDiagnostic = allowNonqualifying && report.status === "passed_nonqualifying";
-  const validatedSourceUpgrades = sourceUpgrades && report.status === "passed_nonqualifying"
+  const validatedSourceUpgrades = sourceUpgrades && !pinnedRelease && report.status === "passed_nonqualifying"
     && report.releaseQualification.manifestComplete && nonqualifyingReasons.length === 1
     && nonqualifyingReasons[0] === sourceUpgradeReason;
   if (!releaseQualifying && !allowedDeveloperDiagnostic && !validatedSourceUpgrades) {

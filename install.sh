@@ -3,8 +3,8 @@
 set -eu
 umask 077
 
-RELEASE_REF="${COMPOSEBASTION_RELEASE_REF:-v1.2.1}"
-IMAGE_VERSION="${COMPOSEBASTION_IMAGE_VERSION:-1.2.1}"
+RELEASE_REF="${COMPOSEBASTION_RELEASE_REF:-v1.3.0}"
+IMAGE_VERSION="${COMPOSEBASTION_IMAGE_VERSION:-1.3.0}"
 INSTALL_DIRECTORY="${COMPOSEBASTION_INSTALL_DIR:-${HOME:?HOME is required}/composebastion}"
 HTTP_PORT_WAS_SET=0
 HTTP_BIND_WAS_SET=0
@@ -16,8 +16,8 @@ HTTP_PORT_VALUE="${COMPOSEBASTION_HTTP_PORT:-8080}"
 HTTP_BIND_VALUE="${COMPOSEBASTION_HTTP_BIND_ADDRESS:-0.0.0.0}"
 SECURE_COOKIES_VALUE="${COMPOSEBASTION_SECURE_COOKIES:-false}"
 START_TIMEOUT_SECONDS="${COMPOSEBASTION_START_TIMEOUT_SECONDS:-180}"
-DOWNLOAD_BASE="${COMPOSEBASTION_DOWNLOAD_BASE:-https://github.com/composebastion-admin/composebastion/releases/download/$RELEASE_REF}"
-INSTALLER_URL="https://github.com/composebastion-admin/composebastion/releases/download/$RELEASE_REF/composebastion-install.sh"
+DOWNLOAD_BASE="${COMPOSEBASTION_DOWNLOAD_BASE:-https://github.com/Build401/composebastion/releases/download/$RELEASE_REF}"
+INSTALLER_URL="https://github.com/Build401/composebastion/releases/download/$RELEASE_REF/composebastion-install.sh"
 COMPOSE_FILE="docker-compose.image.yml"
 ENVIRONMENT_ASSET="composebastion.env.example"
 STATE_FILE=".composebastion-install-state"

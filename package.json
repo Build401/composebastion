@@ -1,17 +1,17 @@
 {
   "name": "composebastion",
-  "version": "1.3.0-beta.1",
+  "version": "1.3.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE.md",
   "description": "Multi-host Docker management console deployed with Docker Compose.",
   "repository": {
     "type": "git",
-    "url": "https://github.com/composebastion-admin/composebastion.git"
+    "url": "https://github.com/Build401/composebastion.git"
   },
   "bugs": {
-    "url": "https://github.com/composebastion-admin/composebastion/issues"
+    "url": "https://github.com/Build401/composebastion/issues"
   },
-  "homepage": "https://github.com/composebastion-admin/composebastion#readme",
+  "homepage": "https://github.com/Build401/composebastion#readme",
   "workspaces": [
     "apps/api",
     "apps/agent",
