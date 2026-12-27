@@ -23,6 +23,8 @@ export const upgradeSources = Object.freeze({
 
 export const legacyNodeBase = "node:20-bookworm-slim@sha256:2cf067cfed83d5ea958367df9f966191a942351a2df77d6f0193e162b5febfc0";
 export const sourceUpgradeReason = "Prerelease upgrades use pinned Git source fixtures. Published image qualification remains required for stable releases.";
+// The 1.1.6 updater checks this original label on both services before handoff and on rollback.
+const historicalImageSource = "https://github.com/composebastion-admin/composebastion";
 
 export function isPrerelease(version) {
   return typeof version === "string" && /^\d+\.\d+\.\d+-[0-9A-Za-z.-]+$/.test(version);
@@ -37,6 +39,7 @@ function matchesSource(source, version) {
 export function validSourceImage(image, version, portBase, app, worker) {
   const repository = `127.0.0.1:${portBase + 50}/composebastion-app`;
   return matchesSource(image?.source, version) && image.version === version
+    && image.imageSource === historicalImageSource
     && image.releaseTag === `v${version}`
     && image.reference === `${repository}:${version}`
     && image.repoDigest?.startsWith(`${repository}@`)
@@ -57,6 +60,9 @@ export async function buildUpgradeFixture({ version, root, runtimeDir, reference
   // Reuse the tag's dependency and application build stages, including its lockfile,
   // migrations and updater. The test-only runtime needs no obsolete packaged tools.
   const original = await readFile(path.join(destination, "Dockerfile"), "utf8");
+  if (!original.includes(`org.opencontainers.image.source="${historicalImageSource}"`)) {
+    throw new Error(`Unexpected image source for ${releaseTag}`);
+  }
   const end = "RUN npm prune --omit=dev";
   if (!original.includes(end)) throw new Error(`Missing application build for ${releaseTag}`);
   const stages = original.slice(0, original.indexOf(end) + end.length)
@@ -68,6 +74,7 @@ export async function buildUpgradeFixture({ version, root, runtimeDir, reference
 FROM build AS fixture
 ENV NODE_ENV=production COMPOSEBASTION_VERSION=${version} COMPOSEBASTION_REVISION=${source.commitSha}
 LABEL org.opencontainers.image.title="ComposeBastion" org.opencontainers.image.version="${version}" org.opencontainers.image.revision="${source.commitSha}"
+LABEL org.opencontainers.image.source="${historicalImageSource}"
 RUN mkdir -p /data/backups
 CMD ["node", "apps/api/dist/server.js"]
 `, { mode: 0o600 });
@@ -85,8 +92,10 @@ export async function verifyUpgradeFixture(image, run) {
   const repository = image.reference.slice(0, image.reference.lastIndexOf(":"));
   image.repoDigest = details.RepoDigests?.find((value) => value.startsWith(`${repository}@sha256:`));
   if (!image.repoDigest || details.Id !== image.id || labels["org.opencontainers.image.title"] !== "ComposeBastion"
+      || labels["org.opencontainers.image.source"] !== historicalImageSource
       || labels["org.opencontainers.image.version"] !== image.version
       || labels["org.opencontainers.image.revision"] !== image.source.commitSha) {
     throw new Error(`Local registry image does not match ${image.releaseTag} source evidence`);
   }
+  image.imageSource = labels["org.opencontainers.image.source"];
 }
