@@ -107,6 +107,13 @@ describe.skipIf(!integrationEnabled)("outbound agent integration", () => {
     });
     await waitFor(() => socket.sent.some((message) => message.type === "command"));
     const command = socket.sent.find((message) => message.type === "command")!;
+    const stored = (await pool.query(
+      "SELECT payload_digest, payload_encrypted FROM outbound_agent_operations WHERE command_id = $1",
+      [command.commandId]
+    )).rows[0];
+    expect(stored.payload_digest).toBe(digest(stored.payload_encrypted));
+    expect(stored.payload_digest).not.toBe(command.payloadDigest);
+    expect(command.payloadDigest).toBe(digest(JSON.stringify(command.payload)));
     const result = { ok: true, response: { ok: true, status: 200, body: '{"ok":true}' } };
     const serialized = JSON.stringify(result);
     socket.emit("message", JSON.stringify(envelope({
@@ -124,10 +131,11 @@ describe.skipIf(!integrationEnabled)("outbound agent integration", () => {
     expect(rotated).toMatchObject({ agentId: consumed.agentId, hostId });
     expect(rotated).not.toHaveProperty("credential");
     const rotation = (await pool.query(
-      "SELECT payload_encrypted FROM outbound_agent_operations WHERE agent_id = $1 AND command_type = 'credential.rotate'",
+      "SELECT payload_encrypted, payload_digest FROM outbound_agent_operations WHERE agent_id = $1 AND command_type = 'credential.rotate'",
       [consumed.agentId]
     )).rows[0];
     expect(rotation.payload_encrypted).not.toContain("cba_");
+    expect(rotation.payload_digest).toBe(digest(rotation.payload_encrypted));
 
     await expect(revokeOutboundAgent(consumed.agentId)).resolves.toMatchObject({ status: "revoked", hostId });
   }, 15_000);

@@ -1,6 +1,5 @@
 import { AgentsPanel } from "./AgentsPanel.js";
 import { AccessPanel } from "./AccessPanel.js";
-import { Link } from "react-router";
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import type { AdminUser, Backup, DockerHost, OperationJob, ResourceSnapshot } from "@composebastion/shared";

@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
-  app, backup, composeStack, composeVersion, containerResource, deploymentAnalysis,
-  deploymentSource, fileHost, gotoApp, host, imageResource, managedUser, migrationPlanRun,
-  fixtureNow, fixtureNowMs, mockApi, networkResource, packageJson, recoveryPoint, recoveryReadiness, recoveryProfile,
-  registry, s3RecoveryTarget, smbRecoveryTarget, user, volumeResource
+  app, composeStack, containerResource, deploymentAnalysis, fileHost, gotoApp, host,
+  fixtureNow, mockApi
 } from "./fixtures/dashboard.js";
 
 test("mobile navigation opens and supports keyboard-visible links", async ({ page }) => {

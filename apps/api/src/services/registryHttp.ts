@@ -1,8 +1,7 @@
 import http from "node:http";
 import https from "node:https";
-import type { LookupAddress } from "node:dns";
 import { lookup as dnsLookup } from "node:dns/promises";
-import net, { type LookupFunction } from "node:net";
+import net from "node:net";
 import { canonicalizePlaintextHttpSourceUrl } from "@composebastion/shared";
 import { isBlockedOutboundIp } from "./ssrf.js";
 
@@ -155,19 +154,12 @@ async function requestOnce(
   );
   const transport = url.protocol === "https:" ? https : http;
   const maxBytes = options.maxBytes ?? 8 * 1024 * 1024;
-  const pinnedLookup: LookupFunction = (_hostname, lookupOptions, callback) => {
-    if (typeof lookupOptions === "object" && lookupOptions.all) {
-      (callback as (error: NodeJS.ErrnoException | null, addresses: LookupAddress[]) => void)(null, [
-        { address: selected.address, family: selected.family }
-      ]);
-      return;
-    }
-    (callback as (error: NodeJS.ErrnoException | null, address: string, family: number) => void)(
-      null,
-      selected.address,
-      selected.family
-    );
-  };
+  // Connect directly to this hop's validated address. Preserve the original
+  // authority for HTTP routing, SNI and certificate verification.
+  const serverName = url.hostname.replace(/^\[|\]$/g, "");
+  const requestHeaders = Object.fromEntries(
+    Object.entries(headers).filter(([key]) => key.toLowerCase() !== "host")
+  );
   const requestDeadlineMs = remainingDeadlineMs(deadlineAt);
 
   return new Promise<RegistryHttpResponse>((resolve, reject) => {
@@ -179,13 +171,15 @@ async function requestOnce(
       if (deadlineTimer) clearTimeout(deadlineTimer);
       handler();
     };
-    const request = transport.request(url, {
-      // A reused connection would skip this hop's validated lookup.
+    const request = transport.request({
       agent: false,
+      hostname: selected.address,
+      family: selected.family,
+      port: url.port ? Number(url.port) : url.protocol === "https:" ? 443 : 80,
+      path: url.pathname + url.search,
       method: options.method ?? "GET",
-      headers,
-      lookup: pinnedLookup,
-      servername: url.hostname.replace(/^\[|\]$/g, "")
+      headers: { ...requestHeaders, Host: url.host },
+      servername: net.isIP(serverName) ? "" : serverName
     }, (response) => {
       const declaredLength = Number(response.headers["content-length"] ?? 0);
       if ((options.method ?? "GET") !== "HEAD" && declaredLength > maxBytes) {

@@ -286,14 +286,23 @@ async function dispatchAgentQueue(
     const cancel = operation.status === "cancelling";
     const deliveryState = cancel ? "cancel" : "active";
     if (delivered.get(operation.command_id) === deliveryState) continue;
-    const payload = cancel ? {} : JSON.parse(decryptSecret(operation.payload_encrypted));
+    // Protocol v1 checks the serialized command in transit. Keep that checksum
+    // out of storage because the command may contain registry credentials.
+    const serialized = cancel ? null : decryptSecret(operation.payload_encrypted);
+    const payload = serialized === null ? {} : JSON.parse(serialized);
+    const wireDigest = serialized === null ? operation.payload_digest : hash(serialized);
+    if (!cancel && !hashMatches(operation.payload_digest, hash(operation.payload_encrypted))
+      && !hashMatches(operation.payload_digest, wireDigest)) {
+      // Queued commands from before the upgrade have the original wire digest.
+      throw new Error("Outbound command does not match its stored digest.");
+    }
     sendEnvelope(socket, envelope({
       type: cancel ? "cancel" : operation.status === "queued" ? "command" : "resume",
       commandId: operation.command_id,
       remoteOperationId: operation.remote_operation_id ?? null,
       deadline: iso(operation.deadline),
       commandType: operation.command_type,
-      payloadDigest: operation.payload_digest,
+      payloadDigest: wireDigest,
       payload
     }));
     delivered.set(operation.command_id, deliveryState);
@@ -446,7 +455,7 @@ async function createOutboundOperation(hostId: string, request: OutboundAgentReq
     throw new Error(`Outbound agent is ${agent.status}.`);
   }
   const commandId = uuid();
-  const serialized = JSON.stringify(request);
+  const encrypted = encryptSecret(JSON.stringify(request));
   const deadline = new Date(Date.now() + Math.max(1_000, request.timeoutMs));
   const inserted = await query<any>(
     `INSERT INTO outbound_agent_operations
@@ -456,8 +465,8 @@ async function createOutboundOperation(hostId: string, request: OutboundAgentReq
      RETURNING *`,
     [
       uuid(), agent.id, commandId, remoteOperationId ?? null,
-      `${request.method} ${request.path}`.slice(0, 120), hash(serialized),
-      encryptSecret(serialized), deadline
+      `${request.method} ${request.path}`.slice(0, 120), hash(encrypted),
+      encrypted, deadline
     ]
   );
   return inserted.rows[0];
@@ -566,12 +575,12 @@ export async function rotateOutboundAgentCredential(agentId: string) {
       body: JSON.stringify({ credential }),
       timeoutMs: 9 * 60_000
     };
-    const serialized = JSON.stringify(request);
+    const encrypted = encryptSecret(JSON.stringify(request));
     await client.query(
       `INSERT INTO outbound_agent_operations
         (id, agent_id, command_id, command_type, payload_digest, payload_encrypted, deadline)
        VALUES ($1, $2, $3, 'credential.rotate', $4, $5, now() + interval '9 minutes')`,
-      [uuid(), agent.id, uuid(), hash(serialized), encryptSecret(serialized)]
+      [uuid(), agent.id, uuid(), hash(encrypted), encrypted]
     );
     return { agentId: agent.id, hostId: agent.host_id, overlapEndsAt: new Date(Date.now() + 10 * 60_000).toISOString() };
   });

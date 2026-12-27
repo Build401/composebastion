@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, mkdir, open, rename, unlink } from "node:fs/promises";
 import path from "node:path";
 import {
   agentProtocolEnvelopeSchema,
@@ -7,6 +8,7 @@ import {
   type AgentProtocolEnvelope
 } from "@composebastion/shared";
 import type { parseAgentEnvironment } from "./config.js";
+import { validateAgentFilePath } from "./paths.js";
 
 type AgentEnvironment = ReturnType<typeof parseAgentEnvironment>;
 
@@ -21,7 +23,8 @@ type JournalEntry = {
 
 type OutboundState = {
   credential: string | null;
-  operations: Record<string, JournalEntry>;
+  operations: Map<string, JournalEntry>;
+  pendingSave: Promise<void>;
 };
 
 type LocalRequest = {
@@ -67,32 +70,79 @@ function stateFile(env: AgentEnvironment) {
   return path.join(env.OUTBOUND_AGENT_STATE_DIR, "outbound-state.json");
 }
 
-async function loadState(env: AgentEnvironment): Promise<OutboundState> {
+async function readState(env: AgentEnvironment) {
+  const file = await open(stateFile(env), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
-    const parsed = JSON.parse(await readFile(stateFile(env), "utf8")) as Partial<OutboundState>;
+    const info = await file.stat();
+    if (!info.isFile() || info.nlink !== 1 || (info.mode & 0o077) !== 0) {
+      throw new Error("Outbound state must be a private regular file.");
+    }
+    return await file.readFile("utf8");
+  } finally {
+    await file.close();
+  }
+}
+
+async function loadState(env: AgentEnvironment): Promise<OutboundState> {
+  await ensureStateDirectory(env);
+  try {
+    const parsed = JSON.parse(await readState(env)) as {
+      credential?: string;
+      operations?: Record<string, JournalEntry>;
+    };
     const credential = typeof parsed.credential === "string"
       && outboundAgentCredentialSchema.safeParse(parsed.credential).success
       ? parsed.credential
       : null;
     const operations = parsed.operations && typeof parsed.operations === "object" ? parsed.operations : {};
-    return { credential, operations: operations as Record<string, JournalEntry> };
+    return { credential, operations: new Map(Object.entries(operations)), pendingSave: Promise.resolve() };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    return { credential: null, operations: {} };
+    return { credential: null, operations: new Map(), pendingSave: Promise.resolve() };
   }
 }
 
-async function saveState(env: AgentEnvironment, state: OutboundState) {
+async function ensureStateDirectory(env: AgentEnvironment) {
   await mkdir(env.OUTBOUND_AGENT_STATE_DIR, { recursive: true, mode: 0o700 });
-  const entries = Object.values(state.operations)
-    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
-    .slice(0, 1_000);
-  state.operations = Object.fromEntries(entries.map((entry) => [entry.commandId, entry]));
+  const directory = await lstat(env.OUTBOUND_AGENT_STATE_DIR);
+  if (!directory.isDirectory() || directory.isSymbolicLink() || (directory.mode & 0o022) !== 0
+    || (directory.uid !== 0 && directory.uid !== process.geteuid?.())) {
+    throw new Error("Outbound state requires a trusted private directory.");
+  }
+}
+
+async function persistState(env: AgentEnvironment, state: OutboundState) {
+  await ensureStateDirectory(env);
+  const entries = [...state.operations.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  for (const entry of entries.slice(1_000)) {
+    if (entry.status !== "running") state.operations.delete(entry.commandId);
+  }
+  const snapshot = JSON.stringify({
+    credential: outboundAgentCredentialSchema.parse(state.credential),
+    operations: Object.fromEntries(state.operations)
+  });
   const target = stateFile(env);
-  const temporary = `${target}.${process.pid}.tmp`;
-  await writeFile(temporary, `${JSON.stringify(state)}\n`, { mode: 0o600 });
-  await chmod(temporary, 0o600);
-  await rename(temporary, target);
+  const temporary = `${target}.${randomUUID()}.tmp`;
+  const file = await open(temporary, "wx", 0o600);
+  try {
+    try {
+      await file.writeFile(snapshot + "\n", "utf8");
+      await file.sync();
+    } finally {
+      await file.close();
+    }
+    await rename(temporary, target);
+  } catch (error) {
+    await unlink(temporary).catch(() => undefined);
+    throw error;
+  }
+}
+
+function saveState(env: AgentEnvironment, state: OutboundState) {
+  // Concurrent commands must not commit an older journal after a newer one.
+  const saved = state.pendingSave.then(() => persistState(env, state));
+  state.pendingSave = saved.catch(() => undefined);
+  return saved;
 }
 
 async function enroll(env: AgentEnvironment, agentVersion: string, managerUrl: URL, state: OutboundState) {
@@ -102,6 +152,7 @@ async function enroll(env: AgentEnvironment, agentVersion: string, managerUrl: U
   }
   const response = await fetch(new URL("/api/v1/agent-enrollments/consume", managerUrl), {
     method: "POST",
+    redirect: "error",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token: env.OUTBOUND_ENROLLMENT_TOKEN, agentVersion }),
     signal: AbortSignal.timeout(30_000)
@@ -112,17 +163,40 @@ async function enroll(env: AgentEnvironment, agentVersion: string, managerUrl: U
   await saveState(env, state);
 }
 
-function permittedLocalPath(value: string) {
-  if (!value || value.startsWith("/") || value.includes("..") || value.includes("\\")) return false;
-  return [
-    /^api\/health$/,
-    /^api\/host-stats$/,
-    /^api\/run$/,
-    /^api\/operations\/[0-9a-f]+$/,
-    /^api\/containers\/usage(?:-stream)?$/,
-    /^api\/containers\/[^/?]+\/logs-stream\?tail=\d+$/,
-    /^api\/files\/(?:write|read\?path=|stat\?path=)/
-  ].some((pattern) => pattern.test(value));
+export function localAgentUrl(port: number, method: string, route: string) {
+  // The manager can select an operation, never a transport or authority.
+  const url = new URL("http://127.0.0.1");
+  url.port = String(port);
+  if (method === "POST") {
+    if (route === "api/run") url.pathname = "/api/run";
+    else if (route === "api/files/write") url.pathname = "/api/files/write";
+    else return null;
+    return url;
+  }
+  if (method !== "GET" || typeof route !== "string") return null;
+  switch (route) {
+    case "api/health": url.pathname = "/api/health"; return url;
+    case "api/host-stats": url.pathname = "/api/host-stats"; return url;
+    case "api/containers/usage": url.pathname = "/api/containers/usage"; return url;
+    case "api/containers/usage-stream": url.pathname = "/api/containers/usage-stream"; return url;
+  }
+  const operation = /^api\/operations\/([a-f0-9]{64})$/.exec(route);
+  if (operation) {
+    url.pathname = `/api/operations/${operation[1]}`;
+    return url;
+  }
+  const logs = /^api\/containers\/([A-Za-z0-9][A-Za-z0-9_.-]{0,255})\/logs-stream\?tail=([1-9]\d{0,3})$/.exec(route);
+  if (logs && Number(logs[2]) <= 5_000) {
+    url.pathname = `/api/containers/${logs[1]}/logs-stream`;
+    url.searchParams.set("tail", logs[2]!);
+    return url;
+  }
+  const file = /^api\/files\/(read|stat)\?path=([^&#]+)$/.exec(route);
+  if (!file) return null;
+  const target = validateAgentFilePath(decodeURIComponent(file[2]!), file[1] === "stat" ? "stat" : "file");
+  url.pathname = file[1] === "read" ? "/api/files/read" : "/api/files/stat";
+  url.searchParams.set("path", target);
+  return url;
 }
 
 function send(socket: WebSocket, message: AgentProtocolEnvelope) {
@@ -150,7 +224,7 @@ export async function startOutboundAgentClient(env: AgentEnvironment, agentVersi
   if (!env.OUTBOUND_MANAGER_URL) return { stop: () => undefined };
   const managerUrl = safeManagerUrl(env.OUTBOUND_MANAGER_URL, env.NODE_ENV);
   const state = await loadState(env);
-  for (const entry of Object.values(state.operations)) {
+  for (const entry of state.operations.values()) {
     if (entry.status === "running") {
       entry.status = "failed";
       entry.result = {
@@ -183,7 +257,7 @@ export async function startOutboundAgentClient(env: AgentEnvironment, agentVersi
 
   const execute = async (message: AgentProtocolEnvelope) => {
     if (!message.commandId || !message.payloadDigest) return;
-    const existing = state.operations[message.commandId];
+    const existing = state.operations.get(message.commandId);
     if (existing && existing.payloadDigest !== message.payloadDigest) {
       await sendResult(socket!, message, { ok: false, error: "Duplicate command ID carried a different payload digest.", code: "COMMAND_IDENTITY_MISMATCH" });
       return;
@@ -210,7 +284,7 @@ export async function startOutboundAgentClient(env: AgentEnvironment, agentVersi
       result: null,
       updatedAt: new Date().toISOString()
     };
-    state.operations[message.commandId] = entry;
+    state.operations.set(message.commandId, entry);
     await saveState(env, state);
     const controller = new AbortController();
     controllers.set(message.commandId, controller);
@@ -221,7 +295,11 @@ export async function startOutboundAgentClient(env: AgentEnvironment, agentVersi
     try {
       if (message.commandType === "credential.rotate") {
         const body = JSON.parse(request.body ?? "{}") as { credential?: string };
-        state.credential = outboundAgentCredentialSchema.parse(body.credential);
+        const credential = outboundAgentCredentialSchema.parse(body.credential);
+        if (credential.split(".")[0] !== state.credential?.split(".")[0]) {
+          throw new Error("Rotated credential belongs to a different agent.");
+        }
+        state.credential = credential;
         const result = { ok: true, response: { ok: true, status: 200, body: "{}" } };
         entry.status = "completed";
         entry.result = result;
@@ -230,15 +308,16 @@ export async function startOutboundAgentClient(env: AgentEnvironment, agentVersi
         await sendResult(socket!, message, result);
         return;
       }
-      if (!permittedLocalPath(request.path) || !["GET", "POST"].includes(request.method)) {
+      const localUrl = localAgentUrl(env.AGENT_PORT, request.method, request.path);
+      if (!localUrl) {
         throw new Error("Outbound command targeted an unsupported local agent endpoint.");
       }
       const headers = Object.fromEntries(
         Object.entries(request.headers ?? {}).filter(([name]) => name.toLowerCase() === "content-type")
       );
       headers.Authorization = `Bearer ${env.AGENT_TOKEN}`;
-      const localUrl = `http://127.0.0.1:${env.AGENT_PORT}/${request.path}`;
       const response = await fetch(localUrl, {
+        redirect: "error",
         method: request.method,
         headers,
         body: request.method === "POST" ? request.body : undefined,

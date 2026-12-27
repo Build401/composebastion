@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import { constants as fsConstants } from "node:fs";
 import {
   chmod,
+  link,
   mkdir,
   mkdtemp,
   open,
@@ -209,6 +210,13 @@ describe("agent server", () => {
     }, "Agent rate limits configured");
   });
 
+  it.each([999, 600_001, 1_000.5])("rejects timeout %d before spawning Docker", async (timeoutMs) => {
+    await expect(route("POST", "/api/run")({
+      body: { command: "docker pull registry.example.test/app:1", timeoutMs }
+    }, createReply())).rejects.toThrow();
+    expect(state.execOptions).toHaveLength(0);
+  });
+
   it("honors the requested bounded timeout and exposes terminal operation proof", async () => {
     const operationId = "a".repeat(64);
     setExecResult(["pull", "registry.example.test/app:1"], {
@@ -286,6 +294,13 @@ describe("agent server", () => {
     });
     expect(duplicateReply.statusCode).toBe(504);
     expect(state.execOptions).toHaveLength(executions);
+  });
+
+  it("stats a directory with a trailing slash without accepting the stack root", async () => {
+    await expect(route("GET", "/api/files/stat")({ query: { path: agentFileFixtureRoot + "/" } }, createReply()))
+      .resolves.toMatchObject({ exists: true, type: "directory" });
+    await expect(route("GET", "/api/files/stat")({ query: { path: AGENT_STACK_ROOT + "/" } }, createReply()))
+      .rejects.toThrow(/limited/);
   });
 
   it("atomically receipts and deduplicates an exact agent file write", async () => {
@@ -429,6 +444,15 @@ describe("agent server", () => {
     await expect(route("GET", "/api/files/read")(
       { query: { path: target } }, createReply()
     )).resolves.toMatchObject({ content: "original" });
+  });
+
+  it("does not read a file with an additional name outside the managed directory", async () => {
+    const source = path.join(agentFileOutsideRoot, "outside.txt");
+    const target = path.join(agentFileFixtureRoot, "second-name.txt");
+    await writeFile(source, "original");
+    await link(source, target);
+    await expect(route("GET", "/api/files/read")({ query: { path: target } }, createReply()))
+      .rejects.toMatchObject({ code: "AGENT_PATH_CONFINEMENT" });
   });
 
   it("rejects symlinked parents and final file links for every file route", async () => {

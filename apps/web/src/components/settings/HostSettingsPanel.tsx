@@ -7,10 +7,8 @@ import { useAsyncAction } from "../../hooks/useAsyncAction.js";
 import { describeAgentCompatibility } from "../../lib/agentCompatibility.js";
 import { hostFormPayload } from "../../lib/hostScope.js";
 import { ButtonRow, Panel } from "../ui/primitives.js";
-import { useAuthorization } from "../AuthorizationContext.js";
 
 export function HostSettingsPanel({ host, onChanged }: { host: DockerHost; onChanged: () => Promise<void> }) {
-  const { canAdminister } = useAuthorization();
   const { confirm } = useConfirm();
   const action = useAsyncAction();
   const agentCompatibility = describeAgentCompatibility(host.agentVersion);

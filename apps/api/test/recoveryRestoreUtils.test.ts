@@ -61,6 +61,14 @@ describe("recovery restore naming", () => {
     expect(buildComposeProjectVolumeName("demoapp-restore-abc12345", "data")).toBe("demoapp-restore-abc12345_data");
   });
 
+  it("handles trailing separators consistently on managed bind and stack paths", () => {
+    const root = "/var/lib/composebastion/restores";
+    const id = "00000000-0000-4000-8000-000000000001";
+    const padded = root + "/".repeat(4096);
+    expect(buildManagedRestoreBindPath(padded, id, "/srv/app")).toBe(buildManagedRestoreBindPath(root, id, "/srv/app"));
+    expect(buildManagedRestoreStackPath(padded, id)).toBe(buildManagedRestoreStackPath(root, id));
+  });
+
   it("places bind mounts under a managed restore root", () => {
     expect(buildManagedRestoreBindPath("/var/lib/composebastion/restores", "rp-1", "/srv/app/data"))
       .toBe("/var/lib/composebastion/restores/rp-1/srv_app_data");

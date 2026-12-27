@@ -70,7 +70,6 @@ function sanitizeAppUpdateResult<T>(result: T): T {
 }
 
 export async function registerAppRoutes(app: FastifyInstance) {
-  const viewer = requireRole(["owner", "admin", "operator", "viewer"]);
   const scopedViewer = requireRole(["owner", "admin", "operator", "viewer"], { allowAnyScoped: true });
   const operator = requireRole(["owner", "admin", "operator"]);
 

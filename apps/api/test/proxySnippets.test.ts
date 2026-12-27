@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
-import { buildProxySnippets, mergeTraefikLabelsIntoCompose } from "../src/services/proxySnippets.js";
+import { buildProxySnippets, mergeTraefikLabelsIntoCompose, removeManagedIngressLabels } from "../src/services/proxySnippets.js";
 
 describe("buildProxySnippets", () => {
   it("generates traefik and caddy snippets with warnings when domain missing", () => {
@@ -14,6 +14,18 @@ describe("buildProxySnippets", () => {
     expect(result.traefikLabels.length).toBeGreaterThan(0);
     expect(result.caddySnippet).toContain("reverse_proxy");
     expect(result.warnings.length).toBeGreaterThan(0);
+  });
+
+  it("only updates declared services and keeps YAML aliases independent", () => {
+    const source = "services:\n  web: &web\n    image: nginx\n    labels: [owner=team]\n  other: *web\n";
+    for (const name of ["constructor", "toString", "__proto__"]) {
+      expect(() => mergeTraefikLabelsIntoCompose(source, name, ["traefik.enable=true"])).toThrow(/not found/);
+      expect(() => removeManagedIngressLabels({ composeYaml: source, serviceName: name, managedLabelKeys: ["owner"] }))
+        .toThrow(/not found/);
+    }
+    const updated = parseYaml(mergeTraefikLabelsIntoCompose(source, "web", ["traefik.enable=true"]));
+    expect(updated.services.web.labels).toEqual({ owner: "team", "traefik.enable": "true" });
+    expect(updated.services.other).toEqual({ image: "nginx", labels: ["owner=team"] });
   });
 
   it("merges traefik labels into a compose service", () => {

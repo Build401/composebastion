@@ -14,6 +14,7 @@ describe("host-path backup helpers", () => {
   it("normalizes absolute host paths and rejects unsafe values", () => {
     expect(normalizeHostSourcePath("/srv/app/../data")).toBe("/srv/data");
     expect(normalizeHostTargetPath("/restore/app/")).toBe("/restore/app");
+    expect(normalizeHostTargetPath("/restore/app" + "/".repeat(4096))).toBe("/restore/app");
 
     for (const bad of ["/", "relative/path", "/srv/app\nnext", "/srv/app\0x", "/srv/app\tname"]) {
       expect(() => normalizeHostSourcePath(bad)).toThrow();

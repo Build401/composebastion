@@ -26,20 +26,31 @@ type ComposeDocument = {
 function composeDocument(composeYaml: string) {
   const parsed = parseYaml(composeYaml, { merge: true }) as ComposeDocument | null;
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Compose YAML must contain an object");
-  if (!parsed.services || typeof parsed.services !== "object") throw new Error("Compose YAML must define services");
+  if (!parsed.services || typeof parsed.services !== "object" || Array.isArray(parsed.services)) {
+    throw new Error("Compose YAML must define services");
+  }
   return parsed;
 }
 
+function composeService(document: ComposeDocument, name: string) {
+  const service = document.services && Object.hasOwn(document.services, name) ? document.services[name] : null;
+  if (!service || typeof service !== "object" || Array.isArray(service)) {
+    throw new Error(`Service '${name}' was not found in compose YAML`);
+  }
+  // YAML aliases can reference the same mapping. Edit only the selected service.
+  return { ...service };
+}
+
 function labelsAsMap(labels: ComposeService["labels"]) {
-  const result: Record<string, string> = {};
+  const result = new Map<string, string>();
   if (Array.isArray(labels)) {
     for (const entry of labels) {
       if (typeof entry !== "string") continue;
       const separator = entry.indexOf("=");
-      result[separator < 0 ? entry : entry.slice(0, separator)] = separator < 0 ? "" : entry.slice(separator + 1);
+      result.set(separator < 0 ? entry : entry.slice(0, separator), separator < 0 ? "" : entry.slice(separator + 1));
     }
   } else if (labels && typeof labels === "object") {
-    for (const [key, value] of Object.entries(labels)) result[key] = value === null || value === undefined ? "" : String(value);
+    for (const [key, value] of Object.entries(labels)) result.set(key, String(value ?? ""));
   }
   return result;
 }
@@ -83,12 +94,11 @@ export function applyManagedIngressLabels(input: {
   previouslyManagedKeys?: string[];
 }) {
   const document = composeDocument(input.composeYaml);
-  const service = document.services?.[input.serviceName];
-  if (!service) throw new Error(`Service '${input.serviceName}' was not found in compose YAML`);
+  const service = composeService(document, input.serviceName);
   const existing = labelsAsMap(service.labels);
   const owned = new Set(input.previouslyManagedKeys ?? []);
   const collisions = Object.entries(input.labels)
-    .filter(([key, value]) => key in existing && existing[key] !== value && !owned.has(key))
+    .filter(([key, value]) => existing.has(key) && existing.get(key) !== value && !owned.has(key))
     .map(([key]) => key);
   if (collisions.length > 0) {
     throw Object.assign(new Error(`ComposeBastion will not overwrite user-owned Traefik labels: ${collisions.join(", ")}`), {
@@ -97,9 +107,13 @@ export function applyManagedIngressLabels(input: {
       collisions
     });
   }
-  for (const [key, value] of Object.entries(input.labels)) existing[key] = value;
-  service.labels = existing;
-  service.networks = { ...networksAsMap(service.networks), [input.networkName]: null };
+  for (const [key, value] of Object.entries(input.labels)) existing.set(key, value);
+  const updated = {
+    ...service,
+    labels: Object.fromEntries(existing),
+    networks: { ...networksAsMap(service.networks), [input.networkName]: null }
+  };
+  document.services = { ...document.services, [input.serviceName]: updated };
   document.networks = { ...(document.networks ?? {}), [input.networkName]: { external: true, name: input.networkName } };
   return { composeYaml: stringifyYaml(document, { lineWidth: 0 }), managedLabelKeys: Object.keys(input.labels).sort() };
 }
@@ -110,19 +124,18 @@ export function removeManagedIngressLabels(input: {
   managedLabelKeys: string[];
 }) {
   const document = composeDocument(input.composeYaml);
-  const service = document.services?.[input.serviceName];
-  if (!service) throw new Error(`Service '${input.serviceName}' was not found in compose YAML`);
+  const service = composeService(document, input.serviceName);
   const labels = labelsAsMap(service.labels);
-  for (const key of input.managedLabelKeys) delete labels[key];
-  if (Object.keys(labels).length > 0) service.labels = labels;
+  for (const key of input.managedLabelKeys) labels.delete(key);
+  if (labels.size > 0) service.labels = Object.fromEntries(labels);
   else delete service.labels;
+  document.services = { ...document.services, [input.serviceName]: service };
   return stringifyYaml(document, { lineWidth: 0 });
 }
 
 export function declaredServicePorts(composeYaml: string, serviceName: string) {
   const document = composeDocument(composeYaml);
-  const service = document.services?.[serviceName];
-  if (!service) throw new Error(`Service '${serviceName}' was not found in compose YAML`);
+  const service = composeService(document, serviceName);
   const ports = new Set<number>();
   for (const exposed of service.expose ?? []) {
     const value = Number(String(exposed).split("/")[0]);
