@@ -126,7 +126,6 @@ async function resolveImagePlan(
     throw Object.assign(new Error("The stack has no registry-backed service images to pin."), { statusCode: 409 });
   }
 
-  const references = [...new Set(inspection.services.map((service) => service.image))];
   const imageOverrides = await resolveCandidateImageOverrides(inspection.services);
   const previousImageOverrides = await resolveCurrentImageOverrides(hostId, composeYaml, environment);
   return { imageOverrides, previousImageOverrides };
@@ -1084,7 +1083,7 @@ export async function executeSafeDeploymentRun(
   );
   const initial = selected.rows[0];
   if (!initial) throw new Error("Deployment run not found.");
-  const policy = deploymentPolicySchema.parse(initial.policy ?? {});
+  deploymentPolicySchema.parse(initial.policy ?? {});
   const gate = deploymentHealthGateSchema.parse(initial.health_gate ?? {});
   const plan = initial.plan as {
     stateful?: boolean;

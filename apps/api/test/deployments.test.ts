@@ -6,7 +6,6 @@ import {
   detectDeploymentSourceType,
   extractDeploymentVariables,
   generatedDockerfileCompose,
-  lanComposeResolver,
   mergeDockerDaemonRegistryTrust,
   normalizeRegistryTrustAuthority,
   selectComposeCandidates,
@@ -117,14 +116,6 @@ describe("Compose analysis helpers", () => {
     expect(compose.volumes).toHaveProperty("app-data-1");
   });
 
-  it("keeps adjacent variable defaults, required flags and incomplete text separate", () => {
-    const variables = extractDeploymentVariables("${TAG:-stable}${USER?required}${PARTIAL:-unfinished");
-    expect(variables).toMatchObject([
-      { key: "TAG", defaultValue: "stable", required: false },
-      { key: "USER", required: true }
-    ]);
-  });
-
   it("keeps secret-looking values blank while retaining safe defaults", () => {
     const variables = extractDeploymentVariables(
       "services:\n  app:\n    image: acme/app:${TAG:-latest}\n    environment:\n      API_TOKEN: ${API_TOKEN}\n",
@@ -153,12 +144,24 @@ describe("Compose analysis helpers", () => {
     ]);
   });
 
-  it("allows RFC1918 Compose sources but blocks loopback and metadata ranges", async () => {
-    await expect(lanComposeResolver("10.0.21.40")).resolves.toEqual([{ address: "10.0.21.40", family: 4 }]);
-    await expect(lanComposeResolver("127.0.0.1")).rejects.toThrow("blocked address");
-    await expect(lanComposeResolver("169.254.169.254")).rejects.toThrow("blocked address");
-    await expect(lanComposeResolver("::ffff:127.0.0.1")).rejects.toThrow("blocked address");
-    await expect(lanComposeResolver("::ffff:7f00:1")).rejects.toThrow("blocked address");
+  it("preserves variable operators, example values and secret handling in incomplete documents", () => {
+    const input = [
+      "${A}${B-default}${C:-}${D?required}${E:?required}",
+      "${SKIP:+alternate} ${BAD NAME} ${API_TOKEN:-hidden}",
+      "${TEXT:-first\nsecond} ${INVALID:-unfinished"
+    ].join("\n");
+    const variables = extractDeploymentVariables(input, "B=example");
+    expect(variables.map((v) => v.key).sort()).toEqual(["A", "API_TOKEN", "B", "C", "D", "E", "TEXT"]);
+    expect(variables.find((v) => v.key === "B")).toMatchObject({ value: "example", defaultValue: "default" });
+    expect(variables.find((v) => v.key === "C")).toMatchObject({ required: false, defaultValue: "" });
+    expect(variables.find((v) => v.key === "TEXT")?.value).toBe("first\nsecond");
+    expect(variables.find((v) => v.key === "API_TOKEN")).toMatchObject({ value: "", defaultValue: null, secret: true });
+    expect(variables.filter((v) => v.required).map((v) => v.key).sort()).toEqual(["A", "API_TOKEN", "D", "E"]);
+  });
+
+  it("stops scanning an unfinished operand and keeps earlier complete references", () => {
+    const input = "${TAG:-stable}\n" + "${PART:-".repeat(16_000);
+    expect(extractDeploymentVariables(input)).toMatchObject([{ key: "TAG", value: "stable" }]);
   });
 
   it("merges insecure registry trust without discarding daemon settings", () => {

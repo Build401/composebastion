@@ -468,7 +468,6 @@ export function normalizeBackupTargetUpdate(
       // SMB's object path is defined by the share and optional subpath. Never
       // retain or accept an independent hidden remotePath that can diverge.
       nextRemotePath = buildSmbRemotePath(share, subPath);
-
       const smbConfig: Record<string, unknown> = {
         server,
         share
@@ -525,7 +524,6 @@ export function normalizeBackupTargetUpdate(
       nextRemotePath = emptyToNull(requestedRemotePath)
         ?? (providerChanged ? null : emptyToNull(current.remote_path ?? current.config.remotePath))
         ?? "composebastion";
-
       nextConfig = { provider, remoteName, remotePath: nextRemotePath };
       // SMB passwords and provider-specific public settings cannot remain
       // dormant when an imported provider becomes active.

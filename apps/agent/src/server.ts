@@ -33,11 +33,12 @@ const require = createRequire(import.meta.url);
 const packageJson = require("../package.json") as { version?: string };
 const AGENT_VERSION = resolveAgentVersion(process.env.COMPOSEBASTION_AGENT_VERSION, packageJson.version);
 
+const MAX_COMMAND_TIMEOUT_MS = 600_000;
 const runSchema = z.object({
   command: z.string().min(1).max(8000)
     .refine((command) => !/[\0\r]/.test(command), "Command contains invalid control characters")
     .refine((command) => isPermittedDockerCommand(command), "Agent only accepts ComposeBastion Docker commands"),
-  timeoutMs: z.number().int().min(1_000).max(10 * 60_000).default(120_000),
+  timeoutMs: z.number().int().min(1_000).max(MAX_COMMAND_TIMEOUT_MS).default(120_000),
   operationId: z.string().regex(/^[0-9a-f]{64}$/).optional()
 });
 
@@ -121,14 +122,42 @@ function streamLinesFromBuffer(buffer: { value: string }, chunk: Buffer, onLine:
   for (const line of lines) onLine(line);
 }
 
-async function execDocker(parsed: ParsedDockerCommand, timeout: number) {
-  // Keep both the CLI timeout and its process-group watchdog within the API bound.
-  if (!Number.isSafeInteger(timeout) || timeout < 1_000 || timeout > 600_000) {
-    throw new RangeError("Docker command timeout must be between 1 second and 10 minutes.");
+// execFile enforces the exact timeout on the leader. One shared watchdog
+// covers detached descendants even when a plugin keeps the pipes open.
+const dockerDeadlines = new Map<() => void, number>();
+let dockerWatchdog: ReturnType<typeof setInterval> | undefined;
+
+function clearDockerDeadline(expire: () => void) {
+  dockerDeadlines.delete(expire);
+  if (!dockerDeadlines.size && dockerWatchdog) {
+    clearInterval(dockerWatchdog);
+    dockerWatchdog = undefined;
   }
+}
+
+function checkDockerDeadlines() {
+  const now = performance.now();
+  for (const [expire, deadline] of dockerDeadlines) {
+    if (deadline > now) continue;
+    clearDockerDeadline(expire);
+    expire();
+  }
+}
+
+function watchDockerDeadline(timeout: number, expire: () => void) {
+  dockerDeadlines.set(expire, performance.now() + timeout);
+  dockerWatchdog ??= setInterval(checkDockerDeadlines, 250);
+  return () => clearDockerDeadline(expire);
+}
+
+async function execDocker(parsed: ParsedDockerCommand, requestedTimeout: number) {
+  if (!Number.isSafeInteger(requestedTimeout) || requestedTimeout < 1_000) {
+    throw new RangeError("Invalid Docker command timeout");
+  }
+  // Apply the same ceiling to the child and its process-group watchdog.
+  const timeout = Math.min(requestedTimeout, MAX_COMMAND_TIMEOUT_MS);
   return new Promise<DockerCommandResult>((resolve) => {
     let timedOutByWatchdog = false;
-    const watchdog = AbortSignal.timeout(timeout);
     let forceKill: ReturnType<typeof setTimeout> | undefined;
     const options: ExecFileOptionsWithStringEncoding & { detached: boolean } = {
       cwd: parsed.cwd,
@@ -140,7 +169,7 @@ async function execDocker(parsed: ParsedDockerCommand, timeout: number) {
       maxBuffer: 10 * 1024 * 1024
     };
     const child = execFile("docker", parsed.args, options, (error: ExecFileException | null, stdout: string, stderr: string) => {
-      watchdog.removeEventListener("abort", terminateGroup);
+      stopWatching();
       if (forceKill) clearTimeout(forceKill);
       // A completed CLI must not leave a plugin/helper from this exact
       // invocation running. This is especially important after maxBuffer or
@@ -164,15 +193,14 @@ async function execDocker(parsed: ParsedDockerCommand, timeout: number) {
         outcome: timedOut ? "timed_out" : "failed"
       });
     });
-    function terminateGroup() {
+    const stopWatching = watchDockerDeadline(timeout, () => {
       timedOutByWatchdog = true;
       signalDetachedProcessGroup(child, "SIGTERM");
       forceKill = setTimeout(
         () => signalDetachedProcessGroup(child, "SIGKILL", true),
         5_000
       );
-    }
-    watchdog.addEventListener("abort", terminateGroup, { once: true });
+    });
     if (parsed.stdin !== undefined) child.stdin?.end(parsed.stdin);
   });
 }
@@ -257,39 +285,23 @@ async function runTrackedAgentOperation(
 }
 
 async function writeAgentFileAtomically(target: string, content: string) {
-  const parent = path.dirname(target);
-  await assertAgentParentPath(parent, true);
-  const temporaryPath = path.join(
-    parent,
-    `.composebastion-${randomUUID()}.tmp`
-  );
-  let file: Awaited<ReturnType<typeof open>> | null = null;
-  try {
-    file = await open(temporaryPath, "wx", 0o600);
-    await file.writeFile(content, "utf8");
-    await file.sync();
-    await file.close();
-    file = null;
-    await rename(temporaryPath, target);
-    const directory = await open(
-      parent,
-      fsConstants.O_RDONLY
-        | fsConstants.O_DIRECTORY
-        | fsConstants.O_NOFOLLOW
-    );
+  await withAgentParent(target, true, async (filename, directory) => {
+    const temporaryPath = path.join(path.dirname(filename), `.composebastion-${randomUUID()}.tmp`);
+    const file = await open(temporaryPath, "wx", 0o600);
     try {
-      await directory.sync();
-    } finally {
-      await directory.close();
+      try {
+        await file.writeFile(content, "utf8");
+        await file.sync();
+      } finally {
+        await file.close();
+      }
+      await rename(temporaryPath, filename);
+    } catch (error) {
+      await unlink(temporaryPath).catch(() => undefined);
+      throw error;
     }
-  } finally {
-    if (file) {
-      await file.close().catch(() => undefined);
-    }
-    await unlink(temporaryPath).catch((error: NodeJS.ErrnoException) => {
-      if (error.code !== "ENOENT") throw error;
-    });
-  }
+    await directory.sync();
+  });
 }
 
 function agentPathConfinementError() {
@@ -327,7 +339,10 @@ async function agentDirectoryInfo(
     }
     info = await lstat(directory);
   }
-  if (info.isSymbolicLink() || !info.isDirectory()) {
+  // A writable ancestor would let another user replace a checked path between
+  // validation and the filesystem operation. Never change existing permissions.
+  const trustedOwner = info.uid === 0 || info.uid === process.geteuid?.();
+  if (info.isSymbolicLink() || !info.isDirectory() || !trustedOwner || (info.mode & 0o022) !== 0) {
     throw agentPathConfinementError();
   }
 }
@@ -362,18 +377,37 @@ async function assertAgentParentPath(
   if (resolvedParent !== expectedParent) {
     throw agentPathConfinementError();
   }
+  return resolvedParent;
+}
+
+// Keep the checked parent open across every operation. On Linux a descriptor
+// path keeps the whole write/rename sequence in the same directory.
+async function withAgentParent<T>(
+  target: string,
+  create: boolean,
+  operation: (filename: string, directory: Awaited<ReturnType<typeof open>>) => Promise<T>
+) {
+  const parent = await assertAgentParentPath(path.dirname(target), create);
+  const directory = await open(parent, fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW);
+  try {
+    const anchor = process.platform === "linux" ? `/proc/self/fd/${directory.fd}` : parent;
+    if (await realpath(anchor) !== parent) throw agentPathConfinementError();
+    const leaf = path.basename(target);
+    if (!leaf || leaf === "." || leaf === "..") throw agentPathConfinementError();
+    return await operation(path.join(anchor, leaf), directory);
+  } finally {
+    await directory.close();
+  }
 }
 
 async function openAgentFileForRead(target: string) {
-  await assertAgentParentPath(path.dirname(target), false);
   let file: Awaited<ReturnType<typeof open>> | null = null;
   try {
-    file = await open(
-      target,
-      fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW
+    file = await withAgentParent(target, false, (filename) =>
+      open(filename, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK)
     );
     const info = await file.stat();
-    if (!info.isFile()) throw agentPathConfinementError();
+    if (!info.isFile() || info.nlink !== 1) throw agentPathConfinementError();
 
     if (process.platform === "linux") {
       const [resolvedRoot, resolvedFile] = await Promise.all([
@@ -859,10 +893,9 @@ export async function createAgentApp(source: NodeJS.ProcessEnv = process.env) {
 
   app.get("/api/files/stat", { config: { rateLimit: agentFileRateLimit } }, async (request) => {
     const query = z.object({ path: z.string().min(1).max(1024) }).parse(request.query);
-    const target = validateAgentFilePath(query.path);
+    const target = validateAgentFilePath(query.path, "stat");
     try {
-      await assertAgentParentPath(path.dirname(target), false);
-      const info = await lstat(target);
+      const info = await withAgentParent(target, false, (filename) => lstat(filename));
       if (info.isSymbolicLink()) throw agentPathConfinementError();
       return {
         exists: true,

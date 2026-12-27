@@ -77,8 +77,7 @@ export function buildManagedRestoreStackPath(
     ".composebastion-stacks",
     recoveryPointId
   );
-  const prefix = root.endsWith("/") ? root : root + "/";
-  if (!target.startsWith(prefix)) {
+  if (!target.startsWith(root.endsWith("/") ? root : `${root}/`)) {
     throw new Error("Recovery stack path escaped the managed restore root.");
   }
   return target;

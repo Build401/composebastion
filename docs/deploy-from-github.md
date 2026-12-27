@@ -54,10 +54,15 @@ backups, audit data, or source links.
 
 ## Compose URLs And Uploads
 
-A direct Compose URL must be public HTTP(S) without user information, query
-parameters, or fragments. Signed or private URLs are not accepted because they
-can retain credentials and expire between analysis and deployment. Download
-that file yourself and use `Upload Compose`, or paste the YAML directly.
+Direct Compose downloads use public HTTP(S) destinations by default. For an
+internal server, set `COMPOSE_PRIVATE_ORIGINS` to a comma-separated list of
+exact origins such as `https://compose.internal:8443` on the manager and worker.
+Only listed origins may resolve to private LAN addresses. Each redirect is
+checked separately. Loopback and link-local destinations remain blocked.
+
+Source and redirect URLs must omit user information, query parameters and
+fragments. For signed URLs or sources requiring credentials, download the file
+yourself and use `Upload Compose`, or paste the YAML directly.
 
 Analysis binds deployment to the exact fetched content. If the content changes
 or the analysis expires, analyze it again before deploying.

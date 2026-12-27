@@ -34,6 +34,15 @@ function optionalString(value: unknown) {
   return typeof value === "string" ? value : "";
 }
 
+const composeOrigin = z.string().transform((value, ctx) => {
+  const url = URL.parse(value);
+  if (!url || !/^https?:\/\/[^/?#@\\\s*]+\/?$/i.test(value)) {
+    ctx.addIssue({ code: "custom", message: "Expected an exact HTTP(S) origin without credentials or a path" });
+    return z.NEVER;
+  }
+  return url.origin;
+});
+
 export const envSchema = z.object({
   NODE_ENV: z.string().default("development"),
   API_HOST: z.string().default("0.0.0.0"),
@@ -47,6 +56,9 @@ export const envSchema = z.object({
   BACKUP_HOST_PATH_ALLOWED_ROOTS: z.preprocess(optionalString, z.string()).default(""),
   WEB_DIST_DIR: z.string().optional(),
   CORS_ORIGINS: z.preprocess(parseOriginList, z.array(z.string().url())).default([]),
+  COMPOSE_PRIVATE_ORIGINS: z.string().default("")
+    .transform((value) => value.split(",").map((item) => item.trim()).filter(Boolean))
+    .pipe(z.array(composeOrigin)),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
   SMTP_USER: z.string().optional(),

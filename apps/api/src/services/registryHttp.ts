@@ -2,7 +2,8 @@ import http from "node:http";
 import https from "node:https";
 import { lookup as dnsLookup } from "node:dns/promises";
 import net from "node:net";
-import { isPrivateIp } from "./ssrf.js";
+import { canonicalizePlaintextHttpSourceUrl } from "@composebastion/shared";
+import { isBlockedOutboundIp } from "./ssrf.js";
 
 export type RegistryResolvedAddress = { address: string; family: number };
 export type RegistryResolver = (hostname: string) => Promise<RegistryResolvedAddress[]>;
@@ -10,7 +11,7 @@ export type RegistryResolver = (hostname: string) => Promise<RegistryResolvedAdd
 export type RegistryRequestPolicy = {
   trustedOrigins?: string[];
   allowInsecureCredentials?: boolean;
-  allowPrivateResolvedAddresses?: boolean;
+  privateComposeOrigins?: readonly string[];
 };
 
 export type RegistryRequestOptions = {
@@ -77,6 +78,8 @@ export async function resolveRegistryRequestTarget(
   if (url.username || url.password) {
     throw registryTransportError("Registry request URLs must not contain credentials", "INVALID_REGISTRY_URL");
   }
+  const composeOrigins = policy.privateComposeOrigins;
+  if (composeOrigins) canonicalizePlaintextHttpSourceUrl(url.href);
   const addresses = await resolve(url.hostname);
   if (addresses.length === 0) throw registryTransportError("Registry hostname did not resolve", "ENOTFOUND");
   for (const entry of addresses) {
@@ -84,9 +87,13 @@ export async function resolveRegistryRequestTarget(
       throw registryTransportError("Registry DNS returned an invalid address", "ENOTFOUND");
     }
   }
-  if (!isTrustedRegistryOrigin(url, policy) && !policy.allowPrivateResolvedAddresses) {
-    const blocked = addresses.find((entry) => isPrivateIp(entry.address));
+  if (composeOrigins || !isTrustedRegistryOrigin(url, policy)) {
+    const allowLan = composeOrigins?.includes(url.origin) ?? false;
+    const blocked = addresses.find(({ address }) => isBlockedOutboundIp(address, allowLan));
     if (blocked) {
+      if (composeOrigins) {
+        throw registryTransportError("Compose URL resolved to a blocked address. Check COMPOSE_PRIVATE_ORIGINS or upload the file.", "UNSAFE_COMPOSE_ADDRESS");
+      }
       throw registryTransportError(
         `Registry hostname resolved to a blocked network address (${blocked.address})`,
         "PRIVATE_REGISTRY_ADDRESS"
@@ -147,10 +154,12 @@ async function requestOnce(
   );
   const transport = url.protocol === "https:" ? https : http;
   const maxBytes = options.maxBytes ?? 8 * 1024 * 1024;
-  // Connect only to the address approved above. Preserve the original authority
-  // for virtual hosts and TLS while preventing reuse of a different origin's socket.
-  const host = url.hostname.replace(/^\[|\]$/g, "");
-  const requestHeaders = Object.fromEntries(Object.entries(headers).filter(([key]) => key.toLowerCase() !== "host"));
+  // Connect directly to this hop's validated address. Preserve the original
+  // authority for HTTP routing, SNI and certificate verification.
+  const serverName = url.hostname.replace(/^\[|\]$/g, "");
+  const requestHeaders = Object.fromEntries(
+    Object.entries(headers).filter(([key]) => key.toLowerCase() !== "host")
+  );
   const requestDeadlineMs = remainingDeadlineMs(deadlineAt);
 
   return new Promise<RegistryHttpResponse>((resolve, reject) => {
@@ -163,13 +172,14 @@ async function requestOnce(
       handler();
     };
     const request = transport.request({
+      agent: false,
       hostname: selected.address,
-      port: url.port || (url.protocol === "https:" ? 443 : 80),
+      family: selected.family,
+      port: url.port ? Number(url.port) : url.protocol === "https:" ? 443 : 80,
       path: url.pathname + url.search,
       method: options.method ?? "GET",
       headers: { ...requestHeaders, Host: url.host },
-      agent: false,
-      servername: net.isIP(host) ? "" : host
+      servername: net.isIP(serverName) ? "" : serverName
     }, (response) => {
       const declaredLength = Number(response.headers["content-length"] ?? 0);
       if ((options.method ?? "GET") !== "HEAD" && declaredLength > maxBytes) {

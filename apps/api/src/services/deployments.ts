@@ -1,6 +1,4 @@
 import { createHash } from "node:crypto";
-import { lookup as dnsLookup } from "node:dns/promises";
-import net from "node:net";
 import path from "node:path";
 import { v4 as uuid } from "uuid";
 import type { PoolClient, QueryResultRow } from "pg";
@@ -23,6 +21,7 @@ import {
   type DeploymentSourceType,
   type AuthPrincipal
 } from "@composebastion/shared";
+import { env } from "../config/env.js";
 import { query, withTransaction } from "../db/pool.js";
 import { hostScopeSql } from "./authorization.js";
 import { shQuote } from "./commands.js";
@@ -46,7 +45,7 @@ import {
   lockRegistryCredentialsForDeployment,
   registryCredentialIdsForImages
 } from "./registries.js";
-import { guardedRegistryRequest, type RegistryResolver } from "./registryHttp.js";
+import { guardedRegistryRequest } from "./registryHttp.js";
 import { parseImageReference } from "./registryManifest.js";
 import {
   hasReconciledRemoteOutcome,
@@ -1441,61 +1440,12 @@ async function analyzeGit(
   };
 }
 
-export const lanComposeResolver: RegistryResolver = async (hostname) => {
-  const unwrapped = hostname.replace(/^\[|\]$/g, "");
-  const family = net.isIP(unwrapped);
-  const entries = family
-    ? [{ address: unwrapped, family }]
-    : await dnsLookup(unwrapped, { all: true, verbatim: true });
-  if (!entries.length) throw Object.assign(new Error("Compose URL hostname did not resolve."), { code: "ENOTFOUND" });
-  for (const entry of entries) {
-    const address = entry.address.toLowerCase();
-    const mappedV4 = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(address)?.[1]
-      ?? (() => {
-        const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(address);
-        if (!mappedHex) return null;
-        const high = Number.parseInt(mappedHex[1]!, 16);
-        const low = Number.parseInt(mappedHex[2]!, 16);
-        return `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`;
-      })();
-    const v4Address = entry.family === 4 ? address : mappedV4;
-    const unsafeV4 = entry.family === 4 && (
-      v4Address!.startsWith("127.")
-      || v4Address!.startsWith("169.254.")
-      || v4Address!.startsWith("0.")
-      || Number(v4Address!.split(".")[0]) >= 224
-    );
-    const unsafeMappedV4 = Boolean(mappedV4) && (
-      mappedV4!.startsWith("127.")
-      || mappedV4!.startsWith("169.254.")
-      || mappedV4!.startsWith("0.")
-      || Number(mappedV4!.split(".")[0]) >= 224
-    );
-    const unsafeV6 = entry.family === 6 && (
-      address === "::"
-      || address === "::1"
-      || address.startsWith("fe8")
-      || address.startsWith("fe9")
-      || address.startsWith("fea")
-      || address.startsWith("feb")
-      || address.startsWith("ff")
-    );
-    if (unsafeV4 || unsafeMappedV4 || unsafeV6) {
-      throw Object.assign(new Error(`Compose URL resolved to a blocked address (${entry.address}).`), { code: "UNSAFE_COMPOSE_ADDRESS" });
-    }
-  }
-  return entries.map((entry) => ({ address: entry.address, family: entry.family }));
-};
-
 async function downloadCompose(source: string) {
-  const url = new URL(source);
-  if (url.username || url.password) throw new Error("Compose URLs may not contain credentials.");
-  const response = await guardedRegistryRequest(url, {
+  const response = await guardedRegistryRequest(source, {
     maxBytes: MAX_COMPOSE_BYTES,
     maxRedirects: 3,
     timeoutMs: 20_000,
-    policy: { trustedOrigins: [url.origin], allowPrivateResolvedAddresses: true },
-    resolve: lanComposeResolver
+    policy: { privateComposeOrigins: env.COMPOSE_PRIVATE_ORIGINS }
   });
   if (!response.ok) throw new Error(`Compose download returned HTTP ${response.status}.`);
   return response.body.toString("utf8");

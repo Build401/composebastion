@@ -306,12 +306,6 @@ export function ContainersPanel({
     return text.length <= maxLength ? text : `${text.slice(0, maxLength - 1)}…`;
   };
 
-  const compactPorts = (rawPorts: unknown, links: Array<{ port: string }>) => {
-    const primaryLink = links[0];
-    if (!primaryLink) return compactMetric(rawPorts, 26);
-    return links.length === 1 ? primaryLink.port : `${primaryLink.port} (+${links.length - 1})`;
-  };
-
   return (
     <Panel title="Containers" count={visibleContainers.length}>
       <div className="containerFilterToolbar">
@@ -379,7 +373,6 @@ export function ContainersPanel({
           const connection = containerConnection(rowHost, container, apps.find((app) => app.hostId === container.hostId && app.containerIds.includes(container.externalId)));
           const links = connection.endpoints.filter((endpoint) => endpoint.url && endpoint.category !== "loopback" && endpoint.category !== "internal").map((endpoint) => ({ port: String(endpoint.hostPort ?? endpoint.serviceName), url: endpoint.url! }));
           const primaryLink = connection.primary?.url ? { port: String(connection.primary.hostPort ?? connection.primary.serviceName), url: connection.primary.url } : links[0];
-          const portsSummary = compactPorts(data.Ports, links);
           const history = metricHistory[containerMetricKey(container)] ?? { cpu: [], memory: [] };
           const optimisticRecord = optimisticContainerStates[container.externalId];
           const isTransitioning = transitioningContainerIds.has(container.externalId) || !!optimisticRecord;

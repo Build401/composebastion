@@ -1,4 +1,5 @@
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,23 +42,6 @@ class FakeWebSocket {
   }
 }
 
-describe("local command routing", () => {
-  it("keeps file queries and container streams on the configured loopback port", () => {
-    const route = "api/files/read?path=%2Ftmp%2Fcomposebastion%2Fa%20b";
-    expect(localAgentUrl(9077, "GET", route).href).toBe("http://127.0.0.1:9077/" + route);
-    expect(localAgentUrl(9077, "GET", "api/containers/app-1/logs-stream?tail=50").origin)
-      .toBe("http://127.0.0.1:9077");
-    expect(localAgentUrl(9077, "POST", "api/run").pathname).toBe("/api/run");
-  });
-
-  it("requires an exact method, route and query shape", () => {
-    expect(() => localAgentUrl(9077, "GET", "api/run")).toThrow(/unsupported/);
-    expect(() => localAgentUrl(9077, "POST", "api/files/write-extra")).toThrow(/unsupported/);
-    expect(() => localAgentUrl(9077, "GET", "api/files/stat?path=a&path=b")).toThrow(/unsupported/);
-    expect(() => localAgentUrl(9077, "GET", "https://example.invalid")).toThrow(/unsupported/);
-  });
-});
-
 describe("outbound agent client", () => {
   let stateDirectory = "";
 
@@ -70,6 +54,83 @@ describe("outbound agent client", () => {
   afterEach(async () => {
     vi.unstubAllGlobals();
     await rm(stateDirectory, { recursive: true, force: true });
+  });
+
+  it("constructs only supported routes under the configured loopback authority", () => {
+    const port = 18090;
+    for (const route of ["api/health", "api/host-stats", "api/operations/" + "a".repeat(64),
+      "api/containers/usage", "api/containers/usage-stream", "api/containers/web-1/logs-stream?tail=25"]) {
+      expect(localAgentUrl(port, "GET", route)?.href).toBe(`http://127.0.0.1:${port}/${route}`);
+    }
+    for (const route of ["api/run", "api/files/write"]) {
+      expect(localAgentUrl(port, "POST", route)?.pathname).toBe("/" + route);
+      expect(localAgentUrl(port, "GET", route)).toBeNull();
+    }
+    const name = "/tmp/composebastion/app/file with spaces";
+    const file = localAgentUrl(port, "GET", "api/files/read?path=" + encodeURIComponent(name));
+    expect(file?.searchParams.get("path")).toBe(name);
+    const dir = localAgentUrl(port, "GET", "api/files/stat?path=" + encodeURIComponent(name + "/"));
+    expect(dir?.searchParams.get("path")).toBe(name);
+    for (const route of ["api/files/writer", "api/files/stat?path=a&other=b", "api/health#fragment",
+      "api/containers/web/logs-stream?tail=5001", "https://example.test/api/health"]) {
+      expect(localAgentUrl(port, "GET", route)).toBeNull();
+    }
+    expect(localAgentUrl(port, "POST", "api/files/writer")).toBeNull();
+  });
+
+  it("checks the state directory before consuming a single-use enrollment", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await chmod(stateDirectory, 0o770);
+    const env = parseAgentEnvironment({
+      AGENT_TOKEN: localToken,
+      OUTBOUND_MANAGER_URL: "https://manager.example.test",
+      OUTBOUND_ENROLLMENT_TOKEN: enrollmentToken,
+      OUTBOUND_AGENT_STATE_DIR: stateDirectory
+    });
+    await expect(startOutboundAgentClient(env, "1.3.0-beta.1")).rejects.toThrow(/trusted private directory/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("journals concurrent commands, rejects redirects and replays only a matching result", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ credential }), { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const env = parseAgentEnvironment({
+      AGENT_TOKEN: localToken,
+      OUTBOUND_MANAGER_URL: "https://manager.example.test",
+      OUTBOUND_ENROLLMENT_TOKEN: enrollmentToken,
+      OUTBOUND_AGENT_STATE_DIR: stateDirectory
+    });
+    const client = await startOutboundAgentClient(env, "1.3.0-beta.1");
+    const socket = FakeWebSocket.instances[0]!;
+    const invoke = (commandId: string, route = "api/health") => {
+      const payload = { method: "GET", path: route, timeoutMs: 3_000 };
+      socket.emit("message", { data: JSON.stringify({
+        protocolVersion: 1, type: "command", commandId, messageId: randomUUID(),
+        sentAt: new Date().toISOString(), remoteOperationId: null, deadline: null,
+        commandType: "GET " + route, payload,
+        payloadDigest: createHash("sha256").update(JSON.stringify(payload)).digest("hex")
+      }) });
+    };
+    const results = () => socket.sent.map((raw) => JSON.parse(raw)).filter((m) => m.type === "result");
+    try {
+      const ids = [randomUUID(), randomUUID()];
+      ids.forEach((id) => invoke(id));
+      await vi.waitFor(() => expect(results()).toHaveLength(2));
+      const saved = JSON.parse(await readFile(path.join(stateDirectory, "outbound-state.json"), "utf8"));
+      expect(Object.keys(saved.operations).sort()).toEqual([...ids].sort());
+      expect(fetchMock).toHaveBeenCalledWith(new URL("http://127.0.0.1:8090/api/health"),
+        expect.objectContaining({ redirect: "error", method: "GET" }));
+      invoke(ids[0]!);
+      invoke(ids[1]!, "api/host-stats");
+      await vi.waitFor(() => expect(results()).toHaveLength(4));
+      expect(results()[2].payload.ok).toBe(true);
+      expect(results()[3].payload.code).toBe("COMMAND_IDENTITY_MISMATCH");
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    } finally {
+      client.stop();
+    }
   });
 
   it("enrolls once, persists a mode-0600 credential, and reconnects over WSS", async () => {

@@ -9,14 +9,6 @@ import {
 } from "../src/services/deploymentEnvironment.js";
 
 describe("deployment environment durability", () => {
-  it("distinguishes empty and missing variables and leaves incomplete expressions alone", () => {
-    const values = new Map([["EMPTY", ""], ["TAG", "v1"]]);
-    expect(interpolateDeploymentEnvironment("${EMPTY-a}|${EMPTY:-b}|${EMPTY+c}|${EMPTY:+d}|${TAG:+e}", values))
-      .toBe("|b|c||e");
-    expect(interpolateDeploymentEnvironment("${TAG}${EMPTY:-pending", values)).toBe("v1${EMPTY:-pending");
-    expect(() => interpolateDeploymentEnvironment("${EMPTY:?missing}", values)).toThrow(/required/i);
-  });
-
   it("round trips Compose-sensitive values without semantic loss", () => {
     const expected = new Map([
       ["COMMENT", "alpha #beta"],
@@ -106,6 +98,18 @@ describe("deployment environment durability", () => {
     expect(() =>
       interpolateDeploymentEnvironment("${MISSING:?required}", env)
     ).toThrow("MISSING");
+  });
+
+  it("keeps missing and empty variables distinct and preserves malformed text", () => {
+    const env = new Map([["EMPTY", ""], ["TAG", "current"]]);
+    expect(interpolateDeploymentEnvironment(
+      "${EMPTY-no}/${EMPTY:-fallback}/${EMPTY+yes}/${EMPTY:+no}/${TAG:+alt}/${NONE+no}",
+      env
+    )).toBe("/fallback/yes//alt/");
+    expect(interpolateDeploymentEnvironment("${EMPTY?required}${TAG} ${BAD NAME} ${OPEN:-", env))
+      .toBe("current ${BAD NAME} ${OPEN:-");
+    expect(() => interpolateDeploymentEnvironment("${EMPTY:?required}", env)).toThrow("EMPTY");
+    expect(() => interpolateDeploymentEnvironment("${NONE?required}", env)).toThrow("NONE");
   });
 
   it("redacts raw, URL-encoded, and JSON-escaped secret forms", () => {

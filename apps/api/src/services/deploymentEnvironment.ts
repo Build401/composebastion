@@ -126,35 +126,42 @@ export function deploymentEnvironmentBinding(environment: string) {
     .digest("hex");
 }
 
-// Match only a variable's prefix. Once an operand starts, consume through
-// the next closing brace once, even for a long, incomplete Compose file.
+// Only match the prefix. Consume each operand once, and stop if the remaining
+// text has no closing brace. This keeps incomplete documents linear to scan.
 export function* deploymentVariableReferences(input: string, includeAlternates = false) {
-  const prefix = includeAlternates
-    ? /\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:?[-+?])|(?=\}))/g
-    : /\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:?[-?])|(?=\}))/g;
-  for (let match = prefix.exec(input); match; match = prefix.exec(input)) {
-    const end = input.indexOf("}", prefix.lastIndex);
-    if (end < 0) break;
-    const operand = input.slice(prefix.lastIndex, end);
-    prefix.lastIndex = end + 1;
-    yield { start: match.index, end: end + 1, key: match[1]!, operator: match[2] ?? "", operand };
+  const prefix = /\$\{([A-Za-z_][A-Za-z0-9_]*)(:?[-+?]|\})/g;
+  let match: RegExpExecArray | null;
+  while ((match = prefix.exec(input)) !== null) {
+    const operator = match[2] === "}" ? "" : match[2]!;
+    if (!includeAlternates && operator.endsWith("+")) continue;
+    const start = prefix.lastIndex;
+    const close = operator ? input.indexOf("}", start) : start - 1;
+    if (close === -1) return;
+    prefix.lastIndex = close + 1;
+    yield {
+      index: match.index,
+      end: prefix.lastIndex,
+      key: match[1]!,
+      operator,
+      operand: operator ? input.slice(start, close) : ""
+    };
   }
 }
 
 function interpolateOnce(input: string, environment: Map<string, string>) {
   const parts: string[] = [];
   let cursor = 0;
-  for (const { start, end, key, operator, operand } of deploymentVariableReferences(input, true)) {
-    parts.push(input.slice(cursor, start));
-    cursor = end;
+  for (const { index, end, key, operator, operand } of deploymentVariableReferences(input, true)) {
     const current = environment.get(key) ?? "";
-    const present = operator.startsWith(":") ? current !== "" : environment.has(key);
-    if (operator.endsWith("?") && !present) {
+    const defined = operator.startsWith(":") ? current !== "" : environment.has(key);
+    let value = current;
+    if (operator.endsWith("-") && !defined) value = operand;
+    if (operator.endsWith("+")) value = defined ? operand : "";
+    if (operator.endsWith("?") && !defined) {
       throw new Error(`Required deployment environment variable ${key} is missing.`);
     }
-    if (operator.endsWith("-")) parts.push(present ? current : operand);
-    else if (operator.endsWith("+")) parts.push(present ? operand : "");
-    else parts.push(current);
+    parts.push(input.slice(cursor, index), value);
+    cursor = end;
   }
   parts.push(input.slice(cursor));
   return parts.join("").replace(/\$([A-Za-z_][A-Za-z0-9_]*)/g, (_match, key: string) =>
