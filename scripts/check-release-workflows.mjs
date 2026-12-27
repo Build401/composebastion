@@ -1111,7 +1111,7 @@ if (legacyAliasBootstrap?.schemaVersion !== 1
 const appDockerfile = readFileSync("Dockerfile", "utf8");
 const agentDockerfile = readFileSync("Dockerfile.agent", "utf8");
 const nodeBase = "node:24-alpine3.22@sha256:191c9f0080fcbbc6547a85dc0ff7988072214a355aabdc1d2ec55a7dae5eea8a";
-const goBuilder = "golang:1.26.6-alpine@sha256:af8d6740070b8906d12eae1c3e3ea0957fb63f492051ea05e354c38ef9fe88df";
+const goBuilder = "golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe";
 
 function requirePinnedExternalImages(file, dockerfile) {
   const stageAliases = new Set(
@@ -1156,15 +1156,15 @@ for (const [invariant, message] of [
   ["ARG RCLONE_SOURCE_COMMIT=5bc93a2a7ab0ebd0a11352bc4968eabeffb18027", "reviewed rclone source commit"],
   ["ARG RCLONE_SOURCE_SHA256=1d604c49673ddbb8829563c6768d3d69cd0a8ddc4a0beec3b42a9dae3ea34a63", "rclone source checksum"],
   ["ARG RCLONE_LICENSE_SHA256=8cd2e9e750b90a04b7d82dbbca3930c696ae0309d7c10464f90a44f45754cd04", "rclone license checksum"],
-  ["ARG GO_GRPC_VERSION=1.82.1", "reviewed patched gRPC version"],
-  ["ARG GO_TEXT_VERSION=0.41.0", "reviewed patched Go text version"],
+  ["ARG GO_GRPC_VERSION=1.85.0", "reviewed patched gRPC version"],
+  ["ARG GO_TEXT_VERSION=0.44.0", "reviewed patched Go text version"],
   ['echo "${RCLONE_SOURCE_SHA256}  /tmp/rclone-source.tar.gz" | sha256sum -c -', "rclone source verification"],
   ['echo "${RCLONE_LICENSE_SHA256}  /src/COPYING" | sha256sum -c -', "rclone license verification"],
   ['go get "google.golang.org/grpc@v${GO_GRPC_VERSION}"', "patched manager-tool gRPC dependency"],
   ['go get "golang.org/x/text@v${GO_TEXT_VERSION}"', "patched manager-tool text dependency"],
   ["go build -mod=readonly -buildvcs=false -trimpath", "read-only deterministic manager-tool builds"],
   ["go version -m /out/trivy | grep -F \"go1.26.6\"", "Trivy Go version verification"],
-  ["go version -m /out/rclone | grep -F \"go1.26.6\"", "rclone Go version verification"],
+  ["go version -m /out/rclone | grep -F \"go1.26.12\"", "rclone Go version verification"],
   ["COPY --from=trivy-builder /out/licenses/ /licenses/third-party/", "Trivy/ORAS/Go licenses"],
   ["COPY --from=rclone-builder /out/licenses/ /licenses/third-party/", "rclone license and linked-module evidence"],
   ["node -e \"Promise.all([import('@composebastion/shared'), import('semver')])\"", "runtime workspace dependency resolution check"],
@@ -1189,9 +1189,9 @@ for (const [pattern, message] of [
   [/^ARG COMPOSE_VERSION=5\.5\.0$/m, "Docker Compose version"],
   [/^ARG COMPOSE_SOURCE_COMMIT=870908cc8f07f5e90acdf5d34dd1b96a4fe51d16$/m, "Docker Compose source commit"],
   [/^ARG COMPOSE_SOURCE_SHA256=837b4f1b3c86db76c144d6e4cc558cb00e1faad5433c6a5587eb31752ec4d280$/m, "Docker Compose source checksum"],
-  [/^ARG COMPOSE_GRPC_VERSION=1\.82\.1$/m, "patched Docker Compose gRPC version"],
-  [/^ARG GO_TEXT_VERSION=0\.41\.0$/m, "patched Docker Compose text version"],
-  [/^ARG COMPOSE_X_MOD_VERSION=v0\.40\.0$/m, "patched Docker Compose x/mod version"],
+  [/^ARG COMPOSE_GRPC_VERSION=1\.85\.0$/m, "patched Docker Compose gRPC version"],
+  [/^ARG GO_TEXT_VERSION=0\.44\.0$/m, "patched Docker Compose text version"],
+  [/^ARG COMPOSE_X_MOD_VERSION=v0\.43\.0$/m, "patched Docker Compose x/mod version"],
   [/^ARG COMPOSE_DOCKER_MODULE_VERSION=v28\.5\.2\+incompatible$/m, "isolated Docker names-generator source version"],
   [/^ARG COMPOSE_DOCKER_MODULE_SUM=h1:DBX0Y0zAjZbSrm1uzOkdr1onVghKaftjlSWt4AFexzM=$/m, "isolated Docker names-generator module checksum"],
   [/^ARG COMPOSE_DOCKER_NAMESGENERATOR_SHA256=cd2f9528ad47ae7519d78e6381e0b2313fa9b5ff541814e95e06ebb187aa9b64$/m, "isolated Docker names-generator source checksum"]
@@ -1219,8 +1219,8 @@ for (const [invariant, message] of [
   ["go build -mod=readonly -buildvcs=false -trimpath", "read-only deterministic Compose build"],
   ["go list -mod=readonly -tags \"e2e\" -deps ./cmd | LC_ALL=C sort -u", "e2e-tagged Compose dependency reachability evidence"],
   ['test "$(grep \'^github.com/docker/docker/\' /out/evidence/docker-compose-go-dependencies.txt)" = "github.com/docker/docker/pkg/namesgenerator"', "Docker daemon package exclusion"],
-  ["go version -m /out/docker | grep -F \"go1.26.6\"", "Docker CLI Go version verification"],
-  ["go version -m /out/docker-compose | grep -F \"go1.26.6\"", "Compose Go version verification"],
+  ["go version -m /out/docker | grep -F \"go1.26.12\"", "Docker CLI Go version verification"],
+  ["go version -m /out/docker-compose | grep -F \"go1.26.12\"", "Compose Go version verification"],
   ['go version -m /out/docker-compose | grep -F "golang.org/x/mod" | grep -F "${COMPOSE_X_MOD_VERSION}"', "Compose x/mod verification"],
   ["go version -m /out/docker-compose | grep -F $'=>\\t/src/docker-namesgenerator\\t(devel)'", "Compose isolated Docker-module replacement verification"],
   ["go-buildinfo/docker-cli.modules.tsv", "Docker CLI linked-module inventory"],

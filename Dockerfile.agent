@@ -5,9 +5,9 @@ ARG DOCKER_CLI_SOURCE_SHA256=6e5c91d3a5a79db78cf989d07727d00e757aa0da4d135a3ce4b
 ARG COMPOSE_VERSION=5.5.0
 ARG COMPOSE_SOURCE_COMMIT=870908cc8f07f5e90acdf5d34dd1b96a4fe51d16
 ARG COMPOSE_SOURCE_SHA256=837b4f1b3c86db76c144d6e4cc558cb00e1faad5433c6a5587eb31752ec4d280
-ARG COMPOSE_GRPC_VERSION=1.82.1
-ARG GO_TEXT_VERSION=0.41.0
-ARG COMPOSE_X_MOD_VERSION=v0.40.0
+ARG COMPOSE_GRPC_VERSION=1.85.0
+ARG GO_TEXT_VERSION=0.44.0
+ARG COMPOSE_X_MOD_VERSION=v0.43.0
 ARG COMPOSE_DOCKER_MODULE_VERSION=v28.5.2+incompatible
 ARG COMPOSE_DOCKER_MODULE_SUM=h1:DBX0Y0zAjZbSrm1uzOkdr1onVghKaftjlSWt4AFexzM=
 ARG COMPOSE_DOCKER_NAMESGENERATOR_SHA256=cd2f9528ad47ae7519d78e6381e0b2313fa9b5ff541814e95e06ebb187aa9b64
@@ -30,7 +30,7 @@ RUN npm run build --workspace @composebastion/shared
 RUN npm run build --workspace @composebastion/agent
 RUN npm prune --omit=dev
 
-FROM --platform=$BUILDPLATFORM golang:1.26.6-alpine@sha256:af8d6740070b8906d12eae1c3e3ea0957fb63f492051ea05e354c38ef9fe88df AS docker-tools-builder
+FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS docker-tools-builder
 ENV GOTOOLCHAIN=local
 ARG TARGETOS
 ARG TARGETARCH
@@ -71,6 +71,8 @@ RUN set -eux; \
     cd /src/compose; \
     go mod edit -replace "github.com/docker/docker=/src/docker-namesgenerator"; \
     go get "google.golang.org/grpc@v${COMPOSE_GRPC_VERSION}"; \
+    go get "github.com/klauspost/compress@v1.20.3" "golang.org/x/net@v0.62.0" "golang.org/x/crypto@v0.59.0" \
+      "github.com/containerd/containerd/v2@v2.3.4" "github.com/go-openapi/swag/yamlutils@v0.27.1"; \
     go get "golang.org/x/text@v${GO_TEXT_VERSION}"; \
     go get "golang.org/x/mod@${COMPOSE_X_MOD_VERSION}"; \
     CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" \
@@ -81,8 +83,8 @@ RUN set -eux; \
         -ldflags="-s -w -X github.com/docker/compose/v5/internal.Version=v${COMPOSE_VERSION}" \
         -o /out/docker-compose ./cmd; \
     chmod 0755 /out/docker /out/docker-compose; \
-    go version -m /out/docker | grep -F "go1.26.6"; \
-    go version -m /out/docker-compose | grep -F "go1.26.6"; \
+    go version -m /out/docker | grep -F "go1.26.12"; \
+    go version -m /out/docker-compose | grep -F "go1.26.12"; \
     go version -m /out/docker-compose | grep -F "golang.org/x/mod" | grep -F "${COMPOSE_X_MOD_VERSION}"; \
     go version -m /out/docker-compose | grep -F $'=>\t/src/docker-namesgenerator\t(devel)'; \
     install -m 0644 /go/src/github.com/docker/cli/LICENSE /out/licenses/docker-cli-LICENSE.txt; \
@@ -150,7 +152,9 @@ LABEL org.opencontainers.image.title="ComposeBastion Agent" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.licenses="LicenseRef-ComposeBastion-SourceAvailable-PrivateUse-1.0"
 RUN set -eux; \
-    apk add --no-cache 'libcrypto3=3.5.10-r0' 'libssl3=3.5.10-r0'; \
+    apk add --no-cache 'libcrypto3=3.5.10-r0' 'libssl3=3.5.10-r0' \
+      'busybox=1.37.0-r24' 'busybox-binsh=1.37.0-r24' 'ssl_client=1.37.0-r24' \
+      'musl=1.2.5-r13' 'musl-utils=1.2.5-r13' 'zlib=1.4-r0'; \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY --from=docker-tools-builder /out/docker /usr/local/bin/docker

@@ -26,7 +26,7 @@ are the release evidence for these linked dependencies.
 | rclone | 1.74.4 (5bc93a2a7ab0ebd0a11352bc4968eabeffb18027) | MIT | app |
 | Docker CLI | 29.7.2 (a7dcaa6fdb6ed04aacbfdc76357fdae01605609e) | Apache-2.0 | agent |
 | Docker Compose | 5.5.0 (870908cc8f07f5e90acdf5d34dd1b96a4fe51d16) | Apache-2.0 | agent |
-| Go standard library | 1.26.6 | BSD-3-Clause | app and agent tool binaries |
+| Go standard library | 1.26.12 | BSD-3-Clause | app and agent tool binaries |
 
 ## License Summary
 
