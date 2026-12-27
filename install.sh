@@ -104,7 +104,7 @@ valid_integer "$START_TIMEOUT_SECONDS" || { printf '%s\n' 'COMPOSEBASTION_START_
 valid_env_value "$HTTP_BIND_VALUE" || { printf '%s\n' 'COMPOSEBASTION_HTTP_BIND_ADDRESS contains unsupported characters.' >&2; exit 64; }
 valid_ipv4_address "$HTTP_BIND_VALUE" || { printf '%s\n' 'COMPOSEBASTION_HTTP_BIND_ADDRESS must be a valid IPv4 address.' >&2; exit 64; }
 
-for required_command in docker curl openssl sed tail mktemp; do
+for required_command in docker curl openssl sed tail mktemp stat; do
   command -v "$required_command" >/dev/null 2>&1 || { printf 'Required command is not installed: %s\n' "$required_command" >&2; exit 1; }
 done
 docker compose version >/dev/null 2>&1 || fail 'Docker Compose v2 is required.'
@@ -172,8 +172,6 @@ else
   chmod 600 "$COMPOSE_FILE"
   mv "$environment_temporary" .env
   unset app_secret postgres_password
-  mkdir -p backups
-  chmod 750 backups
   write_state configured
 fi
 
@@ -192,8 +190,17 @@ case "$installed_secure_cookies" in true|false) ;; *) fail 'the persisted SECURE
 [ "$HTTP_BIND_WAS_SET" -eq 0 ] || [ "$HTTP_BIND_VALUE" = "$installed_bind" ] || fail 'the requested bind address differs from the persisted value; edit .env explicitly to change networking.'
 [ "$SECURE_COOKIES_WAS_SET" -eq 0 ] || [ "$SECURE_COOKIES_VALUE" = "$installed_secure_cookies" ] || fail 'the requested secure-cookie setting differs from the persisted value; edit .env explicitly to change it.'
 chmod 600 .env "$COMPOSE_FILE" "$STATE_FILE"
-mkdir -p backups
-chmod 750 backups
+# storage-init transfers ownership to the runtime UID. A retry may inspect
+# the directory but cannot chmod it, even to reapply the existing mode.
+[ ! -L backups ] || fail 'the backup directory must not be a symbolic link.'
+if [ ! -e backups ]; then
+  mkdir -m 750 backups || fail 'could not create the backup directory.'
+fi
+[ -d backups ] || fail 'the backup directory is not a directory.'
+backup_mode=$(stat -c '%a' backups 2>/dev/null || stat -f '%Lp' backups) || fail 'could not verify backup directory permissions.'
+if [ "$backup_mode" != 750 ]; then
+  chmod 750 backups || fail 'could not enforce backup directory mode 0750.'
+fi
 
 if [ "$current_stage" = configured ]; then
   docker compose --env-file .env -f "$COMPOSE_FILE" pull || fail 'container image pull failed. Check GHCR package read access and run docker login ghcr.io before retrying.'

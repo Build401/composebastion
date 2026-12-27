@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 
+const recoveryFile = ".github/workflows/recover-v1.3.0.yml";
 const workflowFiles = [
+  recoveryFile,
   ".github/workflows/ci.yml",
   ".github/workflows/codeql.yml",
   ".github/workflows/container-scan.yml",
@@ -856,7 +858,11 @@ const packageRun = String(releaseSteps[packageIndex]?.run ?? "");
 for (const invariant of ["scripts/package-release-assets.mjs", "scripts/extract-release-notes.mjs"]) {
   if (!packageRun.includes(invariant)) fail(`${publishFile}:publish-release: missing ${invariant}`);
 }
-const smokeRun = String(releaseSteps[smokeIndex]?.run ?? "");
+const smokeScript = "scripts/smoke-release-installers.sh";
+if (releaseSteps[smokeIndex]?.run !== `bash ${smokeScript}`) {
+  fail(`${publishFile}:publish-release: missing shared installer smoke test`);
+}
+const smokeRun = readFileSync(smokeScript, "utf8");
 for (const invariant of [
   "composebastion-install.sh",
   "composebastion-agent-install.sh",
@@ -904,6 +910,28 @@ if (!publicRun.includes("gh release verify")
 }
 
 const scanFile = ".github/workflows/container-scan.yml";
+// The installer recovery may only complete the existing draft, never push images.
+const recovery = workflows[recoveryFile];
+const recoveryVerify = recovery?.jobs?.verify;
+const recoveryPublish = recovery?.jobs?.publish;
+if (Object.keys(recovery?.on ?? {}).join() !== "workflow_dispatch"
+    || recovery?.env?.TAG !== "v1.3.0"
+    || !recoveryVerify?.if?.includes("github.ref == 'refs/heads/main' && github.ref_protected")
+    || recoveryVerify?.permissions?.contents !== "read" || recoveryVerify?.permissions?.packages !== "read"
+    || recoveryPublish?.needs !== "verify" || recoveryPublish?.if != null
+    || recoveryPublish?.permissions?.contents !== "write" || recoveryPublish?.permissions?.packages != null
+    || !publishBranchCondition.includes("needs.metadata.outputs.installer_recovery != 'true'")) {
+  fail(`${recoveryFile}: require manual protected-main recovery with separate read-only tests and no registry writes`);
+}
+const verifyRecoveryRun = (recoveryVerify?.steps ?? []).map((step) => step.run).join("\n");
+const publishRecoveryRun = (recoveryPublish?.steps ?? []).map((step) => step.run).join("\n");
+for (const check of ["gh attestation verify", "Release image security gate", "Promote verified stable image indexes", `bash ${smokeScript}`]) {
+  if (!verifyRecoveryRun.includes(check)) fail(`${recoveryFile}: missing ${check}`);
+}
+for (const check of ["499903846", "TESTED_CHECKSUMS", "diff -qr", "sha256sum --check", "--draft=false", "gh release verify"]) {
+  if (!publishRecoveryRun.includes(check)) fail(`${recoveryFile}: missing ${check}`);
+}
+
 const scan = workflows[scanFile];
 const containerConfig = scan?.jobs?.["container-config"];
 const imageScan = scan?.jobs?.["image-scan"];

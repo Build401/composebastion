@@ -380,6 +380,22 @@ For a beta branch publication, verify `:beta`, the exact prerelease
 `sha-${REVISION}-{amd64,arm64}` platform tags. Do not expect `v${VERSION}`,
 minor, `main`, or `latest` to move.
 
+## Recover the 1.3.0 installer draft
+
+The original v1.3.0 workflow promoted and attested the private images before
+the manager retry failed on the runtime-owned backup directory. The installer
+correction goes through a protected PR. Its merge still builds and scans all
+four images and leaves all existing registry aliases unchanged.
+
+After the four push workflows pass, run **Recover 1.3.0 installer** on
+`main`. This one-time workflow requires the direct installer-only successor
+of the tagged commit, the original promotion evidence and the same attested
+image pair. It runs the standard fresh-install and retry tests with read-only
+package access. Only then can the publisher update the manager installer and
+`SHA256SUMS` in the original draft. It verifies all seven files, identifies
+the installer commit in the release notes, and verifies the immutable release
+and public downloads. Keep the original tag and images unchanged.
+
 ## Post-Push Verification
 
 - Check GitHub Actions for CI, CodeQL, dependency review, container scans, and

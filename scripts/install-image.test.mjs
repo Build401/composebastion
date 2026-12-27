@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -227,4 +227,35 @@ test("image installer rejects invalid bind addresses and conflicting retry optio
     assert.equal(result.status, 1);
     assert.match(result.stderr, /differs from the persisted value/);
   } finally { await rm(conflict.directory, { recursive: true, force: true }); }
+});
+
+test("a retry accepts the protected backup directory after storage-init takes ownership", async () => {
+  const h = await harness();
+  try {
+    const first = run(h.baseEnv);
+    assert.equal(first.status, 0, first.stderr);
+    const backup = path.join(h.installation, "backups");
+    const config = await readFile(path.join(h.installation, ".env"), "utf8");
+    const realChmod = spawnSync("sh", ["-c", "command -v chmod"], { encoding: "utf8" }).stdout.trim();
+    // Linux rejects chmod by a non-owner even when the mode would be unchanged.
+    await executable(path.join(h.bin, "chmod"), `#!/bin/sh
+for name in "$@"; do
+  case "$name" in backups|*/backups) echo "backup directory owned by runtime" >&2; exit 1 ;; esac
+done
+exec "$REAL_CHMOD" "$@"
+`);
+    const retry = run(h.baseEnv, { REAL_CHMOD: realChmod });
+    assert.equal(retry.status, 0, retry.stderr);
+    assert.equal((await stat(backup)).mode & 0o777, 0o750);
+    assert.equal(await readFile(path.join(h.installation, ".env"), "utf8"), config);
+    await chmod(backup, 0o777);
+    const unsafe = run(h.baseEnv, { REAL_CHMOD: realChmod });
+    assert.notEqual(unsafe.status, 0);
+    assert.match(unsafe.stderr, /backup directory/);
+    await rm(backup, { recursive: true });
+    await symlink(h.directory, backup);
+    const linked = run(h.baseEnv, { REAL_CHMOD: realChmod });
+    assert.notEqual(linked.status, 0);
+    assert.match(linked.stderr, /symbolic link/);
+  } finally { await rm(h.directory, { recursive: true, force: true }); }
 });
