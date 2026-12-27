@@ -60,6 +60,7 @@ import {
 } from "./gitComposeIntegrity.js";
 import {
   deploymentEnvironmentBinding,
+  deploymentVariableReferences,
   interpolateDeploymentEnvironment,
   parseDeploymentEnvironment,
   redactErrorSensitiveValues,
@@ -724,11 +725,7 @@ function mergeRequestedEnv(
 
 export function extractDeploymentVariables(composeYaml: string, exampleEnv = "") {
   const variables = parseEnvText(exampleEnv, "example_env");
-  const expression = /\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:?[-?])([^}]*))?\}/g;
-  for (const match of composeYaml.matchAll(expression)) {
-    const key = match[1]!;
-    const operator = match[2] ?? "";
-    const rawDefault = match[3] ?? "";
+  for (const { key, operator, operand: rawDefault } of deploymentVariableReferences(composeYaml)) {
     const hasDefault = operator.includes("-");
     const secret = SECRET_NAME.test(key);
     const existing = variables.get(key);

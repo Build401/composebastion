@@ -48,6 +48,17 @@ describe("managed Traefik ingress", () => {
     expect(filterConfig).not.toContain("/top");
   });
 
+  it("only applies managed labels to declared service objects", () => {
+    const input = {
+      composeYaml: "services:\n  web:\n    image: nginx\n",
+      networkName: "ingress",
+      labels: { owner: "local" }
+    };
+    expect(() => applyManagedIngressLabels({ ...input, serviceName: "constructor" })).toThrow(/not found/);
+    const { composeYaml } = applyManagedIngressLabels({ ...input, serviceName: "web" });
+    expect(parseYaml(composeYaml).services.web.labels).toEqual(input.labels);
+  });
+
   it("preserves user labels and blocks ownership collisions", () => {
     const source = `services:\n  web:\n    image: nginx:1.29\n    expose: [80]\n    labels:\n      owner.label: keep\n`;
     const applied = applyManagedIngressLabels({

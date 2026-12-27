@@ -1,9 +1,9 @@
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseAgentEnvironment } from "../src/config.js";
-import { startOutboundAgentClient } from "../src/outboundClient.js";
+import { localAgentUrl, startOutboundAgentClient } from "../src/outboundClient.js";
 
 const localToken = "outbound-local-agent-token-that-is-long-enough";
 const enrollmentId = "00000000-0000-4000-8000-000000000001";
@@ -40,6 +40,23 @@ class FakeWebSocket {
     for (const listener of this.listeners.get(event) ?? []) listener(value);
   }
 }
+
+describe("local command routing", () => {
+  it("keeps file queries and container streams on the configured loopback port", () => {
+    const route = "api/files/read?path=%2Ftmp%2Fcomposebastion%2Fa%20b";
+    expect(localAgentUrl(9077, "GET", route).href).toBe("http://127.0.0.1:9077/" + route);
+    expect(localAgentUrl(9077, "GET", "api/containers/app-1/logs-stream?tail=50").origin)
+      .toBe("http://127.0.0.1:9077");
+    expect(localAgentUrl(9077, "POST", "api/run").pathname).toBe("/api/run");
+  });
+
+  it("requires an exact method, route and query shape", () => {
+    expect(() => localAgentUrl(9077, "GET", "api/run")).toThrow(/unsupported/);
+    expect(() => localAgentUrl(9077, "POST", "api/files/write-extra")).toThrow(/unsupported/);
+    expect(() => localAgentUrl(9077, "GET", "api/files/stat?path=a&path=b")).toThrow(/unsupported/);
+    expect(() => localAgentUrl(9077, "GET", "https://example.invalid")).toThrow(/unsupported/);
+  });
+});
 
 describe("outbound agent client", () => {
   let stateDirectory = "";
@@ -91,6 +108,33 @@ describe("outbound agent client", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(FakeWebSocket.instances).toHaveLength(2);
     restarted.stop();
+  });
+
+  it("loads existing command journals and records interrupted work without replay", async () => {
+    const commandId = "00000000-0000-4000-8000-000000000003";
+    const journal = path.join(stateDirectory, "outbound-state.json");
+    await writeFile(journal, JSON.stringify({
+      credential,
+      operations: {
+        [commandId]: {
+          commandId, payloadDigest: "d".repeat(64), remoteOperationId: null,
+          status: "running", result: null, updatedAt: new Date().toISOString()
+        }
+      }
+    }), { mode: 0o600 });
+    const client = await startOutboundAgentClient(parseAgentEnvironment({
+      NODE_ENV: "production", AGENT_TOKEN: localToken,
+      OUTBOUND_MANAGER_URL: "https://manager.example.test", OUTBOUND_AGENT_STATE_DIR: stateDirectory
+    }), "1.3.0-beta.1");
+    try {
+      const state = JSON.parse(await readFile(journal, "utf8"));
+      expect(state.operations[commandId]).toMatchObject({
+        status: "failed", result: { code: "AGENT_RESTARTED_DURING_COMMAND" }
+      });
+      expect((await stat(journal)).mode & 0o777).toBe(0o600);
+    } finally {
+      client.stop();
+    }
   });
 
   it("refuses plaintext manager transport in production", async () => {

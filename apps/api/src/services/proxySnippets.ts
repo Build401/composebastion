@@ -30,16 +30,22 @@ function composeDocument(composeYaml: string) {
   return parsed;
 }
 
+function declaredService(document: ComposeDocument, name: string) {
+  if (!document.services || !Object.hasOwn(document.services, name)) return null;
+  const service = document.services[name];
+  return service && typeof service === "object" && !Array.isArray(service) ? service : null;
+}
+
 function labelsAsMap(labels: ComposeService["labels"]) {
-  const result: Record<string, string> = {};
+  const result = new Map<string, string>();
   if (Array.isArray(labels)) {
     for (const entry of labels) {
       if (typeof entry !== "string") continue;
       const separator = entry.indexOf("=");
-      result[separator < 0 ? entry : entry.slice(0, separator)] = separator < 0 ? "" : entry.slice(separator + 1);
+      result.set(separator < 0 ? entry : entry.slice(0, separator), separator < 0 ? "" : entry.slice(separator + 1));
     }
   } else if (labels && typeof labels === "object") {
-    for (const [key, value] of Object.entries(labels)) result[key] = value === null || value === undefined ? "" : String(value);
+    for (const [key, value] of Object.entries(labels)) result.set(key, value === null || value === undefined ? "" : String(value));
   }
   return result;
 }
@@ -83,12 +89,12 @@ export function applyManagedIngressLabels(input: {
   previouslyManagedKeys?: string[];
 }) {
   const document = composeDocument(input.composeYaml);
-  const service = document.services?.[input.serviceName];
+  const service = declaredService(document, input.serviceName);
   if (!service) throw new Error(`Service '${input.serviceName}' was not found in compose YAML`);
   const existing = labelsAsMap(service.labels);
   const owned = new Set(input.previouslyManagedKeys ?? []);
   const collisions = Object.entries(input.labels)
-    .filter(([key, value]) => key in existing && existing[key] !== value && !owned.has(key))
+    .filter(([key, value]) => existing.has(key) && existing.get(key) !== value && !owned.has(key))
     .map(([key]) => key);
   if (collisions.length > 0) {
     throw Object.assign(new Error(`ComposeBastion will not overwrite user-owned Traefik labels: ${collisions.join(", ")}`), {
@@ -97,8 +103,8 @@ export function applyManagedIngressLabels(input: {
       collisions
     });
   }
-  for (const [key, value] of Object.entries(input.labels)) existing[key] = value;
-  service.labels = existing;
+  for (const [key, value] of Object.entries(input.labels)) existing.set(key, value);
+  service.labels = Object.fromEntries(existing);
   service.networks = { ...networksAsMap(service.networks), [input.networkName]: null };
   document.networks = { ...(document.networks ?? {}), [input.networkName]: { external: true, name: input.networkName } };
   return { composeYaml: stringifyYaml(document, { lineWidth: 0 }), managedLabelKeys: Object.keys(input.labels).sort() };
@@ -110,18 +116,18 @@ export function removeManagedIngressLabels(input: {
   managedLabelKeys: string[];
 }) {
   const document = composeDocument(input.composeYaml);
-  const service = document.services?.[input.serviceName];
+  const service = declaredService(document, input.serviceName);
   if (!service) throw new Error(`Service '${input.serviceName}' was not found in compose YAML`);
   const labels = labelsAsMap(service.labels);
-  for (const key of input.managedLabelKeys) delete labels[key];
-  if (Object.keys(labels).length > 0) service.labels = labels;
+  for (const key of input.managedLabelKeys) labels.delete(key);
+  if (labels.size > 0) service.labels = Object.fromEntries(labels);
   else delete service.labels;
   return stringifyYaml(document, { lineWidth: 0 });
 }
 
 export function declaredServicePorts(composeYaml: string, serviceName: string) {
   const document = composeDocument(composeYaml);
-  const service = document.services?.[serviceName];
+  const service = declaredService(document, serviceName);
   if (!service) throw new Error(`Service '${serviceName}' was not found in compose YAML`);
   const ports = new Set<number>();
   for (const exposed of service.expose ?? []) {

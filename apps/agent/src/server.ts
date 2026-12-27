@@ -121,7 +121,9 @@ function streamLinesFromBuffer(buffer: { value: string }, chunk: Buffer, onLine:
   for (const line of lines) onLine(line);
 }
 
-async function execDocker(parsed: ParsedDockerCommand, timeout: number) {
+async function execDocker(parsed: ParsedDockerCommand, requestedTimeout: number) {
+  // Keep both the CLI timeout and its process-group watchdog within the API bound.
+  const timeout = Math.min(600_000, Math.max(1_000, requestedTimeout));
   return new Promise<DockerCommandResult>((resolve) => {
     let timedOutByWatchdog = false;
     let watchdog: ReturnType<typeof setTimeout>;
@@ -256,7 +258,7 @@ async function writeAgentFileAtomically(target: string, content: string) {
   await assertAgentParentPath(parent, true);
   const temporaryPath = path.join(
     parent,
-    `.${path.basename(target)}.composebastion-${randomUUID()}.tmp`
+    `.composebastion-${randomUUID()}.tmp`
   );
   let file: Awaited<ReturnType<typeof open>> | null = null;
   try {

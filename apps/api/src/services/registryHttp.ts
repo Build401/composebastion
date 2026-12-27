@@ -1,8 +1,7 @@
 import http from "node:http";
 import https from "node:https";
-import type { LookupAddress } from "node:dns";
 import { lookup as dnsLookup } from "node:dns/promises";
-import net, { type LookupFunction } from "node:net";
+import net from "node:net";
 import { isPrivateIp } from "./ssrf.js";
 
 export type RegistryResolvedAddress = { address: string; family: number };
@@ -148,19 +147,10 @@ async function requestOnce(
   );
   const transport = url.protocol === "https:" ? https : http;
   const maxBytes = options.maxBytes ?? 8 * 1024 * 1024;
-  const pinnedLookup: LookupFunction = (_hostname, lookupOptions, callback) => {
-    if (typeof lookupOptions === "object" && lookupOptions.all) {
-      (callback as (error: NodeJS.ErrnoException | null, addresses: LookupAddress[]) => void)(null, [
-        { address: selected.address, family: selected.family }
-      ]);
-      return;
-    }
-    (callback as (error: NodeJS.ErrnoException | null, address: string, family: number) => void)(
-      null,
-      selected.address,
-      selected.family
-    );
-  };
+  // Connect only to the address approved above. Preserve the original authority
+  // for virtual hosts and TLS while preventing reuse of a different origin's socket.
+  const host = url.hostname.replace(/^\[|\]$/g, "");
+  const requestHeaders = Object.fromEntries(Object.entries(headers).filter(([key]) => key.toLowerCase() !== "host"));
   const requestDeadlineMs = remainingDeadlineMs(deadlineAt);
 
   return new Promise<RegistryHttpResponse>((resolve, reject) => {
@@ -172,11 +162,14 @@ async function requestOnce(
       if (deadlineTimer) clearTimeout(deadlineTimer);
       handler();
     };
-    const request = transport.request(url, {
+    const request = transport.request({
+      hostname: selected.address,
+      port: url.port || (url.protocol === "https:" ? 443 : 80),
+      path: url.pathname + url.search,
       method: options.method ?? "GET",
-      headers,
-      lookup: pinnedLookup,
-      servername: url.hostname.replace(/^\[|\]$/g, "")
+      headers: { ...requestHeaders, Host: url.host },
+      agent: false,
+      servername: net.isIP(host) ? "" : host
     }, (response) => {
       const declaredLength = Number(response.headers["content-length"] ?? 0);
       if ((options.method ?? "GET") !== "HEAD" && declaredLength > maxBytes) {

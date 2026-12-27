@@ -62,17 +62,23 @@ describe("guarded registry HTTP transport", () => {
     expect(forwardedAuthorization).toBeUndefined();
   });
 
-  it("connects to the selected address when Node requests all lookup results", async () => {
-    const loopbackOrigin = new URL(await listen((_request, response) => response.end("pinned")));
+  it("connects to the approved address and preserves the registry authority and query", async () => {
+    const loopbackOrigin = new URL(await listen((request, response) => {
+      response.end(JSON.stringify({ host: request.headers.host, url: request.url }));
+    }));
     const savedOrigin = `http://saved.registry.test:${loopbackOrigin.port}`;
 
-    const response = await guardedRegistryRequest(`${savedOrigin}/v2/`, {
+    const response = await guardedRegistryRequest(savedOrigin + "/v2/?page=2", {
+      headers: { Host: "other.example.test" },
       policy: { trustedOrigins: [savedOrigin] },
       resolve: async () => [{ address: "127.0.0.1", family: 4 }]
     });
 
     expect(response.status).toBe(200);
-    expect(response.body.toString("utf8")).toBe("pinned");
+    expect(JSON.parse(response.body.toString("utf8"))).toEqual({
+      host: new URL(savedOrigin).host,
+      url: "/v2/?page=2"
+    });
   });
 
   it("rejects credential-bearing cleartext requests unless the exact saved registry is insecure", async () => {

@@ -364,7 +364,7 @@ export function normalizeBackupTargetUpdate(
       { statusCode: 400 }
     );
   }
-  const nextConfig: Record<string, unknown> = {
+  let nextConfig: Record<string, unknown> = {
     ...publicBackupTargetConfig(current.kind, current.config),
     ...publicBackupTargetConfig(current.kind, input.config)
   };
@@ -468,9 +468,7 @@ export function normalizeBackupTargetUpdate(
       // SMB's object path is defined by the share and optional subpath. Never
       // retain or accept an independent hidden remotePath that can diverge.
       nextRemotePath = buildSmbRemotePath(share, subPath);
-      nextConfig.provider = provider;
-      nextConfig.remoteName = remoteName;
-      nextConfig.remotePath = nextRemotePath;
+
       const smbConfig: Record<string, unknown> = {
         server,
         share
@@ -491,10 +489,7 @@ export function normalizeBackupTargetUpdate(
       if (port !== null || smbValueWasProvided("port") || retainSmbFieldShape("port")) {
         smbConfig.port = port;
       }
-      nextConfig.smb = smbConfig;
-      for (const key of Object.keys(nextConfig)) {
-        if (!["provider", "remoteName", "remotePath", "smb"].includes(key)) delete nextConfig[key];
-      }
+      nextConfig = { provider, remoteName, remotePath: nextRemotePath, smb: smbConfig };
 
       // Imported rclone config is incompatible with the supported SMB builder.
       genericConfig = null;
@@ -530,12 +525,8 @@ export function normalizeBackupTargetUpdate(
       nextRemotePath = emptyToNull(requestedRemotePath)
         ?? (providerChanged ? null : emptyToNull(current.remote_path ?? current.config.remotePath))
         ?? "composebastion";
-      nextConfig.provider = provider;
-      nextConfig.remoteName = remoteName;
-      nextConfig.remotePath = nextRemotePath;
-      for (const key of Object.keys(nextConfig)) {
-        if (!["provider", "remoteName", "remotePath"].includes(key)) delete nextConfig[key];
-      }
+
+      nextConfig = { provider, remoteName, remotePath: nextRemotePath };
       // SMB passwords and provider-specific public settings cannot remain
       // dormant when an imported provider becomes active.
       genericCredentials = null;

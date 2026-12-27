@@ -26,7 +26,8 @@ export const hostPathAllowedRoots = parseHostPathAllowedRoots(env.BACKUP_HOST_PA
 
 export function normalizeHostBackupPath(value: string, label = "Host path") {
   rejectControlCharacters(value, label);
-  const normalized = normalizeRemotePath(value).replace(/\/+$/, "") || "/";
+  const absolute = normalizeRemotePath(value);
+  const normalized = absolute.length > 1 && absolute.endsWith("/") ? absolute.slice(0, -1) : absolute;
   if (normalized === "/") {
     throw new Error(`${label} cannot be /`);
   }

@@ -117,6 +117,14 @@ describe("Compose analysis helpers", () => {
     expect(compose.volumes).toHaveProperty("app-data-1");
   });
 
+  it("keeps adjacent variable defaults, required flags and incomplete text separate", () => {
+    const variables = extractDeploymentVariables("${TAG:-stable}${USER?required}${PARTIAL:-unfinished");
+    expect(variables).toMatchObject([
+      { key: "TAG", defaultValue: "stable", required: false },
+      { key: "USER", required: true }
+    ]);
+  });
+
   it("keeps secret-looking values blank while retaining safe defaults", () => {
     const variables = extractDeploymentVariables(
       "services:\n  app:\n    image: acme/app:${TAG:-latest}\n    environment:\n      API_TOKEN: ${API_TOKEN}\n",

@@ -107,6 +107,8 @@ describe.skipIf(!integrationEnabled)("outbound agent integration", () => {
     });
     await waitFor(() => socket.sent.some((message) => message.type === "command"));
     const command = socket.sent.find((message) => message.type === "command")!;
+    expect(command.payload.nonce).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(command.payloadDigest).toBe(digest(JSON.stringify(command.payload)));
     const result = { ok: true, response: { ok: true, status: 200, body: '{"ok":true}' } };
     const serialized = JSON.stringify(result);
     socket.emit("message", JSON.stringify(envelope({
