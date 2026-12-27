@@ -121,12 +121,14 @@ function streamLinesFromBuffer(buffer: { value: string }, chunk: Buffer, onLine:
   for (const line of lines) onLine(line);
 }
 
-async function execDocker(parsed: ParsedDockerCommand, requestedTimeout: number) {
+async function execDocker(parsed: ParsedDockerCommand, timeout: number) {
   // Keep both the CLI timeout and its process-group watchdog within the API bound.
-  const timeout = Math.min(600_000, Math.max(1_000, requestedTimeout));
+  if (!Number.isSafeInteger(timeout) || timeout < 1_000 || timeout > 600_000) {
+    throw new RangeError("Docker command timeout must be between 1 second and 10 minutes.");
+  }
   return new Promise<DockerCommandResult>((resolve) => {
     let timedOutByWatchdog = false;
-    let watchdog: ReturnType<typeof setTimeout>;
+    const watchdog = AbortSignal.timeout(timeout);
     let forceKill: ReturnType<typeof setTimeout> | undefined;
     const options: ExecFileOptionsWithStringEncoding & { detached: boolean } = {
       cwd: parsed.cwd,
@@ -138,7 +140,7 @@ async function execDocker(parsed: ParsedDockerCommand, requestedTimeout: number)
       maxBuffer: 10 * 1024 * 1024
     };
     const child = execFile("docker", parsed.args, options, (error: ExecFileException | null, stdout: string, stderr: string) => {
-      clearTimeout(watchdog);
+      watchdog.removeEventListener("abort", terminateGroup);
       if (forceKill) clearTimeout(forceKill);
       // A completed CLI must not leave a plugin/helper from this exact
       // invocation running. This is especially important after maxBuffer or
@@ -162,14 +164,15 @@ async function execDocker(parsed: ParsedDockerCommand, requestedTimeout: number)
         outcome: timedOut ? "timed_out" : "failed"
       });
     });
-    watchdog = setTimeout(() => {
+    function terminateGroup() {
       timedOutByWatchdog = true;
       signalDetachedProcessGroup(child, "SIGTERM");
       forceKill = setTimeout(
         () => signalDetachedProcessGroup(child, "SIGKILL", true),
         5_000
       );
-    }, timeout);
+    }
+    watchdog.addEventListener("abort", terminateGroup, { once: true });
     if (parsed.stdin !== undefined) child.stdin?.end(parsed.stdin);
   });
 }

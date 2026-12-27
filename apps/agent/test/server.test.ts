@@ -209,6 +209,16 @@ describe("agent server", () => {
     }, "Agent rate limits configured");
   });
 
+  it("rejects command timeouts outside the supported interval before starting Docker", async () => {
+    const before = state.execOptions.length;
+    for (const timeoutMs of [999, 600_001, 1_000.5]) {
+      await expect(route("POST", "/api/run")({
+        body: { command: "docker pull registry.example.test/app:1", timeoutMs }
+      }, createReply())).rejects.toThrow();
+    }
+    expect(state.execOptions).toHaveLength(before);
+  });
+
   it("honors the requested bounded timeout and exposes terminal operation proof", async () => {
     const operationId = "a".repeat(64);
     setExecResult(["pull", "registry.example.test/app:1"], {
