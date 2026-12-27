@@ -31,6 +31,22 @@ the base images all support the device.
 - Use the agent image install on remote Docker hosts that should report
   heartbeats, live logs, host stats, and run queued Docker work locally.
 
+## Private image access
+
+The 1.3.0 release files are public. The app and agent images are private.
+Ask a Build401 package administrator for read access to the app package on
+the manager and the agent package on each agent host. For each host, sign in
+as the account that will run Docker Compose and run `docker login ghcr.io`.
+Use your GitHub username and a [personal access token (classic)](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)
+with `read:packages` at the password prompt. Keep registry credentials out of
+Compose files, installer arguments and `.env`.
+
+Check access with `docker pull ghcr.io/build401/composebastion-app:1.3.0` on
+the manager or `docker pull ghcr.io/build401/composebastion-agent:1.3.0`
+on agent hosts. If a pull is denied, check the account and package grant
+before retrying the installer. For SSH updates, the remote account running
+Docker must also have access.
+
 ## Current Published Release
 
 The most recent published stable release is `v1.3.0`.

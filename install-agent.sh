@@ -182,7 +182,7 @@ valid_secret "$installed_token" || fail 'the persisted agent token is missing, u
 for rate_value in "$installed_read_rate" "$installed_run_rate" "$installed_file_rate" "$installed_stream_rate"; do valid_integer "$rate_value" || fail 'a persisted agent rate limit is invalid.'; done
 chmod 600 .env "$COMPOSE_FILE" "$STATE_FILE"
 
-if [ "$current_stage" = configured ]; then docker compose --env-file .env -f "$COMPOSE_FILE" pull || fail 'agent image pull failed.'; write_state pulled; fi
+if [ "$current_stage" = configured ]; then docker compose --env-file .env -f "$COMPOSE_FILE" pull || fail 'agent image pull failed. Check GHCR package read access and run docker login ghcr.io before retrying.'; write_state pulled; fi
 if [ "$current_stage" = pulled ] || [ "$current_stage" = started ] || [ "$current_stage" = ready ]; then docker compose --env-file .env -f "$COMPOSE_FILE" up -d || fail 'agent startup failed.'; write_state started; fi
 
 deadline=$(( $(date +%s) + START_TIMEOUT_SECONDS ))

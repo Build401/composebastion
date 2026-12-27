@@ -844,6 +844,14 @@ const publicIndex = releaseSteps.findIndex((step) => step.name === "Verify the i
 if (packageIndex < 0 || draftIndex <= packageIndex || smokeIndex <= draftIndex || publishIndex <= smokeIndex || publicIndex <= publishIndex) {
   fail(`${publishFile}:publish-release: package, draft verification, smoke, publication, and public verification must remain ordered`);
 }
+const installerLogin = actionStep(publishRelease, "docker/login-action");
+if (!installerLogin || installerLogin.if != null || releaseSteps.indexOf(installerLogin) <= draftIndex
+    || releaseSteps.indexOf(installerLogin) >= smokeIndex
+    || installerLogin.with?.registry !== "${{ env.REGISTRY }}"
+    || installerLogin.with?.username !== "${{ github.actor }}"
+    || installerLogin.with?.password !== "${{ secrets.GITHUB_TOKEN }}") {
+  fail(`${publishFile}:publish-release: log in to GHCR with the read-only package permission before installer checks`);
+}
 const packageRun = String(releaseSteps[packageIndex]?.run ?? "");
 for (const invariant of ["scripts/package-release-assets.mjs", "scripts/extract-release-notes.mjs"]) {
   if (!packageRun.includes(invariant)) fail(`${publishFile}:publish-release: missing ${invariant}`);

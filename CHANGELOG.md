@@ -2,6 +2,14 @@
 
 ## [v1.3.0] - 2026-12-27
 
+### Image access
+
+The GitHub release assets are public. The 1.3.0 app and agent images are
+private. You need read access to the relevant Build401 package on each
+Docker host. Run `docker login ghcr.io` as the account that runs Docker
+Compose before installing or upgrading. See the
+[installation guide](https://github.com/Build401/composebastion/blob/v1.3.0/docs/installation.md#private-image-access).
+
 ### What's new
 
 - Manage apps from a single dashboard with direct access links and fleet

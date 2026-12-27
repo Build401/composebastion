@@ -196,7 +196,7 @@ mkdir -p backups
 chmod 750 backups
 
 if [ "$current_stage" = configured ]; then
-  docker compose --env-file .env -f "$COMPOSE_FILE" pull || fail 'container image pull failed.'
+  docker compose --env-file .env -f "$COMPOSE_FILE" pull || fail 'container image pull failed. Check GHCR package read access and run docker login ghcr.io before retrying.'
   write_state pulled
 fi
 if [ "$current_stage" = pulled ] || [ "$current_stage" = started ] || [ "$current_stage" = ready ]; then

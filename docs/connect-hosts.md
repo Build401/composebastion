@@ -35,6 +35,13 @@ Recommended SSH host settings:
 - Tags: environment or ownership labels such as `prod`, `lab`, `media`, or
   `edge`.
 
+## Agent image access
+
+Both agent modes use a private image for 1.3.0. Follow the
+[GHCR sign-in steps](installation.md#private-image-access) on the agent host
+before starting either installation. The Docker account needs read access
+to `ghcr.io/build401/composebastion-agent`.
+
 ## Outbound Agent Mode
 
 Outbound mode is the recommended agent transport for remote, edge, home-lab,

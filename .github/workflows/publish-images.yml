@@ -897,12 +897,18 @@ jobs:
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
-          release_json="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}" 2>/dev/null || true)"
-          if [ -z "${release_json}" ]; then
+          # Include drafts when resuming. A failed API request must stop the job.
+          releases="$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100")"
+          state="$(jq -er --arg tag "${tag}" '
+            [.[][] | select(.tag_name == $tag)] |
+            if length == 0 then "absent"
+            elif length != 1 then error("Multiple releases for this tag")
+            elif .[0].draft then "draft" else "published" end
+          ' <<<"${releases}")"
+          if [ "${state}" = absent ]; then
             gh release create "${tag}" --verify-tag --draft --title "ComposeBastion ${tag}" --notes-file /tmp/release-notes.md
-            release_json="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}")"
           fi
-          if [ "$(jq -r '.draft' <<<"${release_json}")" = false ]; then
+          if [ "${state}" = published ]; then
             mkdir -p /tmp/existing-release-assets
             gh release download "${tag}" --dir /tmp/existing-release-assets
             expected_assets=$'SHA256SUMS\nagent-compose.image.yml\nagent-compose.outbound.image.yml\ncomposebastion-agent-install.sh\ncomposebastion-install.sh\ncomposebastion.env.example\ndocker-compose.image.yml'
@@ -917,6 +923,13 @@ jobs:
           test "$(find /tmp/downloaded-release-assets -maxdepth 1 -type f -printf '%f\n' | sort)" = "${expected_assets}"
           for asset in /tmp/release-assets/*; do cmp "${asset}" "/tmp/downloaded-release-assets/$(basename "${asset}")"; done
           (cd /tmp/downloaded-release-assets && sha256sum --check SHA256SUMS)
+
+      - name: Log in to GHCR for read-only installer checks
+        uses: docker/login-action@af1e73f918a031802d376d3c8bbc3fe56130a9b0 # v4.4.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Smoke test the exact manager and agent release assets
         shell: bash
@@ -983,8 +996,9 @@ jobs:
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
-          release_json="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}")"
-          if [ "$(jq -r '.draft' <<<"${release_json}")" = false ]; then exit 0; fi
+          release_json="$(gh release view "${tag}" --json tagName,isDraft)"
+          jq -e --arg tag "${tag}" '.tagName == $tag and (.isDraft | type == "boolean")' <<<"${release_json}" >/dev/null
+          if [ "$(jq -r '.isDraft' <<<"${release_json}")" = false ]; then exit 0; fi
           mkdir -p /tmp/prepublish-release-assets
           gh release download "${tag}" --dir /tmp/prepublish-release-assets
           expected_assets=$'SHA256SUMS\nagent-compose.image.yml\nagent-compose.outbound.image.yml\ncomposebastion-agent-install.sh\ncomposebastion-install.sh\ncomposebastion.env.example\ndocker-compose.image.yml'

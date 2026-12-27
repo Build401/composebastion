@@ -79,6 +79,11 @@ needed only for source development.
 
 ### Option A: Pull The Published Image
 
+The 1.3.0 app and agent images are **private**. Each Docker host needs
+[read access to its GHCR package](docs/installation.md#private-image-access).
+Run `docker login ghcr.io` as the account that runs Docker Compose before
+using the installer. The release files are public.
+
 ```bash
 curl -fsSL https://github.com/Build401/composebastion/releases/download/v1.3.0/composebastion-install.sh | sh
 ```
