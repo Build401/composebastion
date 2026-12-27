@@ -1128,21 +1128,24 @@ function requirePinnedExternalImages(file, dockerfile) {
 
 requirePinnedExternalImages("Dockerfile", appDockerfile);
 requirePinnedExternalImages("Dockerfile.agent", agentDockerfile);
-if (!/^ARG TRIVY_VERSION=0\.74\.0$/m.test(appDockerfile)) fail("Dockerfile: embedded Trivy must be 0.74.0");
-if (!/^ARG TRIVY_SOURCE_COMMIT=e1fd17a0ea4a8cf24bc4b4dd7e2cfbf4bb31b994$/m.test(appDockerfile)
-    || !/^ARG TRIVY_SOURCE_SHA256=285594b257470eb444fd2836be95a835565ee600382320c977b3993d8efbb767$/m.test(appDockerfile)
-    || !/^ARG TRIVY_AMD64_SHA256=2ae6fe3ee734b7fdf11335663e18c75ea12dccc76062f09f164a3b0f8be4371a$/m.test(appDockerfile)
-    || !/^ARG TRIVY_ARM64_SHA256=b94ce1976bbf3c15b514b605ee88be7c6d94a29be2302847ff01cb794d47aad5$/m.test(appDockerfile)) {
-  fail("Dockerfile: embedded Trivy release and source assets must be pinned to the reviewed v0.74.0 checksums");
+if (!/^ARG TRIVY_VERSION=0\.77\.0$/m.test(appDockerfile)) fail("Dockerfile: embedded Trivy must be 0.77.0");
+if (!/^ARG TRIVY_SOURCE_COMMIT=4443afacf0ed5869ea54462418ba06d9aaecdc0d$/m.test(appDockerfile)
+    || !/^ARG TRIVY_SOURCE_SHA256=ddcc9afd174672a7eabb56c2233f374faffdf1af8800ee4e2cf8dcc38a16501b$/m.test(appDockerfile)
+    || !/^ARG TRIVY_AMD64_SHA256=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6$/m.test(appDockerfile)
+    || !/^ARG TRIVY_ARM64_SHA256=fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595$/m.test(appDockerfile)) {
+  fail("Dockerfile: embedded Trivy release and source assets must be pinned to the reviewed v0.77.0 checksums");
 }
-if (!/^ARG TRIVY_ORAS_VERSION=v2\.6\.2$/m.test(appDockerfile)
-    || !/^ARG TRIVY_GO_GIT_VERSION=v5\.19\.2$/m.test(appDockerfile)
+if (!/^ARG TRIVY_ORAS_VERSION=v2\.7\.0$/m.test(appDockerfile)
+    || !/^ARG TRIVY_GO_GIT_VERSION=v5\.19\.3$/m.test(appDockerfile)
     || !appDockerfile.includes(goBuilder)) {
   fail("Dockerfile: embedded Trivy must retain the reviewed ORAS, go-git, and patched Go build inventory");
 }
 for (const [invariant, message] of [
   [nodeBase, "pinned multi-architecture Node base"],
   ["apk add --no-cache 'libcrypto3=3.5.10-r0' 'libssl3=3.5.10-r0'", "exact fixed Alpine OpenSSL packages"],
+  ["'busybox=1.37.0-r24' 'busybox-binsh=1.37.0-r24' 'ssl_client=1.37.0-r24'", "exact BusyBox packages"],
+  ["'musl=1.2.5-r13' 'musl-utils=1.2.5-r13' 'zlib=1.4-r0'", "exact musl and zlib packages"],
+  ['go get "github.com/klauspost/compress@v1.20.3" "golang.org/x/net@v0.62.0" "golang.org/x/crypto@v0.59.0"', "patched compression and networking modules"],
   ["ENV GOTOOLCHAIN=local", "local-only pinned Go toolchain"],
   ['trivy_${TRIVY_VERSION}_Linux-${trivy_asset_arch}.tar.gz', "official architecture-specific Trivy release asset"],
   ['echo "${trivy_asset_sha256}  /tmp/trivy-release.tar.gz" | sha256sum -c -', "Trivy release checksum verification"],
@@ -1152,6 +1155,7 @@ for (const [invariant, message] of [
   ['go version -m /out/trivy | grep -F "oras.land/oras-go/v2"', "embedded ORAS version verification"],
   ['go version -m /out/trivy | grep -F "github.com/go-git/go-git/v5"', "embedded go-git version verification"],
   ['if go version -m /out/trivy | grep -F "github.com/moby/go-archive"', "vulnerable go-archive dependency exclusion"],
+  ['"github.com/go-chi/chi/v5@v5.3.0" "golang.org/x/image@v0.45.0"', "patched rclone router and image modules"],
   ["ARG RCLONE_VERSION=1.74.4", "reviewed rclone version"],
   ["ARG RCLONE_SOURCE_COMMIT=5bc93a2a7ab0ebd0a11352bc4968eabeffb18027", "reviewed rclone source commit"],
   ["ARG RCLONE_SOURCE_SHA256=1d604c49673ddbb8829563c6768d3d69cd0a8ddc4a0beec3b42a9dae3ea34a63", "rclone source checksum"],
@@ -1163,7 +1167,7 @@ for (const [invariant, message] of [
   ['go get "google.golang.org/grpc@v${GO_GRPC_VERSION}"', "patched manager-tool gRPC dependency"],
   ['go get "golang.org/x/text@v${GO_TEXT_VERSION}"', "patched manager-tool text dependency"],
   ["go build -mod=readonly -buildvcs=false -trimpath", "read-only deterministic manager-tool builds"],
-  ["go version -m /out/trivy | grep -F \"go1.26.6\"", "Trivy Go version verification"],
+  ["go version -m /out/trivy | grep -F \"go1.27.4\"", "Trivy Go version verification"],
   ["go version -m /out/rclone | grep -F \"go1.26.12\"", "rclone Go version verification"],
   ["COPY --from=trivy-builder /out/licenses/ /licenses/third-party/", "Trivy/ORAS/Go licenses"],
   ["COPY --from=rclone-builder /out/licenses/ /licenses/third-party/", "rclone license and linked-module evidence"],
@@ -1201,10 +1205,14 @@ for (const [pattern, message] of [
 for (const [invariant, message] of [
   [nodeBase, "pinned multi-architecture Node base"],
   [goBuilder, "pinned multi-architecture Go builder"],
+  ["'busybox=1.37.0-r24' 'busybox-binsh=1.37.0-r24' 'ssl_client=1.37.0-r24'", "exact BusyBox packages"],
+  ["'musl=1.2.5-r13' 'musl-utils=1.2.5-r13' 'zlib=1.4-r0'", "exact musl and zlib packages"],
+  ['go get "github.com/klauspost/compress@v1.20.3" "golang.org/x/net@v0.62.0" "golang.org/x/crypto@v0.59.0"', "patched compression and networking modules"],
   ["ENV GOTOOLCHAIN=local", "local-only pinned Go toolchain"],
   ["apk add --no-cache 'libcrypto3=3.5.10-r0' 'libssl3=3.5.10-r0'", "exact fixed Alpine OpenSSL packages"],
   ['echo "${DOCKER_CLI_SOURCE_SHA256}  /tmp/docker-cli.tar.gz" | sha256sum -c -', "Docker CLI source checksum verification"],
   ['echo "${COMPOSE_SOURCE_SHA256}  /tmp/compose.tar.gz" | sha256sum -c -', "Docker Compose source checksum verification"],
+  ['"github.com/containerd/containerd/v2@v2.3.4" "github.com/go-openapi/swag/yamlutils@v0.27.1"', "patched Compose containerd and YAML modules"],
   ['go get "google.golang.org/grpc@v${COMPOSE_GRPC_VERSION}"', "patched Docker Compose gRPC dependency"],
   ['go get "golang.org/x/text@v${GO_TEXT_VERSION}"', "patched Docker Compose text dependency"],
   ['go get "golang.org/x/mod@${COMPOSE_X_MOD_VERSION}"', "patched Docker Compose x/mod dependency"],

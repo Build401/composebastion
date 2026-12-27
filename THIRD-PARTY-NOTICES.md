@@ -21,12 +21,13 @@ are the release evidence for these linked dependencies.
 
 | Component | Reviewed version/source | License | Image |
 |-----------|-------------------------|---------|-------|
-| Trivy | 0.74.0 (e1fd17a0ea4a8cf24bc4b4dd7e2cfbf4bb31b994) | Apache-2.0 | app |
-| ORAS Go v2 | 2.6.2 | Apache-2.0 | app (linked into Trivy) |
+| Trivy | 0.77.0 (4443afacf0ed5869ea54462418ba06d9aaecdc0d) | Apache-2.0 | app |
+| ORAS Go v2 | 2.7.0 | Apache-2.0 | app (linked into Trivy) |
 | rclone | 1.74.4 (5bc93a2a7ab0ebd0a11352bc4968eabeffb18027) | MIT | app |
 | Docker CLI | 29.7.2 (a7dcaa6fdb6ed04aacbfdc76357fdae01605609e) | Apache-2.0 | agent |
 | Docker Compose | 5.5.0 (870908cc8f07f5e90acdf5d34dd1b96a4fe51d16) | Apache-2.0 | agent |
-| Go standard library | 1.26.12 | BSD-3-Clause | app and agent tool binaries |
+| Go standard library | 1.26.12 | BSD-3-Clause | rclone, Docker CLI and Docker Compose |
+| Go standard library | 1.27.4 | BSD-3-Clause | Trivy |
 
 ## License Summary
 

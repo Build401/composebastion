@@ -1118,7 +1118,6 @@ async function buildCandidate() {
       "--build-arg", `APP_VERSION=${candidateVersion}`,
       "--build-arg", `VCS_REF=${candidateRevision}`,
       "--build-arg", `BUILD_DATE=${candidateBuildDate}`,
-      "--build-arg", "TRIVY_VERSION=0.74.0",
       "--tag", candidateImage, candidateBuildContext
     ], { inherit: true });
     await run("docker", [

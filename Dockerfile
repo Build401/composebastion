@@ -1,11 +1,11 @@
-ARG TRIVY_VERSION=0.74.0
-ARG TRIVY_SOURCE_COMMIT=e1fd17a0ea4a8cf24bc4b4dd7e2cfbf4bb31b994
-ARG TRIVY_SOURCE_SHA256=285594b257470eb444fd2836be95a835565ee600382320c977b3993d8efbb767
-ARG TRIVY_AMD64_SHA256=2ae6fe3ee734b7fdf11335663e18c75ea12dccc76062f09f164a3b0f8be4371a
-ARG TRIVY_ARM64_SHA256=b94ce1976bbf3c15b514b605ee88be7c6d94a29be2302847ff01cb794d47aad5
-ARG TRIVY_ORAS_VERSION=v2.6.2
-ARG TRIVY_GO_GIT_VERSION=v5.19.2
-ARG TRIVY_X_MOD_VERSION=v0.40.0
+ARG TRIVY_VERSION=0.77.0
+ARG TRIVY_SOURCE_COMMIT=4443afacf0ed5869ea54462418ba06d9aaecdc0d
+ARG TRIVY_SOURCE_SHA256=ddcc9afd174672a7eabb56c2233f374faffdf1af8800ee4e2cf8dcc38a16501b
+ARG TRIVY_AMD64_SHA256=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+ARG TRIVY_ARM64_SHA256=fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595
+ARG TRIVY_ORAS_VERSION=v2.7.0
+ARG TRIVY_GO_GIT_VERSION=v5.19.3
+ARG TRIVY_X_MOD_VERSION=v0.43.0
 ARG RCLONE_VERSION=1.74.4
 ARG RCLONE_SOURCE_COMMIT=5bc93a2a7ab0ebd0a11352bc4968eabeffb18027
 ARG RCLONE_SOURCE_SHA256=1d604c49673ddbb8829563c6768d3d69cd0a8ddc4a0beec3b42a9dae3ea34a63
@@ -54,6 +54,8 @@ ARG TRIVY_ARM64_SHA256
 ARG TRIVY_ORAS_VERSION
 ARG TRIVY_GO_GIT_VERSION
 ARG TRIVY_X_MOD_VERSION
+ARG GO_GRPC_VERSION
+ARG GO_TEXT_VERSION
 RUN set -eux; \
     apk add --no-cache ca-certificates curl; \
     test "${TARGETOS}" = "linux"; \
@@ -71,12 +73,12 @@ RUN set -eux; \
     tar -xzf /tmp/trivy-source.tar.gz -C /src --strip-components=1; \
     go mod download "oras.land/oras-go/v2@${TRIVY_ORAS_VERSION}"; \
     install -m 0755 /release/trivy /out/trivy; \
-    go version -m /out/trivy | grep -F "go1.26.6"; \
+    go version -m /out/trivy | grep -F "go1.27.4"; \
     go version -m /out/trivy | grep -F "oras.land/oras-go/v2" | grep -F "${TRIVY_ORAS_VERSION}"; \
     go version -m /out/trivy | grep -F "github.com/go-git/go-git/v5" | grep -F "${TRIVY_GO_GIT_VERSION}"; \
     go version -m /out/trivy | grep -F "golang.org/x/mod" | grep -F "${TRIVY_X_MOD_VERSION}"; \
-    go version -m /out/trivy | grep -F "google.golang.org/grpc" | grep -F "v1.82.1"; \
-    go version -m /out/trivy | grep -F "golang.org/x/text" | grep -F "v0.41.0"; \
+    go version -m /out/trivy | grep -F "google.golang.org/grpc" | grep -F "v${GO_GRPC_VERSION}"; \
+    go version -m /out/trivy | grep -F "golang.org/x/text" | grep -F "v${GO_TEXT_VERSION}"; \
     if go version -m /out/trivy | grep -F "github.com/moby/go-archive"; then echo "Trivy unexpectedly links github.com/moby/go-archive" >&2; exit 1; fi; \
     install -m 0644 /src/LICENSE /out/licenses/trivy-LICENSE.txt; \
     install -m 0644 /src/NOTICE /out/licenses/trivy-NOTICE.txt; \
