@@ -75,11 +75,11 @@ test("@critical old overview URLs reach Home and technical metrics remain access
   await expect(page.getByRole("heading", { name: "Fleet metrics", exact: true })).toBeVisible();
 });
 
-test("@critical desktop and narrow app layouts retain addresses in both themes", async ({ page }, testInfo) => {
-  await mockApi(page, { hosts: [host, fileHost], resources: [containerResource, secondContainer], apps: [app, secondApp] });
-  for (const width of [1280, 390, 320]) {
-    await page.setViewportSize({ width, height: 844 });
-    for (const theme of ["light", "dark"]) {
+for (const width of [1280, 390, 320]) {
+  for (const theme of ["light", "dark"]) {
+    test(`@critical app layouts retain addresses at ${width}px in ${theme} mode`, async ({ page }, testInfo) => {
+      await mockApi(page, { hosts: [host, fileHost], resources: [containerResource, secondContainer], apps: [app, secondApp] });
+      await page.setViewportSize({ width, height: 844 });
       await page.addInitScript((theme) => localStorage.setItem("composebastion.theme", theme), theme);
       await gotoApp(page, "/home");
       await expect(page.locator(".appCatalogItem").first().getByRole("link", { name: "Open", exact: true })).toBeVisible();
@@ -96,9 +96,9 @@ test("@critical desktop and narrow app layouts retain addresses in both themes",
       await gotoApp(page, "/containers");
       await expect(page.locator(width <= 700 ? ".mobileContainer" : ".desktopContainers").getByText("http://files-02.local:2283", { exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    }
+    });
   }
-});
+}
 
 test("@critical Open launches the URL with one action and records use", async ({ page, context }) => {
   const mock = await mockApi(page);
