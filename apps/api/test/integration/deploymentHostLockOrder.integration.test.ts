@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { runMigrations } from "../../src/db/migrate.js";
 import { pool } from "../../src/db/pool.js";
 import { encryptSecret } from "../../src/services/crypto.js";
@@ -7,6 +7,17 @@ import { deploymentEnvironmentBinding } from "../../src/services/deploymentEnvir
 import { queueDeployment } from "../../src/services/deployments.js";
 import { deleteHost, updateHost } from "../../src/services/hosts.js";
 import { retryJob } from "../../src/services/jobs.js";
+
+// This fixture exercises real PostgreSQL locks. Its synthetic host has no SSH
+// server. Keep the read-only preflight independent of the CI runner's port 22.
+vi.mock("../../src/services/ssh.js", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../src/services/ssh.js")>(),
+  runSshCommand: async (_target: unknown, command: string) => {
+    if (command.includes("docker ps --format")) return { code: 0, stdout: "", stderr: "" };
+    if (command.includes("command -v curl")) return { code: 0, stdout: "https", stderr: "" };
+    throw new Error("Unexpected SSH command in the deployment lock fixture");
+  }
+}));
 
 const integrationEnabled = process.env.COMPOSEBASTION_INTEGRATION === "1";
 const hostIds = new Set<string>();
@@ -279,6 +290,7 @@ describe.skipIf(!integrationEnabled)(
     it("does not capture the host advisory while blocked on the host row", async () => {
       const { hostId, analysisId } = await createReadyGitAnalysis();
       const hostLocker = await pool.connect();
+      let finished: Promise<void> | undefined;
       try {
         await hostLocker.query("BEGIN");
         const lockerPid = Number(
@@ -292,20 +304,17 @@ describe.skipIf(!integrationEnabled)(
         );
 
         let queueSettled = false;
-        const queued = queueDeployment(analysisId, {}, null).then(
-          (value) => {
-            queueSettled = true;
-            return value;
-          },
-          (error: unknown) => {
-            queueSettled = true;
-            throw error;
-          }
-        );
+        const queued = queueDeployment(analysisId, {}, null);
+        const markSettled = () => { queueSettled = true; };
+        finished = queued.then(markSettled, markSettled);
 
         const deadline = Date.now() + 5_000;
         let rowWaitObserved = false;
         while (Date.now() < deadline) {
+          if (queueSettled) {
+            await queued;
+            break;
+          }
           const waiting = await pool.query<{ waiting: boolean }>(
             `SELECT EXISTS (
                SELECT 1
@@ -336,8 +345,8 @@ describe.skipIf(!integrationEnabled)(
             [`docker-mutation-admission:${hostId}`]
           );
           expect(probe.rows[0]?.acquired).toBe(true);
-          await advisoryProbe.query("COMMIT");
         } finally {
+          await advisoryProbe.query("ROLLBACK").catch(() => undefined);
           advisoryProbe.release();
         }
 
@@ -349,13 +358,15 @@ describe.skipIf(!integrationEnabled)(
       } finally {
         await hostLocker.query("ROLLBACK").catch(() => undefined);
         hostLocker.release();
+        await finished;
       }
-    });
+    }, 30_000);
 
     it("does not capture registry or analysis locks while retry waits on the host row", async () => {
       const { hostId, analysisId, registryId, jobId } =
         await createFailedDeploymentRetry();
       const hostLocker = await pool.connect();
+      let finished: Promise<void> | undefined;
       let retrySettled = false;
       try {
         await hostLocker.query("BEGIN");
@@ -369,20 +380,17 @@ describe.skipIf(!integrationEnabled)(
           [hostId]
         );
 
-        const retried = retryJob(jobId).then(
-          (value) => {
-            retrySettled = true;
-            return value;
-          },
-          (error: unknown) => {
-            retrySettled = true;
-            throw error;
-          }
-        );
+        const retried = retryJob(jobId);
+        const markSettled = () => { retrySettled = true; };
+        finished = retried.then(markSettled, markSettled);
 
         const deadline = Date.now() + 5_000;
         let rowWaitObserved = false;
         while (Date.now() < deadline) {
+          if (retrySettled) {
+            await retried;
+            break;
+          }
           const waiting = await pool.query<{ waiting: boolean }>(
             `SELECT EXISTS (
                SELECT 1
@@ -445,8 +453,9 @@ describe.skipIf(!integrationEnabled)(
       } finally {
         await hostLocker.query("ROLLBACK").catch(() => undefined);
         hostLocker.release();
+        await finished;
       }
-    });
+    }, 30_000);
 
     it("serializes queue and retry across two analyses without a PostgreSQL deadlock", async () => {
       const { hostId, analysisId, jobId } =
