@@ -124,8 +124,9 @@ whose stated scope is homelab publication.
   version defaults change.
 - Build both runtime images with the exact candidate version before release.
 - Scan both images for high/critical vulnerabilities.
-- Publish container images for every public release and every merge to `main`
-  through `.github/workflows/publish-images.yml`.
+- Publish container images for public releases and stable versions on `main`
+  through `.github/workflows/publish-images.yml`. Prereleases on `main` run
+  all image builds and checks. They never publish registry images or move aliases.
 - Every push to `beta` publishes both scanned multi-architecture images to the
   moving `beta` alias, an exact prerelease version alias such as
   `X.Y.Z-beta.N`, and immutable full-commit tags. The prerelease alias is

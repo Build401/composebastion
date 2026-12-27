@@ -160,7 +160,7 @@ LABEL org.opencontainers.image.title="ComposeBastion" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.licenses="LicenseRef-ComposeBastion-SourceAvailable-PrivateUse-1.0"
 RUN set -eux; \
-    apk add --no-cache 'libcrypto3=3.5.8-r0' 'libssl3=3.5.8-r0'; \
+    apk add --no-cache 'libcrypto3=3.5.10-r0' 'libssl3=3.5.10-r0'; \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY --from=trivy-builder /out/trivy /usr/local/bin/trivy

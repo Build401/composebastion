@@ -375,9 +375,9 @@ const stableTagStep = metadataSteps.find((step) => step.id === "stable-tag");
 if (!String(stableTagStep?.run ?? "").includes('echo "stable=true" >> "${GITHUB_OUTPUT}"')) {
   fail(`${publishFile}:metadata: stable tag validation must expose a successful stable-tag output`);
 }
-if (!String(releaseMetadataStep?.run ?? "").includes("refs/heads/main")
-    || !String(releaseMetadataStep?.run ?? "").includes("cannot publish prerelease version")) {
-  fail(`${publishFile}:metadata: the main image alias must reject prerelease package versions`);
+if (publishJobs.metadata?.outputs?.version !== "${{ steps.release.outputs.version }}"
+    || !String(releaseMetadataStep?.run ?? "").includes('echo "version=${version}" >> "${GITHUB_OUTPUT}"')) {
+  fail(`${publishFile}:metadata: branch publication must use the validated package version`);
 }
 if (!String(releaseMetadataStep?.run ?? "").includes("refs/heads/beta")
     || !String(releaseMetadataStep?.run ?? "").includes("requires an explicit prerelease version")) {
@@ -569,10 +569,11 @@ for (const successGate of [
     fail(`${publishFile}:publish-branch: condition must require ${successGate}`);
   }
 }
-for (const branchRef of ["refs/heads/main", "refs/heads/beta"]) {
-  if (!publishBranchCondition.includes(branchRef)) {
-    fail(`${publishFile}:publish-branch: condition must explicitly allow ${branchRef}`);
-  }
+const branchEligibility = "&& needs.metadata.outputs.version != '' "
+  + "&& ((github.ref == 'refs/heads/main' && !contains(needs.metadata.outputs.version, '-')) "
+  + "|| github.ref == 'refs/heads/beta') &&";
+if (!publishBranchCondition.replace(/\s+/g, " ").includes(branchEligibility)) {
+  fail(`${publishFile}:publish-branch: require a version and block prerelease image publication on main`);
 }
 const copyRun = (publishBranch?.steps ?? []).find((step) => step.name === "Copy the scanned platform manifests")?.run ?? "";
 if (!copyRun.includes('platform_tag="sha-${GITHUB_SHA}-${arch}"')) {
@@ -1141,7 +1142,7 @@ if (!/^ARG TRIVY_ORAS_VERSION=v2\.6\.2$/m.test(appDockerfile)
 }
 for (const [invariant, message] of [
   [nodeBase, "pinned multi-architecture Node base"],
-  ["apk add --no-cache 'libcrypto3=3.5.8-r0' 'libssl3=3.5.8-r0'", "exact fixed Alpine OpenSSL packages"],
+  ["apk add --no-cache 'libcrypto3=3.5.10-r0' 'libssl3=3.5.10-r0'", "exact fixed Alpine OpenSSL packages"],
   ["ENV GOTOOLCHAIN=local", "local-only pinned Go toolchain"],
   ['trivy_${TRIVY_VERSION}_Linux-${trivy_asset_arch}.tar.gz', "official architecture-specific Trivy release asset"],
   ['echo "${trivy_asset_sha256}  /tmp/trivy-release.tar.gz" | sha256sum -c -', "Trivy release checksum verification"],
@@ -1201,7 +1202,7 @@ for (const [invariant, message] of [
   [nodeBase, "pinned multi-architecture Node base"],
   [goBuilder, "pinned multi-architecture Go builder"],
   ["ENV GOTOOLCHAIN=local", "local-only pinned Go toolchain"],
-  ["apk add --no-cache 'libcrypto3=3.5.8-r0' 'libssl3=3.5.8-r0'", "exact fixed Alpine OpenSSL packages"],
+  ["apk add --no-cache 'libcrypto3=3.5.10-r0' 'libssl3=3.5.10-r0'", "exact fixed Alpine OpenSSL packages"],
   ['echo "${DOCKER_CLI_SOURCE_SHA256}  /tmp/docker-cli.tar.gz" | sha256sum -c -', "Docker CLI source checksum verification"],
   ['echo "${COMPOSE_SOURCE_SHA256}  /tmp/compose.tar.gz" | sha256sum -c -', "Docker Compose source checksum verification"],
   ['go get "google.golang.org/grpc@v${COMPOSE_GRPC_VERSION}"', "patched Docker Compose gRPC dependency"],

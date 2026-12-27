@@ -59,8 +59,7 @@ jobs:
           version="$(node -p "require('./package.json').version")"
           created="$(git show -s --format=%cI "${GITHUB_SHA}")"
           if [[ "${GITHUB_REF}" = refs/heads/main && "${version}" == *-* ]]; then
-            echo "::error::The main image alias cannot publish prerelease version ${version}."
-            exit 1
+            echo "::notice::Validating prerelease ${version} on main. No images will be published."
           fi
           if [[ "${GITHUB_REF}" = refs/heads/beta && "${version}" != *-* ]]; then
             echo "::error::The beta image alias requires an explicit prerelease version, got ${version}."
@@ -316,7 +315,12 @@ jobs:
     # The aggregate gate deliberately needs a skipped tag-only job on branch
     # runs. always() prevents that skip from propagating while the explicit
     # success predicates keep every mutating dependency fail-closed.
-    if: ${{ always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta') && needs.metadata.result == 'success' && needs.build-scan.result == 'success' && needs.release-image-gate.result == 'success' }}
+    if: >-
+      ${{ always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+          && needs.metadata.result == 'success' && needs.metadata.outputs.version != ''
+          && ((github.ref == 'refs/heads/main' && !contains(needs.metadata.outputs.version, '-'))
+              || github.ref == 'refs/heads/beta')
+          && needs.build-scan.result == 'success' && needs.release-image-gate.result == 'success' }}
     needs: [metadata, build-scan, release-image-gate]
     permissions:
       attestations: write
@@ -922,7 +926,7 @@ jobs:
           trap cleanup EXIT
           python3 -m http.server 18765 --bind 127.0.0.1 --directory /tmp/release-assets >/tmp/release-assets-http.log 2>&1 &
           asset_server_pid=$!
-          for attempt in {1..20}; do curl -fsS http://127.0.0.1:18765/SHA256SUMS >/dev/null && break; sleep 1; done
+          for _ in {1..20}; do curl -fsS http://127.0.0.1:18765/SHA256SUMS >/dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:18765/SHA256SUMS >/dev/null
           COMPOSEBASTION_INSTALL_DIR="${manager_dir}" \
           COMPOSEBASTION_HTTP_PORT=18080 \
